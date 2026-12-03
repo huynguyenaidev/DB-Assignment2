@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState } from 'react';
 import {
   ChiNhanh,
+  ChiNhanhBaoGomSP,
   DanhMuc,
   DongDonHang,
   DonHang,
@@ -16,6 +17,7 @@ import {
 } from './types';
 import {
   INITIAL_CHI_NHANH,
+  INITIAL_CN_SAN_PHAM,
   INITIAL_DANH_MUC,
   INITIAL_DONG_DON_HANG,
   INITIAL_DON_HANG,
@@ -36,6 +38,7 @@ interface DbContextType {
   danhMucs: DanhMuc[];
   sanPhams: SanPham[];
   chiNhanhs: ChiNhanh[];
+  chiNhanhSanPhams: ChiNhanhBaoGomSP[];
   khachHangs: KhachHang[];
   hangHoiViens: HangHoiVien[];
   thuocHangs: ThuocHang[];
@@ -50,6 +53,14 @@ interface DbContextType {
   spInsertSanPham: (sp: SanPham) => DbActionResult;
   spUpdateSanPham: (sp: SanPham) => DbActionResult;
   spDeleteSanPham: (MaSanPham: string, size: string) => DbActionResult;
+
+  // Quản lý thực đơn chi nhánh (ChiNhanhBaoGomSP)
+  setBranchProductStatus: (
+    MaChiNhanh: string,
+    MaSanPham: string,
+    size: string,
+    status: 'ConMon' | 'TamHet' | 'KhongBan'
+  ) => DbActionResult;
 
   // Mục 2.2: Thao tác trên DongDonHang & DonHang kích hoạt Trigger
   createNewOrder: (MaKH: string, MaChiNhanh: string, KenhDatHang: 'TaiQuay' | 'UngDung') => string;
@@ -78,6 +89,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
   const [danhMucs] = useState<DanhMuc[]>(INITIAL_DANH_MUC);
   const [sanPhams, setSanPhams] = useState<SanPham[]>(INITIAL_SAN_PHAM);
   const [chiNhanhs] = useState<ChiNhanh[]>(INITIAL_CHI_NHANH);
+  const [chiNhanhSanPhams, setChiNhanhSanPhams] = useState<ChiNhanhBaoGomSP[]>(INITIAL_CN_SAN_PHAM);
   const [khachHangs, setKhachHangs] = useState<KhachHang[]>(INITIAL_KHACH_HANG);
   const [hangHoiViens] = useState<HangHoiVien[]>(INITIAL_HANG_HOI_VIEN);
   const [thuocHangs, setThuocHangs] = useState<ThuocHang[]>(INITIAL_THUOC_HANG);
@@ -172,12 +184,65 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
       };
     }
     setSanPhams((prev) => prev.filter((x) => !(x.MaSanPham === MaSanPham && x.size === size)));
+    setChiNhanhSanPhams((prev) =>
+      prev.filter((x) => !(x.MaSanPham === MaSanPham && x.size === size))
+    );
     pushLog(
       'SP_2_1',
       'EXEC sp_DeleteSanPham',
       `DELETE FROM SanPham WHERE MaSanPham = '${MaSanPham}' AND size = '${size}'`
     );
     return { ok: true, message: `Đã xóa sản phẩm (${MaSanPham}, ${size}).` };
+  };
+
+  const setBranchProductStatus = (
+    MaChiNhanh: string,
+    MaSanPham: string,
+    size: string,
+    status: 'ConMon' | 'TamHet' | 'KhongBan'
+  ): DbActionResult => {
+    if (status === 'KhongBan') {
+      setChiNhanhSanPhams((prev) =>
+        prev.filter(
+          (x) => !(x.MaChiNhanh === MaChiNhanh && x.MaSanPham === MaSanPham && x.size === size)
+        )
+      );
+      pushLog(
+        'SP_2_1',
+        'DELETE ChiNhanhBaoGomSP',
+        `DELETE FROM ChiNhanhBaoGomSP WHERE MaChiNhanh='${MaChiNhanh}' AND MaSanPham='${MaSanPham}' AND size='${size}'`
+      );
+      return {
+        ok: true,
+        message: `Đã ngưng bán (${MaSanPham} - ${size}) tại chi nhánh ${MaChiNhanh}.`,
+      };
+    }
+
+    setChiNhanhSanPhams((prev) => {
+      const exists = prev.some(
+        (x) => x.MaChiNhanh === MaChiNhanh && x.MaSanPham === MaSanPham && x.size === size
+      );
+      if (exists) {
+        return prev.map((x) =>
+          x.MaChiNhanh === MaChiNhanh && x.MaSanPham === MaSanPham && x.size === size
+            ? { ...x, TrangThai: status }
+            : x
+        );
+      }
+      return [...prev, { MaChiNhanh, MaSanPham, size, TrangThai: status }];
+    });
+
+    pushLog(
+      'SP_2_1',
+      'UPSERT ChiNhanhBaoGomSP',
+      `Cập nhật (${MaChiNhanh}, ${MaSanPham}, ${size}) -> TrangThai = '${status}'`
+    );
+    return {
+      ok: true,
+      message: `Đã cập nhật trạng thái (${MaSanPham} - ${size}) tại ${MaChiNhanh}: ${
+        status === 'ConMon' ? 'Đang bán' : 'Tạm hết'
+      }.`,
+    };
   };
 
   // ==================== MỤC 2.2: Trigger DongDonHang -> DonHang ====================
@@ -470,6 +535,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
         danhMucs,
         sanPhams,
         chiNhanhs,
+        chiNhanhSanPhams,
         khachHangs,
         hangHoiViens,
         thuocHangs,
@@ -482,6 +548,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
         spInsertSanPham,
         spUpdateSanPham,
         spDeleteSanPham,
+        setBranchProductStatus,
         createNewOrder,
         addDongDonHang,
         updateDongDonHang,

@@ -129,13 +129,24 @@ export const INITIAL_CHI_NHANH: ChiNhanh[] = [
 ];
 
 export const INITIAL_CN_SAN_PHAM: ChiNhanhBaoGomSP[] = [
+  // CN01: Có đủ món, riêng Matcha Latte (SP03) tạm hết
   { MaChiNhanh: 'CN01', MaSanPham: 'SP01', size: 'M', TrangThai: 'ConMon' },
   { MaChiNhanh: 'CN01', MaSanPham: 'SP01', size: 'L', TrangThai: 'ConMon' },
   { MaChiNhanh: 'CN01', MaSanPham: 'SP02', size: 'M', TrangThai: 'ConMon' },
-  { MaChiNhanh: 'CN01', MaSanPham: 'SP03', size: 'M', TrangThai: 'ConMon' },
+  { MaChiNhanh: 'CN01', MaSanPham: 'SP03', size: 'M', TrangThai: 'TamHet' },
   { MaChiNhanh: 'CN01', MaSanPham: 'SP04', size: 'Standard', TrangThai: 'ConMon' },
   { MaChiNhanh: 'CN01', MaSanPham: 'SP05', size: 'Standard', TrangThai: 'ConMon' },
   { MaChiNhanh: 'CN01', MaSanPham: 'CB01', size: 'Standard', TrangThai: 'ConMon' },
+  // CN02: Có Cà Phê Sữa Đá (chỉ size M còn, size L tạm hết), Trà Đào, Matcha, Bánh Tiramisu
+  { MaChiNhanh: 'CN02', MaSanPham: 'SP01', size: 'M', TrangThai: 'ConMon' },
+  { MaChiNhanh: 'CN02', MaSanPham: 'SP01', size: 'L', TrangThai: 'TamHet' },
+  { MaChiNhanh: 'CN02', MaSanPham: 'SP02', size: 'M', TrangThai: 'ConMon' },
+  { MaChiNhanh: 'CN02', MaSanPham: 'SP03', size: 'M', TrangThai: 'ConMon' },
+  { MaChiNhanh: 'CN02', MaSanPham: 'SP04', size: 'Standard', TrangThai: 'ConMon' },
+  // CN03: Chỉ mở bán Cà Phê Sữa Đá (M, L) và Combo (CB01)
+  { MaChiNhanh: 'CN03', MaSanPham: 'SP01', size: 'M', TrangThai: 'ConMon' },
+  { MaChiNhanh: 'CN03', MaSanPham: 'SP01', size: 'L', TrangThai: 'ConMon' },
+  { MaChiNhanh: 'CN03', MaSanPham: 'CB01', size: 'Standard', TrangThai: 'ConMon' },
 ];
 
 export const INITIAL_HANG_HOI_VIEN: HangHoiVien[] = [

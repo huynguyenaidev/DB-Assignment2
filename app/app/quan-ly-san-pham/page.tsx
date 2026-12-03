@@ -17,8 +17,18 @@ const EMPTY_FORM: SanPham = {
 };
 
 export default function QuanLySanPhamPage() {
-  const { sanPhams, danhMucs, spInsertSanPham, spUpdateSanPham, spDeleteSanPham } = useDb();
+  const {
+    sanPhams,
+    danhMucs,
+    chiNhanhs,
+    chiNhanhSanPhams,
+    spInsertSanPham,
+    spUpdateSanPham,
+    spDeleteSanPham,
+    setBranchProductStatus,
+  } = useDb();
 
+  const [scope, setScope] = useState<string>('ALL_CHAIN');
   const [search, setSearch] = useState('');
   const [filterDm, setFilterDm] = useState('ALL');
   const [modalOpen, setModalOpen] = useState(false);
@@ -64,6 +74,13 @@ export default function QuanLySanPhamPage() {
   const getDanhMucName = (ma: string) =>
     danhMucs.find((d) => d.MaDanhMuc === ma)?.TenDanhMuc ?? ma;
 
+  const getBranchStatus = (maSp: string, size: string): 'ConMon' | 'TamHet' | 'KhongBan' => {
+    const found = chiNhanhSanPhams.find(
+      (c) => c.MaChiNhanh === scope && c.MaSanPham === maSp && c.size === size
+    );
+    return found ? found.TrangThai : 'KhongBan';
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -73,12 +90,29 @@ export default function QuanLySanPhamPage() {
           </h1>
         </div>
 
-        <button
-          onClick={openCreate}
-          className="rounded-xl bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-900"
-        >
-          + Thêm món mới
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <select
+            value={scope}
+            onChange={(e) => setScope(e.target.value)}
+            className="rounded-xl border border-amber-300 bg-amber-50/70 px-3.5 py-2.5 text-sm font-semibold text-amber-950 focus:border-amber-700 focus:outline-none"
+          >
+            <option value="ALL_CHAIN">Thực đơn chung (Toàn chuỗi)</option>
+            {chiNhanhs.map((cn) => (
+              <option key={cn.MaChiNhanh} value={cn.MaChiNhanh}>
+                Chi nhánh: {cn.TenChiNhanh}
+              </option>
+            ))}
+          </select>
+
+          {scope === 'ALL_CHAIN' && (
+            <button
+              onClick={openCreate}
+              className="rounded-xl bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-900"
+            >
+              + Thêm món mới
+            </button>
+          )}
+        </div>
       </div>
 
       {feedback && (
@@ -133,7 +167,9 @@ export default function QuanLySanPhamPage() {
                 <th className="px-4 py-3 text-right">Giá niêm yết</th>
                 <th className="px-4 py-3 text-right">Giảm thêm</th>
                 <th className="px-4 py-3">Nhãn</th>
-                <th className="px-4 py-3 text-right">Thao tác</th>
+                <th className="px-4 py-3 text-right">
+                  {scope === 'ALL_CHAIN' ? 'Thao tác' : 'Trạng thái tại chi nhánh'}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
@@ -167,20 +203,51 @@ export default function QuanLySanPhamPage() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <div className="inline-flex gap-2">
-                      <button
-                        onClick={() => openEdit(sp)}
-                        className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100"
-                      >
-                        Sửa
-                      </button>
-                      <button
-                        onClick={() => handleDelete(sp.MaSanPham, sp.size)}
-                        className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
-                      >
-                        Xóa
-                      </button>
-                    </div>
+                    {scope === 'ALL_CHAIN' ? (
+                      <div className="inline-flex gap-2">
+                        <button
+                          onClick={() => openEdit(sp)}
+                          className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100"
+                        >
+                          Sửa
+                        </button>
+                        <button
+                          onClick={() => handleDelete(sp.MaSanPham, sp.size)}
+                          className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                        >
+                          Xóa
+                        </button>
+                      </div>
+                    ) : (
+                      (() => {
+                        const st = getBranchStatus(sp.MaSanPham, sp.size);
+                        return (
+                          <select
+                            value={st}
+                            onChange={(e) => {
+                              const res = setBranchProductStatus(
+                                scope,
+                                sp.MaSanPham,
+                                sp.size,
+                                e.target.value as 'ConMon' | 'TamHet' | 'KhongBan'
+                              );
+                              setFeedback({ ok: res.ok, text: res.message });
+                            }}
+                            className={`rounded-lg border px-2.5 py-1 text-xs font-semibold focus:outline-none ${
+                              st === 'ConMon'
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                : st === 'TamHet'
+                                ? 'border-amber-300 bg-amber-50 text-amber-800'
+                                : 'border-stone-200 bg-stone-100 text-stone-500'
+                            }`}
+                          >
+                            <option value="ConMon">Đang bán</option>
+                            <option value="TamHet">Tạm hết</option>
+                            <option value="KhongBan">Không bán</option>
+                          </select>
+                        );
+                      })()
+                    )}
                   </td>
                 </tr>
               ))}

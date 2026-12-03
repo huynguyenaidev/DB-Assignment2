@@ -48,6 +48,7 @@ const QUICK_NOTES = ['Ít đá', 'Không đá', 'Ít ngọt', 'Nhiều sữa'];
 export default function DatHangPage() {
   const {
     chiNhanhs,
+    chiNhanhSanPhams,
     danhMucs,
     sanPhams,
     khachHangs,
@@ -116,25 +117,35 @@ export default function DatHangPage() {
     return fnTinhTongGiamGiaDonHang(activeOrder.MaKH, activeOrder.TongTien, selectedVouchers);
   }, [activeOrder, selectedVouchers, fnTinhTongGiamGiaDonHang]);
 
-  // Gom sản phẩm theo MaSanPham để hiển thị gọn mỗi món 1 dòng như app mẫu
+  // Gom sản phẩm theo MaSanPham & lọc theo ChiNhanhBaoGomSP của chi nhánh đang chọn
   const groupedProducts = useMemo(() => {
-    const map = new Map<string, SanPham[]>();
+    const map = new Map<string, (SanPham & { branchStatus: 'ConMon' | 'TamHet' })[]>();
     for (const sp of sanPhams) {
+      const cnEntry = chiNhanhSanPhams.find(
+        (c) => c.MaChiNhanh === selectedCn && c.MaSanPham === sp.MaSanPham && c.size === sp.size
+      );
+      if (!cnEntry) continue; // Chi nhánh này không mở bán (MaSanPham, size) này
       const list = map.get(sp.MaSanPham) ?? [];
-      list.push(sp);
+      list.push({ ...sp, branchStatus: cnEntry.TrangThai });
       map.set(sp.MaSanPham, list);
     }
     return Array.from(map.entries()).map(([ma, variants]) => ({
       MaSanPham: ma,
       primary: variants[0],
       variants,
+      allOutOfStock: variants.every((v) => v.branchStatus === 'TamHet'),
     }));
-  }, [sanPhams]);
+  }, [sanPhams, chiNhanhSanPhams, selectedCn]);
 
   const filteredGroups = useMemo(() => {
     const q = searchText.trim().toLowerCase();
     return groupedProducts.filter(({ MaSanPham, primary }) => {
-      if (filterDm !== 'ALL' && primary.MaDanhMuc !== filterDm) return false;
+      if (filterDm === 'FEATURED') {
+        const nhan = primary.Nhan.toLowerCase();
+        if (!nhan.includes('mới') && !nhan.includes('bán chạy')) return false;
+      } else if (filterDm !== 'ALL' && primary.MaDanhMuc !== filterDm) {
+        return false;
+      }
       if (onlyFavorites && !favorites.includes(MaSanPham)) return false;
       if (
         q &&
@@ -162,9 +173,10 @@ export default function DatHangPage() {
 
   const openCustomize = (maSp: string) => {
     const grp = groupedProducts.find((g) => g.MaSanPham === maSp);
-    if (!grp) return;
+    if (!grp || grp.allOutOfStock) return;
+    const firstAvailable = grp.variants.find((v) => v.branchStatus === 'ConMon') ?? grp.variants[0];
     setCustomizingMaSp(maSp);
-    setChosenSize(grp.variants[0].size);
+    setChosenSize(firstAvailable.size);
     setChosenQty(1);
     setChosenNote('');
   };
@@ -217,12 +229,13 @@ export default function DatHangPage() {
   const getProductName = (ma: string, size: string) =>
     sanPhams.find((s) => s.MaSanPham === ma && s.size === size)?.TenSanPham ?? ma;
 
-  const currentCategoryTitle =
-    filterDm === 'ALL'
-      ? onlyFavorites
-        ? 'Món Yêu Thích'
-        : 'Món Mới Phải Thử'
-      : danhMucs.find((d) => d.MaDanhMuc === filterDm)?.TenDanhMuc ?? 'Thực đơn';
+  const currentCategoryTitle = onlyFavorites
+    ? 'Món Yêu Thích'
+    : filterDm === 'ALL'
+    ? 'Tất cả món'
+    : filterDm === 'FEATURED'
+    ? 'Món Mới Phải Thử'
+    : danhMucs.find((d) => d.MaDanhMuc === filterDm)?.TenDanhMuc ?? 'Thực đơn';
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-24">
@@ -274,7 +287,8 @@ export default function DatHangPage() {
               onChange={(e) => setFilterDm(e.target.value)}
               className="bg-transparent text-base font-bold text-stone-900 focus:outline-none"
             >
-              <option value="ALL">Danh mục</option>
+              <option value="ALL">Tất cả món</option>
+              <option value="FEATURED">Món Mới Phải Thử</option>
               {danhMucs.map((dm) => (
                 <option key={dm.MaDanhMuc} value={dm.MaDanhMuc}>
                   {dm.TenDanhMuc}
@@ -335,7 +349,7 @@ export default function DatHangPage() {
         )}
 
         {/* Lưới danh mục tròn giống The Coffee House */}
-        <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-7">
+        <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-8">
           <button
             onClick={() => {
               setFilterDm('ALL');
@@ -346,6 +360,27 @@ export default function DatHangPage() {
             <div
               className={`flex h-14 w-14 items-center justify-center rounded-full text-amber-700 transition ${
                 filterDm === 'ALL' && !onlyFavorites
+                  ? 'bg-amber-500/15 ring-2 ring-amber-500'
+                  : 'bg-orange-50 hover:bg-orange-100'
+              }`}
+            >
+              <LayoutGrid className="h-6 w-6" />
+            </div>
+            <span className="text-xs font-medium text-stone-700 leading-tight">
+              Tất cả món
+            </span>
+          </button>
+
+          <button
+            onClick={() => {
+              setFilterDm('FEATURED');
+              setOnlyFavorites(false);
+            }}
+            className="flex flex-col items-center gap-1.5 text-center"
+          >
+            <div
+              className={`flex h-14 w-14 items-center justify-center rounded-full text-amber-700 transition ${
+                filterDm === 'FEATURED' && !onlyFavorites
                   ? 'bg-amber-500/15 ring-2 ring-amber-500'
                   : 'bg-orange-50 hover:bg-orange-100'
               }`}
@@ -412,7 +447,7 @@ export default function DatHangPage() {
         <h2 className="px-1 text-lg font-bold text-stone-900">{currentCategoryTitle}</h2>
 
         <div className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs">
-          {filteredGroups.map(({ MaSanPham, primary, variants }) => {
+          {filteredGroups.map(({ MaSanPham, primary, variants, allOutOfStock }) => {
             const minPrice = Math.min(
               ...variants.map((v) => Math.max(0, v.MucGiaApDung - v.GiaGiamThem))
             );
@@ -422,16 +457,26 @@ export default function DatHangPage() {
             return (
               <div
                 key={MaSanPham}
-                onClick={() => openCustomize(MaSanPham)}
-                className="flex cursor-pointer items-center gap-4 p-4 transition hover:bg-orange-50/40"
+                onClick={() => !allOutOfStock && openCustomize(MaSanPham)}
+                className={`flex items-center gap-4 p-4 transition ${
+                  allOutOfStock
+                    ? 'cursor-not-allowed bg-stone-50/70 opacity-60'
+                    : 'cursor-pointer hover:bg-orange-50/40'
+                }`}
               >
                 {/* Thumbnail tròn nền kem */}
                 <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-orange-50 text-amber-700">
                   <CategoryIcon maDanhMuc={primary.MaDanhMuc} className="h-9 w-9" />
-                  {primary.Nhan && (
-                    <span className="absolute -top-1 left-0 rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs">
-                      {primary.Nhan}
+                  {allOutOfStock ? (
+                    <span className="absolute -top-1 left-0 rounded-full bg-stone-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+                      Tạm hết
                     </span>
+                  ) : (
+                    primary.Nhan && (
+                      <span className="absolute -top-1 left-0 rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+                        {primary.Nhan}
+                      </span>
+                    )
                   )}
                 </div>
 
@@ -473,11 +518,16 @@ export default function DatHangPage() {
                 {/* Nút + tròn màu cam */}
                 <button
                   type="button"
+                  disabled={allOutOfStock}
                   onClick={(e) => {
                     e.stopPropagation();
                     openCustomize(MaSanPham);
                   }}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-600 text-white shadow-sm transition hover:bg-amber-700"
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-sm transition ${
+                    allOutOfStock
+                      ? 'cursor-not-allowed bg-stone-300'
+                      : 'bg-amber-600 hover:bg-amber-700'
+                  }`}
                   aria-label={`Thêm ${primary.TenSanPham}`}
                 >
                   <Plus className="h-5 w-5" />
@@ -551,20 +601,28 @@ export default function DatHangPage() {
               <div className="grid grid-cols-3 gap-2">
                 {customizingGroup.variants.map((v) => {
                   const active = v.size === selectedVariant.size;
+                  const outOfStock = v.branchStatus === 'TamHet';
                   const price = Math.max(0, v.MucGiaApDung - v.GiaGiamThem);
                   return (
                     <button
                       key={v.size}
                       type="button"
+                      disabled={outOfStock}
                       onClick={() => setChosenSize(v.size)}
                       className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
-                        active
+                        outOfStock
+                          ? 'cursor-not-allowed border-stone-200 bg-stone-100 text-stone-400'
+                          : active
                           ? 'border-amber-600 bg-orange-50 text-amber-900 ring-1 ring-amber-600'
                           : 'border-stone-200 text-stone-700 hover:bg-stone-50'
                       }`}
                     >
-                      <div className="font-bold">Size {v.size}</div>
-                      <div className="text-stone-500">{price.toLocaleString('vi-VN')}đ</div>
+                      <div className="font-bold">
+                        Size {v.size} {outOfStock ? '(Hết)' : ''}
+                      </div>
+                      <div className={outOfStock ? 'text-stone-400' : 'text-stone-500'}>
+                        {price.toLocaleString('vi-VN')}đ
+                      </div>
                     </button>
                   );
                 })}
