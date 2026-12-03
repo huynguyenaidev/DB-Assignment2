@@ -36,7 +36,7 @@ export default function HomePage() {
   return (
     <div className="space-y-8">
       <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-900 to-stone-900 p-6 text-white shadow-sm sm:p-8">
-        <div className="max-w-3xl space-y-2">
+        <div className="max-w-5xl space-y-2">
           <span className="inline-block rounded-full bg-amber-500/20 px-3 py-1 text-xs font-semibold text-amber-200">
             BTL 2 — Hệ Cơ Sở Dữ Liệu (Nhóm 2)
           </span>
