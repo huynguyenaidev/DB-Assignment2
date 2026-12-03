@@ -1,0 +1,800 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  CakeSlice,
+  Candy,
+  Citrus,
+  Coffee,
+  CupSoda,
+  Gift,
+  Heart,
+  LayoutGrid,
+  Minus,
+  Plus,
+  Search,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useDb } from '../lib/DbContext';
+import { SanPham } from '../lib/types';
+
+function CategoryIcon({ maDanhMuc, className = 'h-6 w-6' }: { maDanhMuc: string; className?: string }) {
+  switch (maDanhMuc) {
+    case 'ALL':
+      return <Sparkles className={className} />;
+    case 'DM01':
+      return <Coffee className={className} />;
+    case 'DM02':
+      return <Citrus className={className} />;
+    case 'DM03':
+      return <CupSoda className={className} />;
+    case 'DM04':
+      return <CakeSlice className={className} />;
+    case 'DM05':
+      return <Candy className={className} />;
+    case 'DM06':
+      return <Gift className={className} />;
+    default:
+      return <Coffee className={className} />;
+  }
+}
+
+const QUICK_NOTES = ['Ít đá', 'Không đá', 'Ít ngọt', 'Nhiều sữa'];
+
+export default function DatHangPage() {
+  const {
+    chiNhanhs,
+    danhMucs,
+    sanPhams,
+    khachHangs,
+    donHangs,
+    dongDonHangs,
+    vouchers,
+    voucherCaNhans,
+    createNewOrder,
+    addDongDonHang,
+    updateDongDonHang,
+    deleteDongDonHang,
+    completeDonHang,
+    fnTinhTongGiamGiaDonHang,
+    getCurrentRank,
+  } = useDb();
+
+  const [selectedKh, setSelectedKh] = useState(khachHangs[0]?.MaKH ?? 'KH01');
+  const [selectedCn, setSelectedCn] = useState(chiNhanhs[0]?.MaChiNhanh ?? 'CN01');
+  const [filterDm, setFilterDm] = useState('ALL');
+  const [showSearch, setShowSearch] = useState(false);
+  const [searchText, setSearchText] = useState('');
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>(['SP01', 'SP02']);
+
+  // Modal tùy biến món (giống bước bấm vào món / nút + trên app The Coffee House)
+  const [customizingMaSp, setCustomizingMaSp] = useState<string | null>(null);
+  const [chosenSize, setChosenSize] = useState<string>('M');
+  const [chosenQty, setChosenQty] = useState<number>(1);
+  const [chosenNote, setChosenNote] = useState<string>('');
+
+  // Đơn hàng & giỏ hàng
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [selectedVouchers, setSelectedVouchers] = useState<{ MaVoucher: string; ID: number }[]>([]);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const activeOrder = useMemo(
+    () => donHangs.find((d) => d.MaDonHang === activeOrderId) ?? null,
+    [donHangs, activeOrderId]
+  );
+
+  const activeLines = useMemo(
+    () => (activeOrder ? dongDonHangs.filter((l) => l.MaDonHang === activeOrder.MaDonHang) : []),
+    [dongDonHangs, activeOrder]
+  );
+
+  const totalItemsInCart = useMemo(
+    () => activeLines.reduce((sum, l) => sum + l.SoLuong, 0),
+    [activeLines]
+  );
+
+  const ownedAvailableVouchers = useMemo(
+    () =>
+      voucherCaNhans.filter(
+        (vc) => vc.MaNguoiSoHuu === selectedKh && vc.TrangThai === 'ChuaSuDung'
+      ),
+    [voucherCaNhans, selectedKh]
+  );
+
+  const currentRank = getCurrentRank(selectedKh);
+
+  const discountSummary = useMemo(() => {
+    if (!activeOrder) {
+      return { giamHang: 0, giamVoucher: 0, tongGiam: 0, chiTiet: [] as string[] };
+    }
+    return fnTinhTongGiamGiaDonHang(activeOrder.MaKH, activeOrder.TongTien, selectedVouchers);
+  }, [activeOrder, selectedVouchers, fnTinhTongGiamGiaDonHang]);
+
+  // Gom sản phẩm theo MaSanPham để hiển thị gọn mỗi món 1 dòng như app mẫu
+  const groupedProducts = useMemo(() => {
+    const map = new Map<string, SanPham[]>();
+    for (const sp of sanPhams) {
+      const list = map.get(sp.MaSanPham) ?? [];
+      list.push(sp);
+      map.set(sp.MaSanPham, list);
+    }
+    return Array.from(map.entries()).map(([ma, variants]) => ({
+      MaSanPham: ma,
+      primary: variants[0],
+      variants,
+    }));
+  }, [sanPhams]);
+
+  const filteredGroups = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    return groupedProducts.filter(({ MaSanPham, primary }) => {
+      if (filterDm !== 'ALL' && primary.MaDanhMuc !== filterDm) return false;
+      if (onlyFavorites && !favorites.includes(MaSanPham)) return false;
+      if (
+        q &&
+        !primary.TenSanPham.toLowerCase().includes(q) &&
+        !primary.MaSanPham.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [groupedProducts, filterDm, onlyFavorites, favorites, searchText]);
+
+  const customizingGroup = useMemo(
+    () => groupedProducts.find((g) => g.MaSanPham === customizingMaSp) ?? null,
+    [groupedProducts, customizingMaSp]
+  );
+
+  const selectedVariant = useMemo(() => {
+    if (!customizingGroup) return null;
+    return (
+      customizingGroup.variants.find((v) => v.size === chosenSize) ??
+      customizingGroup.variants[0]
+    );
+  }, [customizingGroup, chosenSize]);
+
+  const openCustomize = (maSp: string) => {
+    const grp = groupedProducts.find((g) => g.MaSanPham === maSp);
+    if (!grp) return;
+    setCustomizingMaSp(maSp);
+    setChosenSize(grp.variants[0].size);
+    setChosenQty(1);
+    setChosenNote('');
+  };
+
+  const handleConfirmAdd = () => {
+    if (!selectedVariant) return;
+    let orderId = activeOrderId;
+    const existing = donHangs.find((d) => d.MaDonHang === orderId);
+    if (!orderId || !existing || existing.TrangThaiDon === 'HoanThanh') {
+      orderId = createNewOrder(selectedKh, selectedCn, 'UngDung');
+      setActiveOrderId(orderId);
+      setSelectedVouchers([]);
+    }
+    const res = addDongDonHang(
+      orderId,
+      selectedVariant.MaSanPham,
+      selectedVariant.size,
+      chosenQty,
+      chosenNote.trim()
+    );
+    setFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      setCustomizingMaSp(null);
+    }
+  };
+
+  const toggleFavorite = (maSp: string) => {
+    setFavorites((prev) =>
+      prev.includes(maSp) ? prev.filter((id) => id !== maSp) : [...prev, maSp]
+    );
+  };
+
+  const toggleVoucher = (MaVoucher: string, ID: number) => {
+    setSelectedVouchers((prev) => {
+      const exists = prev.some((v) => v.MaVoucher === MaVoucher && v.ID === ID);
+      if (exists) return prev.filter((v) => !(v.MaVoucher === MaVoucher && v.ID === ID));
+      return [...prev, { MaVoucher, ID }];
+    });
+  };
+
+  const handleComplete = () => {
+    if (!activeOrder) return;
+    const res = completeDonHang(activeOrder.MaDonHang, selectedVouchers);
+    setFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) {
+      setSelectedVouchers([]);
+    }
+  };
+
+  const getProductName = (ma: string, size: string) =>
+    sanPhams.find((s) => s.MaSanPham === ma && s.size === size)?.TenSanPham ?? ma;
+
+  const currentCategoryTitle =
+    filterDm === 'ALL'
+      ? onlyFavorites
+        ? 'Món Yêu Thích'
+        : 'Món Mới Phải Thử'
+      : danhMucs.find((d) => d.MaDanhMuc === filterDm)?.TenDanhMuc ?? 'Thực đơn';
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-5 pb-24">
+      {/* Thanh chọn chi nhánh & khách hàng đặt đơn */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-100 bg-orange-50/70 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold text-amber-900">Chi nhánh:</span>
+          <select
+            value={selectedCn}
+            onChange={(e) => setSelectedCn(e.target.value)}
+            className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 font-medium text-stone-800"
+          >
+            {chiNhanhs.map((cn) => (
+              <option key={cn.MaChiNhanh} value={cn.MaChiNhanh}>
+                {cn.TenChiNhanh}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs">
+          <span className="font-semibold text-amber-900">Khách hàng:</span>
+          <select
+            value={selectedKh}
+            onChange={(e) => {
+              setSelectedKh(e.target.value);
+              setSelectedVouchers([]);
+            }}
+            className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 font-medium text-stone-800"
+          >
+            {khachHangs.map((kh) => (
+              <option key={kh.MaKH} value={kh.MaKH}>
+                {kh.Ho} {kh.Ten} • {kh.DiemThuong} điểm
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Header giống app: Danh mục v | Search + Heart */}
+      <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs sm:p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-50 text-amber-600">
+              <LayoutGrid className="h-4 w-4" />
+            </span>
+            <select
+              value={filterDm}
+              onChange={(e) => setFilterDm(e.target.value)}
+              className="bg-transparent text-base font-bold text-stone-900 focus:outline-none"
+            >
+              <option value="ALL">Danh mục</option>
+              {danhMucs.map((dm) => (
+                <option key={dm.MaDanhMuc} value={dm.MaDanhMuc}>
+                  {dm.TenDanhMuc}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowSearch((v) => !v)}
+              title="Tìm kiếm món"
+              className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                showSearch
+                  ? 'border-amber-500 bg-amber-50 text-amber-700'
+                  : 'border-stone-200 text-stone-600 hover:bg-stone-50'
+              }`}
+            >
+              <Search className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setOnlyFavorites((v) => !v)}
+              title="Món yêu thích"
+              className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                onlyFavorites
+                  ? 'border-rose-300 bg-rose-50 text-rose-600'
+                  : 'border-stone-200 text-stone-600 hover:bg-stone-50'
+              }`}
+            >
+              <Heart className={`h-4 w-4 ${onlyFavorites ? 'fill-rose-500' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {showSearch && (
+          <div className="mt-3">
+            <input
+              type="text"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Tìm tên thức uống, bánh ngọt, combo..."
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-sm focus:border-amber-600 focus:bg-white focus:outline-none"
+            />
+          </div>
+        )}
+
+        {/* Lưới danh mục tròn giống The Coffee House */}
+        <div className="mt-4 grid grid-cols-4 gap-3 sm:grid-cols-7">
+          <button
+            onClick={() => {
+              setFilterDm('ALL');
+              setOnlyFavorites(false);
+            }}
+            className="flex flex-col items-center gap-1.5 text-center"
+          >
+            <div
+              className={`flex h-14 w-14 items-center justify-center rounded-full text-amber-700 transition ${
+                filterDm === 'ALL' && !onlyFavorites
+                  ? 'bg-amber-500/15 ring-2 ring-amber-500'
+                  : 'bg-orange-50 hover:bg-orange-100'
+              }`}
+            >
+              <CategoryIcon maDanhMuc="ALL" className="h-6 w-6" />
+            </div>
+            <span className="text-xs font-medium text-stone-700 leading-tight">
+              Món Mới Phải Thử
+            </span>
+          </button>
+
+          {danhMucs.map((dm) => {
+            const active = filterDm === dm.MaDanhMuc;
+            return (
+              <button
+                key={dm.MaDanhMuc}
+                onClick={() => {
+                  setFilterDm(dm.MaDanhMuc);
+                  setOnlyFavorites(false);
+                }}
+                className="flex flex-col items-center gap-1.5 text-center"
+              >
+                <div
+                  className={`flex h-14 w-14 items-center justify-center rounded-full text-amber-700 transition ${
+                    active
+                      ? 'bg-amber-500/15 ring-2 ring-amber-500'
+                      : 'bg-orange-50 hover:bg-orange-100'
+                  }`}
+                >
+                  <CategoryIcon maDanhMuc={dm.MaDanhMuc} className="h-6 w-6" />
+                </div>
+                <span className="text-xs font-medium text-stone-700 leading-tight">
+                  {dm.TenDanhMuc}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Thanh indicator nhỏ ở dưới danh mục */}
+        <div className="mt-4 flex justify-center gap-1.5">
+          <span className="h-1 w-6 rounded-full bg-amber-600" />
+          <span className="h-1 w-3 rounded-full bg-stone-200" />
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-medium ${
+            feedback.ok
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-rose-200 bg-rose-50 text-rose-800'
+          }`}
+        >
+          <span>{feedback.text}</span>
+          <button onClick={() => setFeedback(null)} className="text-xs underline">
+            Ẩn
+          </button>
+        </div>
+      )}
+
+      {/* Danh sách món kiểu ngang (ảnh tròn trái - tên & giá giữa - nút + cam phải) */}
+      <section className="space-y-3">
+        <h2 className="px-1 text-lg font-bold text-stone-900">{currentCategoryTitle}</h2>
+
+        <div className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs">
+          {filteredGroups.map(({ MaSanPham, primary, variants }) => {
+            const minPrice = Math.min(
+              ...variants.map((v) => Math.max(0, v.MucGiaApDung - v.GiaGiamThem))
+            );
+            const hasDiscount = primary.GiaGiamThem > 0;
+            const isFav = favorites.includes(MaSanPham);
+
+            return (
+              <div
+                key={MaSanPham}
+                onClick={() => openCustomize(MaSanPham)}
+                className="flex cursor-pointer items-center gap-4 p-4 transition hover:bg-orange-50/40"
+              >
+                {/* Thumbnail tròn nền kem */}
+                <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-orange-50 text-amber-700">
+                  <CategoryIcon maDanhMuc={primary.MaDanhMuc} className="h-9 w-9" />
+                  {primary.Nhan && (
+                    <span className="absolute -top-1 left-0 rounded-full bg-amber-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+                      {primary.Nhan}
+                    </span>
+                  )}
+                </div>
+
+                {/* Tên món + Giá */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <h3 className="truncate text-base font-bold text-stone-900">
+                      {primary.TenSanPham}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleFavorite(MaSanPham);
+                      }}
+                      className={`transition ${isFav ? 'text-rose-500' : 'text-stone-300 hover:text-rose-400'}`}
+                      title="Yêu thích"
+                    >
+                      <Heart className={`h-4 w-4 ${isFav ? 'fill-rose-500' : ''}`} />
+                    </button>
+                  </div>
+                  <div className="mt-1 flex items-baseline gap-2">
+                    <span className="text-sm font-semibold text-stone-800">
+                      {minPrice.toLocaleString('vi-VN')}đ
+                    </span>
+                    {hasDiscount && (
+                      <span className="text-xs text-stone-400 line-through">
+                        {primary.MucGiaApDung.toLocaleString('vi-VN')}đ
+                      </span>
+                    )}
+                    {variants.length > 1 && (
+                      <span className="text-[11px] text-stone-400">
+                        ({variants.map((v) => v.size).join(' / ')})
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Nút + tròn màu cam */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openCustomize(MaSanPham);
+                  }}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-600 text-white shadow-sm transition hover:bg-amber-700"
+                  aria-label={`Thêm ${primary.TenSanPham}`}
+                >
+                  <Plus className="h-5 w-5" />
+                </button>
+              </div>
+            );
+          })}
+
+          {filteredGroups.length === 0 && (
+            <div className="py-10 text-center text-sm text-stone-500">
+              Không tìm thấy món nào phù hợp.
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Thanh giỏ hàng nổi phía dưới */}
+      {activeOrder && activeLines.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 z-30 w-[94vw] max-w-3xl -translate-x-1/2">
+          <button
+            onClick={() => setCartOpen(true)}
+            className="flex w-full items-center justify-between rounded-2xl bg-amber-800 px-5 py-3.5 text-white shadow-xl transition hover:bg-amber-900"
+          >
+            <div className="flex items-center gap-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-xs font-bold">
+                <ShoppingBag className="h-4 w-4" />
+              </span>
+              <div className="text-left">
+                <div className="text-sm font-bold">
+                  Giỏ hàng •{' '}
+                  {activeOrder.TrangThaiDon === 'HoanThanh' ? 'Đã hoàn thành' : 'Xem & Thanh toán'}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 text-base font-bold">
+              <span>{activeOrder.TongTien.toLocaleString('vi-VN')}đ</span>
+              <ArrowRight className="h-4 w-4" />
+            </div>
+          </button>
+        </div>
+      )}
+
+      {/* Modal Tùy biến món (BTL 1 mục 3.1.2) */}
+      {customizingGroup && selectedVariant && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/45 sm:items-center sm:p-4">
+          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-amber-700">
+                  <CategoryIcon maDanhMuc={selectedVariant.MaDanhMuc} className="h-7 w-7" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-stone-900">
+                    {selectedVariant.TenSanPham}
+                  </h3>
+                  <p className="text-xs text-stone-500">{selectedVariant.MoTa}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setCustomizingMaSp(null)}
+                className="rounded-full bg-stone-100 p-1.5 text-stone-600 hover:bg-stone-200"
+                aria-label="Đóng"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Chọn Size */}
+            <div className="mt-5">
+              <div className="mb-2 text-xs font-bold uppercase text-stone-500">Chọn Size</div>
+              <div className="grid grid-cols-3 gap-2">
+                {customizingGroup.variants.map((v) => {
+                  const active = v.size === selectedVariant.size;
+                  const price = Math.max(0, v.MucGiaApDung - v.GiaGiamThem);
+                  return (
+                    <button
+                      key={v.size}
+                      type="button"
+                      onClick={() => setChosenSize(v.size)}
+                      className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
+                        active
+                          ? 'border-amber-600 bg-orange-50 text-amber-900 ring-1 ring-amber-600'
+                          : 'border-stone-200 text-stone-700 hover:bg-stone-50'
+                      }`}
+                    >
+                      <div className="font-bold">Size {v.size}</div>
+                      <div className="text-stone-500">{price.toLocaleString('vi-VN')}đ</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Ghi chú pha chế */}
+            <div className="mt-4">
+              <div className="mb-2 text-xs font-bold uppercase text-stone-500">
+                Ghi chú pha chế
+              </div>
+              <div className="mb-2 flex flex-wrap gap-1.5">
+                {QUICK_NOTES.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() =>
+                      setChosenNote((prev) =>
+                        prev.includes(tag) ? prev : prev ? `${prev}, ${tag}` : tag
+                      )
+                    }
+                    className="rounded-full border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs text-stone-700 hover:bg-orange-50"
+                  >
+                    + {tag}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="text"
+                value={chosenNote}
+                onChange={(e) => setChosenNote(e.target.value)}
+                placeholder="Nhập ghi chú thêm (nếu có)..."
+                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-amber-600 focus:outline-none"
+              />
+            </div>
+
+            {/* Số lượng + Nút thêm vào giỏ */}
+            <div className="mt-5 flex items-center gap-3">
+              <div className="flex items-center gap-2 rounded-xl border border-stone-300 px-2 py-1.5">
+                <button
+                  type="button"
+                  onClick={() => setChosenQty((q) => Math.max(1, q - 1))}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-100 text-stone-700 hover:bg-stone-200"
+                  aria-label="Giảm số lượng"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="w-6 text-center text-sm font-bold">{chosenQty}</span>
+                <button
+                  type="button"
+                  onClick={() => setChosenQty((q) => q + 1)}
+                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-stone-100 text-stone-700 hover:bg-stone-200"
+                  aria-label="Tăng số lượng"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleConfirmAdd}
+                className="flex-1 rounded-xl bg-amber-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-700"
+              >
+                Thêm vào giỏ •{' '}
+                {(
+                  Math.max(0, selectedVariant.MucGiaApDung - selectedVariant.GiaGiamThem) *
+                  chosenQty
+                ).toLocaleString('vi-VN')}
+                đ
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Drawer / Modal Giỏ hàng & Thanh toán (BTL 1 mục 3.1.3) */}
+      {cartOpen && activeOrder && (
+        <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/45 sm:items-center sm:p-4">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
+              <div>
+                <h2 className="text-lg font-bold text-stone-900">
+                  Giỏ hàng & Thanh toán ({activeOrder.MaDonHang})
+                </h2>
+                <div className="text-xs text-stone-500">
+                  Hạng hội viên: <strong>{currentRank.TenHang}</strong> (Chiết khấu{' '}
+                  {currentRank.TiLeChietKhau}%)
+                </div>
+              </div>
+              <button
+                onClick={() => setCartOpen(false)}
+                className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200"
+              >
+                Đóng
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              {activeLines.map((line) => (
+                <div
+                  key={line.STTDong}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-stone-100 bg-stone-50 p-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-stone-900">
+                      {getProductName(line.MaSanPham, line.size)}{' '}
+                      <span className="text-xs font-normal text-stone-500">({line.size})</span>
+                    </div>
+                    <div className="text-xs text-stone-500">
+                      {line.DonGia.toLocaleString('vi-VN')}đ{' '}
+                      {line.GhiChu ? `• ${line.GhiChu}` : ''}
+                    </div>
+                  </div>
+
+                  {activeOrder.TrangThaiDon !== 'HoanThanh' ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() =>
+                          updateDongDonHang(
+                            line.MaDonHang,
+                            line.STTDong,
+                            line.SoLuong - 1,
+                            line.GhiChu
+                          )
+                        }
+                        className="h-7 w-7 rounded-lg border border-stone-300 bg-white text-sm font-bold hover:bg-stone-100"
+                      >
+                        -
+                      </button>
+                      <span className="w-6 text-center text-sm font-semibold">{line.SoLuong}</span>
+                      <button
+                        onClick={() =>
+                          updateDongDonHang(
+                            line.MaDonHang,
+                            line.STTDong,
+                            line.SoLuong + 1,
+                            line.GhiChu
+                          )
+                        }
+                        className="h-7 w-7 rounded-lg border border-stone-300 bg-white text-sm font-bold hover:bg-stone-100"
+                      >
+                        +
+                      </button>
+                      <button
+                        onClick={() => deleteDongDonHang(line.MaDonHang, line.STTDong)}
+                        className="ml-1 rounded-lg px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-sm font-semibold text-stone-700">x{line.SoLuong}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {activeOrder.TrangThaiDon !== 'HoanThanh' && (
+              <div className="mt-4 space-y-2 border-t border-stone-100 pt-3">
+                <div className="text-xs font-bold text-stone-700">
+                  Áp dụng Voucher từ ví ({ownedAvailableVouchers.length} khả dụng):
+                </div>
+                {ownedAvailableVouchers.length === 0 ? (
+                  <div className="text-xs text-stone-400">
+                    Chưa có voucher khả dụng. Sang màn hình Hội viên để đổi điểm!
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    {ownedAvailableVouchers.map((vc) => {
+                      const info = vouchers.find((v) => v.MaVoucher === vc.MaVoucher);
+                      const checked = selectedVouchers.some(
+                        (s) => s.MaVoucher === vc.MaVoucher && s.ID === vc.ID
+                      );
+                      return (
+                        <label
+                          key={`${vc.MaVoucher}-${vc.ID}`}
+                          className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 px-3 py-2 text-xs hover:bg-orange-50/50"
+                        >
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleVoucher(vc.MaVoucher, vc.ID)}
+                            />
+                            <span className="font-medium text-stone-800">
+                              {info?.TenVoucher ?? vc.MaVoucher} (#{vc.ID})
+                            </span>
+                          </div>
+                          <span className="text-stone-400">HSD: {vc.HanSuDung}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-4 space-y-1.5 border-t border-stone-200 pt-3 text-sm">
+              <div className="flex justify-between text-stone-600">
+                <span>Tổng tiền (Trigger DonHang.TongTien):</span>
+                <span className="font-semibold text-stone-900">
+                  {activeOrder.TongTien.toLocaleString('vi-VN')}đ
+                </span>
+              </div>
+              {discountSummary.chiTiet.map((line, i) => (
+                <div key={i} className="text-xs text-emerald-700">
+                  • {line}
+                </div>
+              ))}
+              <div className="flex justify-between border-t border-dashed border-stone-200 pt-2 text-base font-bold text-amber-900">
+                <span>Thành tiền thanh toán:</span>
+                <span>
+                  {Math.max(0, activeOrder.TongTien - discountSummary.tongGiam).toLocaleString(
+                    'vi-VN'
+                  )}
+                  đ
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              {activeOrder.TrangThaiDon !== 'HoanThanh' ? (
+                <button
+                  onClick={handleComplete}
+                  className="w-full rounded-xl bg-amber-800 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-900"
+                >
+                  Xác nhận Đặt hàng & Thanh toán
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    setActiveOrderId(null);
+                    setCartOpen(false);
+                  }}
+                  className="w-full rounded-xl border border-stone-300 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50"
+                >
+                  Tạo đơn hàng mới
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

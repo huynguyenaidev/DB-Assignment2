@@ -1,0 +1,360 @@
+'use client';
+
+import { useState } from 'react';
+import { useDb } from '../lib/DbContext';
+import { LoaiSanPham, SanPham } from '../lib/types';
+
+const EMPTY_FORM: SanPham = {
+  MaSanPham: '',
+  size: 'M',
+  TenSanPham: '',
+  MoTa: '',
+  GiaGiamThem: 0,
+  Nhan: 'Mới',
+  MaDanhMuc: 'DM01',
+  MucGiaApDung: 35000,
+  LoaiSP: 'DoUong',
+};
+
+export default function QuanLySanPhamPage() {
+  const { sanPhams, danhMucs, spInsertSanPham, spUpdateSanPham, spDeleteSanPham } = useDb();
+
+  const [search, setSearch] = useState('');
+  const [filterDm, setFilterDm] = useState('ALL');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingKey, setEditingKey] = useState<{ MaSanPham: string; size: string } | null>(null);
+  const [form, setForm] = useState<SanPham>(EMPTY_FORM);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const filtered = sanPhams.filter((sp) => {
+    const matchDm = filterDm === 'ALL' || sp.MaDanhMuc === filterDm;
+    const q = search.trim().toLowerCase();
+    const matchQ =
+      !q ||
+      sp.MaSanPham.toLowerCase().includes(q) ||
+      sp.TenSanPham.toLowerCase().includes(q) ||
+      sp.Nhan.toLowerCase().includes(q);
+    return matchDm && matchQ;
+  });
+
+  const openCreate = () => {
+    setEditingKey(null);
+    setForm(EMPTY_FORM);
+    setModalOpen(true);
+  };
+
+  const openEdit = (sp: SanPham) => {
+    setEditingKey({ MaSanPham: sp.MaSanPham, size: sp.size });
+    setForm({ ...sp });
+    setModalOpen(true);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = editingKey ? spUpdateSanPham(form) : spInsertSanPham(form);
+    setFeedback({ ok: res.ok, text: res.message });
+    if (res.ok) setModalOpen(false);
+  };
+
+  const handleDelete = (MaSanPham: string, size: string) => {
+    const res = spDeleteSanPham(MaSanPham, size);
+    setFeedback({ ok: res.ok, text: res.message });
+  };
+
+  const getDanhMucName = (ma: string) =>
+    danhMucs.find((d) => d.MaDanhMuc === ma)?.TenDanhMuc ?? ma;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="mt-1 text-2xl font-bold text-stone-900">
+            Quản lý Danh mục & Sản phẩm
+          </h1>
+        </div>
+
+        <button
+          onClick={openCreate}
+          className="rounded-xl bg-amber-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-900"
+        >
+          + Thêm món mới
+        </button>
+      </div>
+
+      {feedback && (
+        <div
+          className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-medium ${
+            feedback.ok
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-rose-200 bg-rose-50 text-rose-800'
+          }`}
+        >
+          <span>{feedback.text}</span>
+          <button onClick={() => setFeedback(null)} className="text-xs underline">
+            Ẩn
+          </button>
+        </div>
+      )}
+
+      {/* Bộ lọc & tìm kiếm */}
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs">
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Tìm theo mã SP, tên món, nhãn..."
+          className="min-w-[220px] flex-1 rounded-xl border border-stone-300 px-3.5 py-2 text-sm focus:border-amber-700 focus:outline-none"
+        />
+        <select
+          value={filterDm}
+          onChange={(e) => setFilterDm(e.target.value)}
+          className="rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm focus:border-amber-700 focus:outline-none"
+        >
+          <option value="ALL">Tất cả danh mục ({sanPhams.length})</option>
+          {danhMucs.map((dm) => (
+            <option key={dm.MaDanhMuc} value={dm.MaDanhMuc}>
+              {dm.TenDanhMuc}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Bảng danh sách sản phẩm */}
+      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-stone-200 bg-stone-50 text-xs font-semibold uppercase text-stone-600">
+              <tr>
+                <th className="px-4 py-3">Mã SP</th>
+                <th className="px-4 py-3">Size</th>
+                <th className="px-4 py-3">Tên sản phẩm</th>
+                <th className="px-4 py-3">Danh mục</th>
+                <th className="px-4 py-3">Loại</th>
+                <th className="px-4 py-3 text-right">Giá niêm yết</th>
+                <th className="px-4 py-3 text-right">Giảm thêm</th>
+                <th className="px-4 py-3">Nhãn</th>
+                <th className="px-4 py-3 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {filtered.map((sp) => (
+                <tr key={`${sp.MaSanPham}-${sp.size}`} className="hover:bg-amber-50/40">
+                  <td className="px-4 py-3 font-mono font-semibold text-stone-800">
+                    {sp.MaSanPham}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="rounded bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-700">
+                      {sp.size}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="font-semibold text-stone-900">{sp.TenSanPham}</div>
+                    <div className="line-clamp-1 text-xs text-stone-500">{sp.MoTa}</div>
+                  </td>
+                  <td className="px-4 py-3 text-stone-700">{getDanhMucName(sp.MaDanhMuc)}</td>
+                  <td className="px-4 py-3 text-xs text-stone-600">{sp.LoaiSP}</td>
+                  <td className="px-4 py-3 text-right font-medium text-stone-900">
+                    {sp.MucGiaApDung.toLocaleString('vi-VN')}đ
+                  </td>
+                  <td className="px-4 py-3 text-right text-rose-600">
+                    {sp.GiaGiamThem > 0 ? `-${sp.GiaGiamThem.toLocaleString('vi-VN')}đ` : '—'}
+                  </td>
+                  <td className="px-4 py-3">
+                    {sp.Nhan && (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+                        {sp.Nhan}
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex gap-2">
+                      <button
+                        onClick={() => openEdit(sp)}
+                        className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium text-stone-700 hover:bg-stone-100"
+                      >
+                        Sửa
+                      </button>
+                      <button
+                        onClick={() => handleDelete(sp.MaSanPham, sp.size)}
+                        className="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                      >
+                        Xóa
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="px-4 py-8 text-center text-stone-500">
+                    Không tìm thấy sản phẩm nào phù hợp.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Modal Thêm / Sửa */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+            <h2 className="text-lg font-bold text-stone-900">
+              {editingKey
+                ? `Cập nhật Sản phẩm (${editingKey.MaSanPham} - ${editingKey.size})`
+                : 'Thêm Sản phẩm mới'}
+            </h2>
+            <form onSubmit={handleSubmit} className="mt-4 space-y-3.5 text-sm">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-600">
+                    Mã sản phẩm *
+                  </label>
+                  <input
+                    type="text"
+                    disabled={!!editingKey}
+                    value={form.MaSanPham}
+                    onChange={(e) => setForm({ ...form, MaSanPham: e.target.value })}
+                    placeholder="VD: SP06"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 disabled:bg-stone-100"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-600">Size *</label>
+                  <select
+                    disabled={!!editingKey}
+                    value={form.size}
+                    onChange={(e) => setForm({ ...form, size: e.target.value })}
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 disabled:bg-stone-100"
+                  >
+                    <option value="S">S</option>
+                    <option value="M">M</option>
+                    <option value="L">L</option>
+                    <option value="Standard">Standard</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-stone-600">
+                  Tên sản phẩm *
+                </label>
+                <input
+                  type="text"
+                  value={form.TenSanPham}
+                  onChange={(e) => setForm({ ...form, TenSanPham: e.target.value })}
+                  placeholder="VD: Bạc Xỉu Đá"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-600">
+                    Danh mục
+                  </label>
+                  <select
+                    value={form.MaDanhMuc}
+                    onChange={(e) => setForm({ ...form, MaDanhMuc: e.target.value })}
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2"
+                  >
+                    {danhMucs.map((d) => (
+                      <option key={d.MaDanhMuc} value={d.MaDanhMuc}>
+                        {d.TenDanhMuc}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-600">
+                    Loại sản phẩm
+                  </label>
+                  <select
+                    value={form.LoaiSP}
+                    onChange={(e) =>
+                      setForm({ ...form, LoaiSP: e.target.value as LoaiSanPham })
+                    }
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2"
+                  >
+                    <option value="DoUong">Thức uống (DoUong)</option>
+                    <option value="DoAn">Đồ ăn (DoAn)</option>
+                    <option value="Topping">Topping</option>
+                    <option value="Combo">Combo</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-600">
+                    Giá bán (đ)
+                  </label>
+                  <input
+                    type="number"
+                    value={form.MucGiaApDung}
+                    onChange={(e) =>
+                      setForm({ ...form, MucGiaApDung: Number(e.target.value) })
+                    }
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-600">
+                    Giảm thêm (đ)
+                  </label>
+                  <input
+                    type="number"
+                    value={form.GiaGiamThem}
+                    onChange={(e) =>
+                      setForm({ ...form, GiaGiamThem: Number(e.target.value) })
+                    }
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-stone-600">Nhãn</label>
+                  <input
+                    type="text"
+                    value={form.Nhan}
+                    onChange={(e) => setForm({ ...form, Nhan: e.target.value })}
+                    placeholder="Bán chạy..."
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-stone-600">Mô tả</label>
+                <textarea
+                  rows={2}
+                  value={form.MoTa}
+                  onChange={(e) => setForm({ ...form, MoTa: e.target.value })}
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="rounded-xl border border-stone-300 px-4 py-2 font-medium text-stone-700 hover:bg-stone-50"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  className="rounded-xl bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900"
+                >
+                  {editingKey ? 'Lưu cập nhật' : 'Thêm sản phẩm'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
