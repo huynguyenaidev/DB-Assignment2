@@ -306,6 +306,19 @@ export default function DatHangPage() {
             >
               <Heart className={`h-4 w-4 ${onlyFavorites ? 'fill-rose-500' : ''}`} />
             </button>
+            <button
+              onClick={() => setCartOpen(true)}
+              title="Mở giỏ hàng"
+              className="relative flex h-9 items-center gap-1.5 rounded-full border border-amber-200 bg-orange-50 px-3 text-xs font-semibold text-amber-800 transition hover:bg-orange-100"
+            >
+              <ShoppingBag className="h-4 w-4" />
+              <span>Giỏ hàng</span>
+              {totalItemsInCart > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-600 px-1 text-[11px] font-bold text-white">
+                  {totalItemsInCart}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
@@ -628,13 +641,13 @@ export default function DatHangPage() {
       )}
 
       {/* Drawer / Modal Giỏ hàng & Thanh toán (BTL 1 mục 3.1.3) */}
-      {cartOpen && activeOrder && (
+      {cartOpen && (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/45 sm:items-center sm:p-4">
           <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div>
                 <h2 className="text-lg font-bold text-stone-900">
-                  Giỏ hàng & Thanh toán ({activeOrder.MaDonHang})
+                  Giỏ hàng & Thanh toán {activeOrder ? `(${activeOrder.MaDonHang})` : ''}
                 </h2>
                 <div className="text-xs text-stone-500">
                   Hạng hội viên: <strong>{currentRank.TenHang}</strong> (Chiết khấu{' '}
@@ -643,12 +656,31 @@ export default function DatHangPage() {
               </div>
               <button
                 onClick={() => setCartOpen(false)}
-                className="rounded-full bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600 hover:bg-stone-200"
+                className="rounded-full bg-stone-100 p-1.5 text-stone-600 hover:bg-stone-200"
+                aria-label="Đóng"
               >
-                Đóng
+                <X className="h-4 w-4" />
               </button>
             </div>
 
+            {!activeOrder || activeLines.length === 0 ? (
+              <div className="py-10 text-center">
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 text-amber-600">
+                  <ShoppingBag className="h-6 w-6" />
+                </div>
+                <p className="text-sm font-medium text-stone-700">Giỏ hàng của bạn đang trống</p>
+                <p className="mt-1 text-xs text-stone-500">
+                  Chọn món từ thực đơn để bắt đầu tạo đơn hàng mới.
+                </p>
+                <button
+                  onClick={() => setCartOpen(false)}
+                  className="mt-4 rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700"
+                >
+                  Chọn món ngay
+                </button>
+              </div>
+            ) : (
+              <>
             <div className="mt-4 space-y-2.5">
               {activeLines.map((line) => (
                 <div
@@ -792,6 +824,8 @@ export default function DatHangPage() {
                 </button>
               )}
             </div>
+              </>
+            )}
           </div>
         </div>
       )}
