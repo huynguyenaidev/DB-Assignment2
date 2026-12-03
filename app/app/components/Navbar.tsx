@@ -7,9 +7,9 @@ import { useDb } from '../lib/DbContext';
 
 const NAV_ITEMS = [
   { href: '/', label: 'Tổng quan', badge: 'Home' },
-  { href: '/quan-ly-san-pham', label: 'Quản lý Sản phẩm', badge: 'Quản lý' },
-  { href: '/dat-hang', label: 'Thực đơn & Đặt hàng', badge: 'Khách hàng' },
-  { href: '/hoi-vien', label: 'Hội viên & Đổi Voucher', badge: 'Khách hàng' },
+  { href: '/quan-ly-san-pham', label: 'Quản lý Sản phẩm'},
+  { href: '/dat-hang', label: 'Thực đơn & Đặt hàng'},
+  { href: '/hoi-vien', label: 'Hội viên & Đổi Voucher'},
 ];
 
 export default function Navbar() {
@@ -47,13 +47,6 @@ export default function Navbar() {
                   }`}
                 >
                   <span>{item.label}</span>
-                  <span
-                    className={`hidden rounded px-1.5 py-0.5 text-[10px] font-semibold sm:inline-block ${
-                      active ? 'bg-amber-700 text-amber-100' : 'bg-stone-100 text-stone-500'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
                 </Link>
               );
             })}
