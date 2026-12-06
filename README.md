@@ -1,0 +1,161 @@
+# Hệ thống quản lý đặt đồ ăn thức uống cho quán cafe (BTL2 - Hệ Cơ Sở Dữ Liệu)
+
+Dự án Bài tập lớn môn **Hệ Cơ Sở Dữ Liệu (HK261 - Nhóm 2)**: ứng dụng web Next.js kết hợp cơ sở dữ liệu Microsoft SQL Server 2022 chạy trên Docker.
+
+---
+
+## 1. Cấu trúc thư mục
+
+```text
+.
+├── app/                         # Mã nguồn Web App (Next.js 16 + React 19 + Tailwind CSS v4)
+│   ├── app/                     # App Router pages, components và mock data (lib/)
+│   ├── Dockerfile               # Image chạy Next.js dev server
+│   └── package.json
+├── database/
+│   └── sql/
+│       └── create_table.sql     # Script T-SQL tạo DB AssignmentDB, 31 bảng và 22 CHECK constraints
+├── reports/
+│   ├── BTL1_Nhom2.pdf           # Báo cáo BTL1 (EERD, Mapping 31 bảng)
+│   └── Requirement.pdf          # Đề bài & hướng dẫn BTL2
+├── docker-compose.yaml          # Cấu hình chạy SQL Server (btl_mssql) và Web App (btl_app)
+└── .env.sample                  # File biến môi trường mẫu
+```
+
+---
+
+## 2. Yêu cầu chuẩn bị
+
+* **Docker** và **Docker Compose** (Docker Desktop trên Windows/macOS hoặc Docker Engine + Compose plugin trên Linux).
+* *(Tùy chọn)* Công cụ quản trị SQL Server để xem dữ liệu và chạy truy vấn: **Azure Data Studio**, **SSMS**, **DBeaver**, hoặc extension **SQL Server (mssql)** trên VS Code.
+* *(Lưu ý cho Windows)* Nên clone repo và chạy bên trong filesystem của **WSL2** (ví dụ `~/code/...`) để hot-reload của Next.js hoạt động ổn định và nhanh hơn.
+
+---
+
+## 3. Hướng dẫn chạy bằng Docker
+
+### Bước 1: Tạo file `.env`
+
+Tại thư mục gốc của dự án, sao chép file `.env.sample` thành `.env`:
+
+```bash
+cp .env.sample .env
+```
+
+Kiểm tra nội dung file `.env` (có thể đổi mật khẩu nếu muốn, nhưng **bắt buộc** thỏa độ phức tạp của SQL Server: tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt):
+
+```env
+SA_PASSWORD=superSecretPasswork@123
+DB_NAME=AssignmentDB
+```
+
+---
+
+### Bước 2: Build và khởi động các container
+
+Chạy lệnh sau tại thư mục gốc (chứa `docker-compose.yaml`):
+
+```bash
+docker compose up --build -d
+```
+
+* Container **`btl_mssql`** (SQL Server 2022) sẽ khởi động trước và kiểm tra trạng thái qua healthcheck (`sqlcmd`).
+* Sau khi `btl_mssql` đạt trạng thái `healthy`, container **`btl_app`** (Next.js dev server) sẽ tự động chạy.
+
+Kiểm tra trạng thái các container:
+
+```bash
+docker compose ps
+```
+
+Xem log realtime nếu cần kiểm tra quá trình khởi động:
+
+```bash
+docker compose logs -f
+```
+
+---
+
+### Bước 3: Khởi tạo Database và tạo 31 bảng
+
+SQL Server trong container chỉ mount thư mục `./database` vào `/scripts` chứ **không tự động chạy script SQL** khi khởi động lần đầu. Bạn cần chạy `create_table.sql` thủ công bằng 1 trong 2 cách sau:
+
+#### Cách 1: Chạy trực tiếp qua `sqlcmd` trong container (khuyên dùng)
+
+Thay `<SA_PASSWORD>` bằng giá trị `SA_PASSWORD` trong file `.env` của bạn (mặc định là `superSecretPasswork@123`):
+
+```bash
+docker exec -it btl_mssql /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "<SA_PASSWORD>" \
+  -C -i /scripts/sql/create_table.sql
+```
+
+Kiểm tra lại danh sách bảng đã tạo trong `AssignmentDB`:
+
+```bash
+docker exec -it btl_mssql /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "<SA_PASSWORD>" \
+  -C -d AssignmentDB -Q "SELECT name FROM sys.tables ORDER BY name;"
+```
+
+#### Cách 2: Chạy bằng GUI (Azure Data Studio / DBeaver / SSMS / VS Code)
+
+Kết nối vào SQL Server theo thông số:
+* **Server / Host:** `127.0.0.1` (hoặc `localhost`)
+* **Port:** `1434` *(map từ port `1433` trong container để tránh đụng SQL Server trên máy host; bên trong mạng Docker thì `app` vẫn kết nối tới `mssql:1433`)*
+* **Authentication:** SQL Login
+* **Username:** `sa`
+* **Password:** giá trị `SA_PASSWORD` trong `.env`
+* **Trust Server Certificate:** `True` (bật nếu công cụ yêu cầu)
+
+Sau khi kết nối, mở file `database/sql/create_table.sql` và nhấn **Run / Execute**.
+
+---
+
+### Bước 4: Truy cập ứng dụng Web
+
+Mở trình duyệt và truy cập:
+
+* **Web App:** <http://localhost:3000>
+
+> **Ghi chú về trạng thái hiện tại:** Giao diện Next.js hiện đang chạy với dữ liệu giả lập (`app/app/lib/mockDb.ts` và `app/app/lib/DbContext.tsx`), chưa có phần backend API / driver `mssql` để truy vấn trực tiếp vào `btl_mssql`.
+
+---
+
+## 4. Các thao tác Docker thường dùng & Lưu ý
+
+### Dừng hệ thống (giữ lại dữ liệu DB)
+```bash
+docker compose down
+```
+
+### ⚠️ Lưu ý khi cài thêm thư viện npm cho `app/`
+Container `btl_app` đã được cấu hình tự kiểm tra hash của `app/package-lock.json` khi khởi động và tự chạy `npm ci` nếu có thay đổi dependency.
+* Nếu bạn cài thêm package mới, chạy `docker compose exec app npm install <ten-package>` hoặc `docker compose up -d --force-recreate app` sau khi `git pull`.
+* **KHÔNG** dùng `docker compose down -v` vì cờ `-v` sẽ xóa luôn volume `mssql_volume` làm mất toàn bộ dữ liệu SQL Server.
+
+### Reset toàn bộ dữ liệu DB để chạy lại từ đầu
+```bash
+docker compose down
+docker volume rm db-assignment2_mssql_volume
+docker compose up -d
+```
+*(Tên volume có thể khác tùy tên thư mục gốc; kiểm tra bằng `docker volume ls`.)*
+
+---
+
+## 5. Chạy Next.js trực tiếp trên máy (chỉ dùng Docker cho SQL Server)
+
+Nếu bạn chỉ muốn chạy SQL Server bằng Docker và chạy `app/` trực tiếp bằng Node.js trên máy host:
+
+```bash
+# 1. Chỉ bật SQL Server trong Docker
+docker compose up -d mssql
+
+# 2. Cài dependencies và chạy Next.js trên máy host
+cd app
+npm ci
+npm run dev
+```
+
+Ứng dụng sẽ chạy tại <http://localhost:3000>.
