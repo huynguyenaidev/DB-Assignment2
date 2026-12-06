@@ -77,7 +77,13 @@ interface DbContextType {
     MaKH: string | null,
     TongTien: number,
     selectedVouchers: { MaVoucher: string; ID: number }[]
-  ) => { giamHang: number; giamVoucher: number; tongGiam: number; chiTiet: string[] };
+  ) => {
+    giamHang: number;
+    giamVoucher: number;
+    tongGiam: number;
+    chiTiet: string[];
+    voucherDiscounts: { MaVoucher: string; ID: number; soTienThucGiam: number }[];
+  };
 
   // Helper
   getCurrentRank: (MaKH: string) => HangHoiVien;
@@ -116,6 +122,25 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
       .filter((h) => ownedIds.includes(h.MaHang))
       .sort((a, b) => b.DiemTichLuyToiThieu - a.DiemTichLuyToiThieu);
     return ranks[0] ?? hangHoiViens[0];
+  };
+
+  const syncRankForCustomer = (
+    MaKH: string,
+    diemTichLuy: number,
+    today: string
+  ): HangHoiVien[] => {
+    const currentOwnedRanks = thuocHangs.filter((t) => t.MaKH === MaKH).map((t) => t.MaHang);
+    const eligibleNewRanks = hangHoiViens
+      .filter((h) => diemTichLuy >= h.DiemTichLuyToiThieu && !currentOwnedRanks.includes(h.MaHang))
+      .sort((a, b) => a.DiemTichLuyToiThieu - b.DiemTichLuyToiThieu);
+
+    if (eligibleNewRanks.length > 0) {
+      setThuocHangs((prev) => [
+        ...prev,
+        ...eligibleNewRanks.map((r) => ({ MaKH, MaHang: r.MaHang, ThoiDiemLenHang: today })),
+      ]);
+    }
+    return eligibleNewRanks;
   };
 
   // ==================== MỤC 2.1: CRUD SanPham ====================
@@ -266,8 +291,11 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
     MaChiNhanh: string,
     KenhDatHang: 'TaiQuay' | 'UngDung'
   ): string => {
-    const nextNum = donHangs.length + 1;
-    const newMa = `DH${String(nextNum).padStart(3, '0')}`;
+    const maxNum = donHangs.reduce((max, d) => {
+      const match = /^DH(\d+)$/i.exec(d.MaDonHang);
+      return match ? Math.max(max, Number(match[1])) : max;
+    }, 0);
+    const newMa = `DH${String(maxNum + 1).padStart(3, '0')}`;
     const newOrder: DonHang = {
       MaDonHang: newMa,
       ThoiGianDat: new Date().toISOString().slice(0, 19).replace('T', ' '),
@@ -352,35 +380,64 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
     selectedVouchers: { MaVoucher: string; ID: number }[]
   ) => {
     const chiTiet: string[] = [];
+    const voucherDiscounts: { MaVoucher: string; ID: number; soTienThucGiam: number }[] = [];
     let giamHang = 0;
 
     if (MaKH && TongTien > 0) {
       const rank = getCurrentRank(MaKH);
       if (rank.TiLeChietKhau > 0) {
-        giamHang = Math.round((TongTien * rank.TiLeChietKhau) / 100);
+        giamHang = Math.min(TongTien, Math.round((TongTien * rank.TiLeChietKhau) / 100));
         chiTiet.push(`Ưu đãi hạng ${rank.TenHang} (${rank.TiLeChietKhau}%): -${giamHang.toLocaleString('vi-VN')}đ`);
       }
     }
 
     let giamVoucher = 0;
+    let remaining = Math.max(0, TongTien - giamHang);
+    const today = new Date().toISOString().slice(0, 10);
+    const seen = new Set<string>();
+
     for (const sel of selectedVouchers) {
+      const key = `${sel.MaVoucher}#${sel.ID}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
       const vc = vouchers.find((v) => v.MaVoucher === sel.MaVoucher);
-      if (!vc) continue;
+      const owned = voucherCaNhans.find(
+        (v) => v.MaVoucher === sel.MaVoucher && v.ID === sel.ID
+      );
+      if (!vc || !owned || owned.TrangThai !== 'ChuaSuDung') continue;
+      if (MaKH && owned.MaNguoiSoHuu !== MaKH) continue;
+
+      if (owned.HanSuDung < today) {
+        chiTiet.push(`${vc.MaVoucher} #${sel.ID}: Voucher đã hết hạn (${owned.HanSuDung})`);
+        continue;
+      }
       if (TongTien < vc.DieuKienApDung) {
         chiTiet.push(`${vc.MaVoucher} #${sel.ID}: Chưa đạt đơn tối thiểu ${vc.DieuKienApDung.toLocaleString('vi-VN')}đ`);
         continue;
       }
-      let disc =
+      if (remaining <= 0) {
+        chiTiet.push(`${vc.MaVoucher} #${sel.ID}: Không áp dụng thêm vì đơn đã được giảm tối đa`);
+        continue;
+      }
+
+      let rawDisc =
         vc.LoaiUuDai === 'PhanTram'
           ? Math.round((TongTien * vc.GiaTriUuDai) / 100)
           : vc.GiaTriUuDai;
-      if (disc > vc.SoTienGiamToiDa) disc = vc.SoTienGiamToiDa;
-      giamVoucher += disc;
-      chiTiet.push(`${vc.TenVoucher} (#${sel.ID}): -${disc.toLocaleString('vi-VN')}đ`);
+      if (vc.SoTienGiamToiDa > 0 && rawDisc > vc.SoTienGiamToiDa) {
+        rawDisc = vc.SoTienGiamToiDa;
+      }
+      const actualDisc = Math.min(remaining, rawDisc);
+
+      giamVoucher += actualDisc;
+      remaining -= actualDisc;
+      voucherDiscounts.push({ MaVoucher: sel.MaVoucher, ID: sel.ID, soTienThucGiam: actualDisc });
+      chiTiet.push(`${vc.TenVoucher} (#${sel.ID}): -${actualDisc.toLocaleString('vi-VN')}đ`);
     }
 
     const tongGiam = Math.min(TongTien, giamHang + giamVoucher);
-    return { giamHang, giamVoucher, tongGiam, chiTiet };
+    return { giamHang, giamVoucher, tongGiam, chiTiet, voucherDiscounts };
   };
 
   const completeDonHang = (
@@ -389,25 +446,29 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
   ): DbActionResult => {
     const order = donHangs.find((d) => d.MaDonHang === MaDonHang);
     if (!order) return { ok: false, message: 'Không tìm thấy đơn hàng.' };
+    if (order.TrangThaiDon === 'HoanThanh') {
+      return { ok: false, message: 'Đơn hàng này đã được thanh toán trước đó.' };
+    }
     if (order.TongTien <= 0) return { ok: false, message: 'Đơn hàng chưa có món nào.' };
 
     const discountInfo = fnTinhTongGiamGiaDonHang(order.MaKH, order.TongTien, appliedVouchers);
     const finalPay = Math.max(0, order.TongTien - discountInfo.tongGiam);
     const earnedPoints = Math.floor(finalPay / 10000); // 10.000đ = 1 điểm
+    const today = new Date().toISOString().slice(0, 10);
 
-    // Đánh dấu voucher đã dùng
-    if (appliedVouchers.length > 0) {
+    // Chỉ đánh dấu các voucher thực sự đủ điều kiện & được áp dụng
+    if (discountInfo.voucherDiscounts.length > 0) {
       setVoucherCaNhans((prev) =>
         prev.map((vc) => {
-          const match = appliedVouchers.find(
+          const applied = discountInfo.voucherDiscounts.find(
             (a) => a.MaVoucher === vc.MaVoucher && a.ID === vc.ID
           );
-          if (!match) return vc;
+          if (!applied) return vc;
           return {
             ...vc,
             TrangThai: 'DaSuDung',
             MaDonHang,
-            SoTienThucGiam: Math.round(discountInfo.giamVoucher / appliedVouchers.length),
+            SoTienThucGiam: applied.soTienThucGiam,
           };
         })
       );
@@ -427,7 +488,10 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
       )
     );
 
+    let upgradedRanks: HangHoiVien[] = [];
     if (order.MaKH) {
+      const kh = khachHangs.find((k) => k.MaKH === order.MaKH);
+      const newDiemTichLuy = (kh?.DiemTichLuy ?? 0) + earnedPoints;
       setKhachHangs((prev) =>
         prev.map((k) =>
           k.MaKH === order.MaKH
@@ -439,16 +503,22 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
             : k
         )
       );
+      upgradedRanks = syncRankForCustomer(order.MaKH, newDiemTichLuy, today);
     }
+
+    const rankUpNote =
+      upgradedRanks.length > 0
+        ? ` Chúc mừng lên hạng ${upgradedRanks[upgradedRanks.length - 1].TenHang}!`
+        : '';
 
     pushLog(
       'FUNC_2_4',
       'SELECT dbo.fn_TinhTongGiamGiaDonHang + Hoàn tất đơn',
-      `Đơn ${MaDonHang}: Tổng ${order.TongTien.toLocaleString('vi-VN')}đ, Giảm ${discountInfo.tongGiam.toLocaleString('vi-VN')}đ, Cộng +${earnedPoints} điểm.`
+      `Đơn ${MaDonHang}: Tổng ${order.TongTien.toLocaleString('vi-VN')}đ, Giảm ${discountInfo.tongGiam.toLocaleString('vi-VN')}đ, Cộng +${earnedPoints} điểm.${rankUpNote}`
     );
     return {
       ok: true,
-      message: `Đặt hàng & thanh toán ${MaDonHang} thành công! Thực trả: ${finalPay.toLocaleString('vi-VN')}đ (+${earnedPoints} điểm).`,
+      message: `Đặt hàng & thanh toán ${MaDonHang} thành công! Thực trả: ${finalPay.toLocaleString('vi-VN')}đ (+${earnedPoints} điểm).${rankUpNote}`,
     };
   };
 
@@ -507,16 +577,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
     );
 
     // Kiểm tra nâng hạng nếu DiemTichLuy đạt mốc mới
-    const currentOwnedRanks = thuocHangs.filter((t) => t.MaKH === MaKH).map((t) => t.MaHang);
-    const eligibleNewRanks = hangHoiViens.filter(
-      (h) => kh.DiemTichLuy >= h.DiemTichLuyToiThieu && !currentOwnedRanks.includes(h.MaHang)
-    );
-    if (eligibleNewRanks.length > 0) {
-      setThuocHangs((prev) => [
-        ...prev,
-        ...eligibleNewRanks.map((r) => ({ MaKH, MaHang: r.MaHang, ThoiDiemLenHang: today })),
-      ]);
-    }
+    syncRankForCustomer(MaKH, kh.DiemTichLuy, today);
 
     pushLog(
       'SP_2_3',

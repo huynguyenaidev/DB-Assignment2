@@ -100,22 +100,47 @@ export default function DatHangPage() {
     [activeLines]
   );
 
+  const orderKh = activeOrder?.MaKH ?? selectedKh;
+  const today = new Date().toISOString().slice(0, 10);
+
   const ownedAvailableVouchers = useMemo(
     () =>
       voucherCaNhans.filter(
-        (vc) => vc.MaNguoiSoHuu === selectedKh && vc.TrangThai === 'ChuaSuDung'
+        (vc) => vc.MaNguoiSoHuu === orderKh && vc.TrangThai === 'ChuaSuDung'
       ),
-    [voucherCaNhans, selectedKh]
+    [voucherCaNhans, orderKh]
   );
 
-  const currentRank = getCurrentRank(selectedKh);
+  const currentRank = getCurrentRank(orderKh);
+
+  const effectiveSelectedVouchers = useMemo(() => {
+    if (!activeOrder) return [];
+    return selectedVouchers.filter((sel) => {
+      const owned = ownedAvailableVouchers.find(
+        (v) => v.MaVoucher === sel.MaVoucher && v.ID === sel.ID
+      );
+      const info = vouchers.find((v) => v.MaVoucher === sel.MaVoucher);
+      if (!owned || !info) return false;
+      return owned.HanSuDung >= today && activeOrder.TongTien >= info.DieuKienApDung;
+    });
+  }, [activeOrder, selectedVouchers, ownedAvailableVouchers, vouchers, today]);
 
   const discountSummary = useMemo(() => {
     if (!activeOrder) {
-      return { giamHang: 0, giamVoucher: 0, tongGiam: 0, chiTiet: [] as string[] };
+      return {
+        giamHang: 0,
+        giamVoucher: 0,
+        tongGiam: 0,
+        chiTiet: [] as string[],
+        voucherDiscounts: [] as { MaVoucher: string; ID: number; soTienThucGiam: number }[],
+      };
     }
-    return fnTinhTongGiamGiaDonHang(activeOrder.MaKH, activeOrder.TongTien, selectedVouchers);
-  }, [activeOrder, selectedVouchers, fnTinhTongGiamGiaDonHang]);
+    return fnTinhTongGiamGiaDonHang(
+      activeOrder.MaKH,
+      activeOrder.TongTien,
+      effectiveSelectedVouchers
+    );
+  }, [activeOrder, effectiveSelectedVouchers, fnTinhTongGiamGiaDonHang]);
 
   // Gom sản phẩm theo MaSanPham & lọc theo ChiNhanhBaoGomSP của chi nhánh đang chọn
   const groupedProducts = useMemo(() => {
@@ -218,8 +243,8 @@ export default function DatHangPage() {
   };
 
   const handleComplete = () => {
-    if (!activeOrder) return;
-    const res = completeDonHang(activeOrder.MaDonHang, selectedVouchers);
+    if (!activeOrder || activeOrder.TrangThaiDon === 'HoanThanh') return;
+    const res = completeDonHang(activeOrder.MaDonHang, effectiveSelectedVouchers);
     setFeedback({ ok: res.ok, text: res.message });
     if (res.ok) {
       setSelectedVouchers([]);
@@ -245,7 +270,12 @@ export default function DatHangPage() {
           <span className="font-semibold text-amber-900">Chi nhánh:</span>
           <select
             value={selectedCn}
-            onChange={(e) => setSelectedCn(e.target.value)}
+            onChange={(e) => {
+              setSelectedCn(e.target.value);
+              setActiveOrderId(null);
+              setSelectedVouchers([]);
+              setCartOpen(false);
+            }}
             className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 font-medium text-stone-800"
           >
             {chiNhanhs.map((cn) => (
@@ -262,7 +292,9 @@ export default function DatHangPage() {
             value={selectedKh}
             onChange={(e) => {
               setSelectedKh(e.target.value);
+              setActiveOrderId(null);
               setSelectedVouchers([]);
+              setCartOpen(false);
             }}
             className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 font-medium text-stone-800"
           >
@@ -812,23 +844,40 @@ export default function DatHangPage() {
                   <div className="space-y-1.5">
                     {ownedAvailableVouchers.map((vc) => {
                       const info = vouchers.find((v) => v.MaVoucher === vc.MaVoucher);
-                      const checked = selectedVouchers.some(
+                      const minRequired = info?.DieuKienApDung ?? 0;
+                      const isExpired = vc.HanSuDung < today;
+                      const isEligible = activeOrder.TongTien >= minRequired && !isExpired;
+                      const checked = effectiveSelectedVouchers.some(
                         (s) => s.MaVoucher === vc.MaVoucher && s.ID === vc.ID
                       );
                       return (
                         <label
                           key={`${vc.MaVoucher}-${vc.ID}`}
-                          className="flex cursor-pointer items-center justify-between rounded-xl border border-stone-200 px-3 py-2 text-xs hover:bg-orange-50/50"
+                          className={`flex items-center justify-between rounded-xl border border-stone-200 px-3 py-2 text-xs ${
+                            isEligible
+                              ? 'cursor-pointer hover:bg-orange-50/50'
+                              : 'cursor-not-allowed bg-stone-100/70 opacity-60'
+                          }`}
                         >
                           <div className="flex items-center gap-2">
                             <input
                               type="checkbox"
+                              disabled={!isEligible}
                               checked={checked}
-                              onChange={() => toggleVoucher(vc.MaVoucher, vc.ID)}
+                              onChange={() => isEligible && toggleVoucher(vc.MaVoucher, vc.ID)}
                             />
-                            <span className="font-medium text-stone-800">
-                              {info?.TenVoucher ?? vc.MaVoucher} (#{vc.ID})
-                            </span>
+                            <div>
+                              <span className="font-medium text-stone-800">
+                                {info?.TenVoucher ?? vc.MaVoucher} (#{vc.ID})
+                              </span>
+                              {!isEligible && (
+                                <div className="text-[11px] text-rose-600">
+                                  {isExpired
+                                    ? 'Voucher đã hết hạn'
+                                    : `Cần đơn tối thiểu ${minRequired.toLocaleString('vi-VN')}đ`}
+                                </div>
+                              )}
+                            </div>
                           </div>
                           <span className="text-stone-400">HSD: {vc.HanSuDung}</span>
                         </label>
