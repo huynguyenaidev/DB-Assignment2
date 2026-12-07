@@ -22,7 +22,7 @@ CREATE TABLE ChiNhanh (
     MaChiNhanh   VARCHAR(20)    NOT NULL,
     TenChiNhanh  NVARCHAR(150)  NOT NULL,
     DiaChi       NVARCHAR(255)  NOT NULL,
-    TrangThai    NVARCHAR(20)   NOT NULL CONSTRAINT DF_ChiNhanh_TrangThai DEFAULT N'DangMoBan',
+    TrangThai    VARCHAR(20)    NOT NULL CONSTRAINT DF_ChiNhanh_TrangThai DEFAULT 'DangMoBan',
     KinhDo       DECIMAL(9, 6)  NULL,
     ViDo         DECIMAL(9, 6)  NULL,
     GioMoCua     TIME(0)        NOT NULL,
@@ -85,7 +85,7 @@ CREATE TABLE NhanVien (
     MaNV            VARCHAR(20)   NOT NULL,
     CCCD            VARCHAR(12)   NOT NULL,
     NgayVaoLam      DATE          NOT NULL,
-    TrangThai       NVARCHAR(20)  NOT NULL CONSTRAINT DF_NhanVien_TrangThai DEFAULT N'DangLam',
+    TrangThai       VARCHAR(20)   NOT NULL CONSTRAINT DF_NhanVien_TrangThai DEFAULT 'DangLam',
     MaChiNhanh      VARCHAR(20)   NOT NULL,
     MaNguoiGiamSat  VARCHAR(20)   NULL,
     CONSTRAINT PK_NhanVien PRIMARY KEY (MaNV),
@@ -128,7 +128,7 @@ CREATE TABLE PhanCongCa (
     NgayTruc       DATE           NOT NULL,
     KhungGio       VARCHAR(30)    NOT NULL,
     MaChiNhanh     VARCHAR(20)    NOT NULL,
-    TrangThai      NVARCHAR(30)   NOT NULL CONSTRAINT DF_PhanCongCa_TrangThai DEFAULT N'DaPhanCong',
+    TrangThai      VARCHAR(30)    NOT NULL CONSTRAINT DF_PhanCongCa_TrangThai DEFAULT 'DaPhanCong',
     GhiChu         NVARCHAR(255)  NULL,
     VaiTroTrongCa  NVARCHAR(50)   NOT NULL,
     CONSTRAINT PK_PhanCongCa PRIMARY KEY (MaNV, NgayTruc, KhungGio),
@@ -148,7 +148,8 @@ CREATE TABLE HangHoiVien (
     DiemTichLuyToiThieu  INT           NOT NULL,
     TiLeChietKhau        DECIMAL(5, 2) NOT NULL CONSTRAINT DF_HangHoiVien_ChietKhau DEFAULT 0,
     CONSTRAINT PK_HangHoiVien PRIMARY KEY (MaHang),
-    CONSTRAINT UQ_HangHoiVien_TenHang UNIQUE (TenHang)
+    CONSTRAINT UQ_HangHoiVien_TenHang UNIQUE (TenHang),
+    CONSTRAINT UQ_HangHoiVien_DiemToiThieu UNIQUE (DiemTichLuyToiThieu)
 );
 GO
 
@@ -205,8 +206,8 @@ GO
 CREATE TABLE Voucher (
     MaVoucher            VARCHAR(30)     NOT NULL,
     TenVoucher           NVARCHAR(150)   NOT NULL,
-    LoaiVoucher          NVARCHAR(20)    NOT NULL,
-    LoaiUuDai            NVARCHAR(20)    NOT NULL,
+    LoaiVoucher          VARCHAR(20)     NOT NULL,
+    LoaiUuDai            VARCHAR(20)     NOT NULL,
     GiaTriUuDai          DECIMAL(18, 2)  NOT NULL,
     SoDiemCanDoi         INT             NOT NULL CONSTRAINT DF_Voucher_SoDiem DEFAULT 0,
     TongSoLuongPhatHanh  INT             NOT NULL CONSTRAINT DF_Voucher_TongSL DEFAULT 0,
@@ -272,10 +273,10 @@ GO
 CREATE TABLE DonHang (
     MaDonHang            VARCHAR(20)     NOT NULL,
     ThoiGianDat          DATETIME2(0)    NOT NULL CONSTRAINT DF_DonHang_ThoiGianDat DEFAULT GETDATE(),
-    KenhDatHang          NVARCHAR(20)    NOT NULL,
-    PTThanhToan          NVARCHAR(20)    NOT NULL,
-    TrangThaiDon         NVARCHAR(20)    NOT NULL CONSTRAINT DF_DonHang_TrangThaiDon DEFAULT N'DangChon',
-    TrangThaiThanhToan   NVARCHAR(20)    NOT NULL CONSTRAINT DF_DonHang_TrangThaiTT DEFAULT N'ChuaThanhToan',
+    KenhDatHang          VARCHAR(20)     NOT NULL,
+    PTThanhToan          VARCHAR(20)     NOT NULL,
+    TrangThaiDon         VARCHAR(20)     NOT NULL CONSTRAINT DF_DonHang_TrangThaiDon DEFAULT 'DangChon',
+    TrangThaiThanhToan   VARCHAR(20)     NOT NULL CONSTRAINT DF_DonHang_TrangThaiTT DEFAULT 'ChuaThanhToan',
     DiaChiNhan           NVARCHAR(255)   NULL,
     SoSao                INT             NULL,
     NoiDungDanhGia       NVARCHAR(500)   NULL,
@@ -302,7 +303,7 @@ CREATE TABLE VoucherCaNhan (
     ID              INT             NOT NULL,
     NgayNhan        DATE            NOT NULL CONSTRAINT DF_VoucherCaNhan_NgayNhan DEFAULT CAST(GETDATE() AS DATE),
     HanSuDung       DATE            NOT NULL,
-    TrangThai       NVARCHAR(20)    NOT NULL CONSTRAINT DF_VoucherCaNhan_TrangThai DEFAULT N'ChuaSuDung',
+    TrangThai       VARCHAR(20)     NOT NULL CONSTRAINT DF_VoucherCaNhan_TrangThai DEFAULT 'ChuaSuDung',
     MaNguoiSoHuu    VARCHAR(20)     NOT NULL,
     MaDonHang       VARCHAR(20)     NULL,
     SoTienThucGiam  DECIMAL(18, 2)  NOT NULL CONSTRAINT DF_VoucherCaNhan_ThucGiam DEFAULT 0,
@@ -333,11 +334,11 @@ CREATE TABLE DongDonHang (
 );
 GO
 
--- 22. HinhAnh_SanPham
+-- 22. HinhAnh_SanPham (VARCHAR(500) cho URL/đường dẫn ảnh, tổng PK = 540 bytes <= 900 bytes giới hạn Clustered Index SQL Server)
 CREATE TABLE HinhAnh_SanPham (
     MaSanPham  VARCHAR(20)    NOT NULL,
     size       VARCHAR(20)    NOT NULL,
-    HinhAnh    NVARCHAR(500)  NOT NULL,
+    HinhAnh    VARCHAR(500)   NOT NULL,
     CONSTRAINT PK_HinhAnh_SanPham PRIMARY KEY (MaSanPham, size, HinhAnh),
     CONSTRAINT FK_HinhAnh_SanPham FOREIGN KEY (MaSanPham, size)
         REFERENCES SanPham(MaSanPham, size) ON DELETE CASCADE
@@ -407,7 +408,7 @@ CREATE TABLE ChiNhanhBaoGomSP (
     MaChiNhanh  VARCHAR(20)   NOT NULL,
     MaSanPham   VARCHAR(20)   NOT NULL,
     size        VARCHAR(20)   NOT NULL,
-    TrangThai   NVARCHAR(20)  NOT NULL CONSTRAINT DF_CNBaoGomSP_TrangThai DEFAULT N'ConMon',
+    TrangThai   VARCHAR(20)   NOT NULL CONSTRAINT DF_CNBaoGomSP_TrangThai DEFAULT 'ConMon',
     CONSTRAINT PK_ChiNhanhBaoGomSP PRIMARY KEY (MaChiNhanh, MaSanPham, size),
     CONSTRAINT FK_CNBaoGomSP_ChiNhanh FOREIGN KEY (MaChiNhanh)
         REFERENCES ChiNhanh(MaChiNhanh),
@@ -467,19 +468,26 @@ GO
 -- 1. Trạng thái hoạt động của chi nhánh
 ALTER TABLE ChiNhanh
 ADD CONSTRAINT CK_ChiNhanh_TrangThai
-    CHECK (TrangThai IN (N'DangMoBan', N'TamNgung', N'DongCua'));
+    CHECK (TrangThai IN ('DangMoBan', 'TamNgung', 'DongCua'));
 
 -- 2. Giờ đóng cửa phải sau giờ mở cửa
 ALTER TABLE ChiNhanh
 ADD CONSTRAINT CK_ChiNhanh_GioHoatDong
     CHECK (GioDongCua > GioMoCua);
 
--- 3. Kinh độ (-180..180) và Vĩ độ (-90..90) hợp lệ
+-- 3. Kinh độ (-180..180), Vĩ độ (-90..90) hợp lệ và đồng bộ cặp (MaQuanLy, NgayBoNhiem)
 ALTER TABLE ChiNhanh
 ADD CONSTRAINT CK_ChiNhanh_ToaDo
     CHECK (
         (KinhDo IS NULL OR (KinhDo BETWEEN -180 AND 180))
         AND (ViDo IS NULL OR (ViDo BETWEEN -90 AND 90))
+    );
+
+ALTER TABLE ChiNhanh
+ADD CONSTRAINT CK_ChiNhanh_QuanLy_NgayBoNhiem
+    CHECK (
+        (MaQuanLy IS NULL AND NgayBoNhiem IS NULL)
+        OR (MaQuanLy IS NOT NULL AND NgayBoNhiem IS NOT NULL)
     );
 
 -- 4. Giới tính và ngày sinh của người dùng
@@ -498,11 +506,20 @@ ADD CONSTRAINT CK_NhanVien_CCCD
 
 ALTER TABLE NhanVien
 ADD CONSTRAINT CK_NhanVien_TrangThai
-    CHECK (TrangThai IN (N'DangLam', N'TamNghi', N'NghiViec'));
+    CHECK (TrangThai IN ('DangLam', 'TamNghi', 'NghiViec'));
 
 ALTER TABLE NhanVien
 ADD CONSTRAINT CK_NhanVien_GiamSat
     CHECK (MaNguoiGiamSat IS NULL OR MaNguoiGiamSat <> MaNV);
+
+-- 5b. Năm cấp bằng cấp nhân viên hợp lệ và trạng thái phân công ca
+ALTER TABLE NhanVien_BangCap
+ADD CONSTRAINT CK_NhanVien_BangCap_NamCap
+    CHECK (NamCap BETWEEN 1950 AND YEAR(GETDATE()));
+
+ALTER TABLE PhanCongCa
+ADD CONSTRAINT CK_PhanCongCa_TrangThai
+    CHECK (TrangThai IN ('DaPhanCong', 'DangThucHien', 'DaHoanThanh', 'DaHuy'));
 
 -- 6. Điểm thưởng và điểm tích lũy khách hàng không âm
 ALTER TABLE KhachHang
@@ -519,12 +536,16 @@ ALTER TABLE ChienDichKhuyenMai
 ADD CONSTRAINT CK_ChienDichKM_ThoiGian
     CHECK (ThoiGianKetThuc > ThoiGianBatDau);
 
--- 9. Ràng buộc loại voucher, loại ưu đãi và các giá trị số của Voucher
+-- 9. Ràng buộc loại voucher (đồng bộ với MaKM), loại ưu đãi và các giá trị số của Voucher
 ALTER TABLE Voucher
 ADD CONSTRAINT CK_Voucher_Loai
     CHECK (
-        LoaiVoucher IN (N'ChienDich', N'PhoThong')
-        AND LoaiUuDai IN (N'PhanTram', N'TienCoDinh')
+        LoaiVoucher IN ('ChienDich', 'PhoThong')
+        AND LoaiUuDai IN ('PhanTram', 'TienCoDinh')
+        AND (
+            (LoaiVoucher = 'ChienDich' AND MaKM IS NOT NULL)
+            OR (LoaiVoucher = 'PhoThong' AND MaKM IS NULL)
+        )
     );
 
 ALTER TABLE Voucher
@@ -535,22 +556,26 @@ ADD CONSTRAINT CK_Voucher_GiaTri
         AND TongSoLuongPhatHanh >= 0
         AND SoTienGiamToiDa >= 0
         AND DieuKienApDung >= 0
-        AND (LoaiUuDai <> N'PhanTram' OR GiaTriUuDai <= 100)
+        AND (LoaiUuDai <> 'PhanTram' OR GiaTriUuDai <= 100)
     );
 
--- 10. Trạng thái, hạn sử dụng và số tiền thực giảm của VoucherCaNhan
+-- 10. Trạng thái (đồng bộ với MaDonHang, SoTienThucGiam), hạn sử dụng của VoucherCaNhan
 ALTER TABLE VoucherCaNhan
 ADD CONSTRAINT CK_VoucherCaNhan_HopLe
     CHECK (
-        TrangThai IN (N'ChuaSuDung', N'DaSuDung', N'HetHan')
+        TrangThai IN ('ChuaSuDung', 'DaSuDung', 'HetHan')
         AND HanSuDung >= NgayNhan
         AND SoTienThucGiam >= 0
+        AND (
+            (TrangThai = 'DaSuDung' AND MaDonHang IS NOT NULL)
+            OR (TrangThai IN ('ChuaSuDung', 'HetHan') AND MaDonHang IS NULL AND SoTienThucGiam = 0)
+        )
     );
 
 -- 11. Size và giá giảm thêm của Sản phẩm
 ALTER TABLE SanPham
 ADD CONSTRAINT CK_SanPham_Size_GiaGiam
-    CHECK (size IN (N'S', N'M', N'L', N'Standard') AND GiaGiamThem >= 0);
+    CHECK (size IN ('S', 'M', 'L', 'Standard') AND GiaGiamThem >= 0);
 
 -- 12. Mức giá áp dụng trong LichSuGia phải dương
 ALTER TABLE LichSuGia
@@ -579,22 +604,30 @@ ADD CONSTRAINT CK_ComboBaoGomSP_HopLe
 -- 16. Trạng thái món tại chi nhánh
 ALTER TABLE ChiNhanhBaoGomSP
 ADD CONSTRAINT CK_ChiNhanhBaoGomSP_TrangThai
-    CHECK (TrangThai IN (N'ConMon', N'TamHet'));
+    CHECK (TrangThai IN ('ConMon', 'TamHet'));
 
 -- 17. Các ràng buộc kiểm tra của DonHang (kênh đặt, thanh toán, trạng thái, sao đánh giá, người đặt)
 ALTER TABLE DonHang
 ADD CONSTRAINT CK_DonHang_TrangThai_Kenh
     CHECK (
-        KenhDatHang IN (N'TaiQuay', N'UngDung')
-        AND PTThanhToan IN (N'TienMat', N'ChuyenKhoan', N'ViDienTu')
-        AND TrangThaiDon IN (N'DangChon', N'TiepNhan', N'DangPhaChe', N'HoanThanh')
-        AND TrangThaiThanhToan IN (N'ChuaThanhToan', N'DaThanhToan')
+        KenhDatHang IN ('TaiQuay', 'UngDung')
+        AND PTThanhToan IN ('TienMat', 'ChuyenKhoan', 'ViDienTu')
+        AND TrangThaiDon IN ('DangChon', 'TiepNhan', 'DangPhaChe', 'HoanThanh')
+        AND TrangThaiThanhToan IN ('ChuaThanhToan', 'DaThanhToan')
     );
 
 ALTER TABLE DonHang
 ADD CONSTRAINT CK_DonHang_DanhGia_Diem_Tien
     CHECK (
         (SoSao IS NULL OR (SoSao BETWEEN 1 AND 5))
+        AND (
+            (SoSao IS NULL AND NoiDungDanhGia IS NULL AND ThoiGianDanhGia IS NULL)
+            OR (
+                TrangThaiDon = 'HoanThanh'
+                AND SoSao IS NOT NULL
+                AND (ThoiGianDanhGia IS NULL OR ThoiGianDanhGia >= ThoiGianDat)
+            )
+        )
         AND TongTien >= 0
         AND DiemThuongNhanDuoc >= 0
         AND DiemTichLuyNhanDuoc >= 0
@@ -602,7 +635,10 @@ ADD CONSTRAINT CK_DonHang_DanhGia_Diem_Tien
 
 ALTER TABLE DonHang
 ADD CONSTRAINT CK_DonHang_NguoiDat
-    CHECK (MaKH IS NOT NULL OR MaNV IS NOT NULL);
+    CHECK (
+        (MaKH IS NOT NULL OR MaNV IS NOT NULL)
+        AND (KenhDatHang <> 'UngDung' OR MaKH IS NOT NULL)
+    );
 
 -- 18. Số thứ tự dòng, số lượng và đơn giá trong DongDonHang
 ALTER TABLE DongDonHang
