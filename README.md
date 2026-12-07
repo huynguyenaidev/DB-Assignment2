@@ -26,9 +26,9 @@ Dự án Bài tập lớn môn **Hệ Cơ Sở Dữ Liệu (HK261 - Nhóm 2)**: 
 
 ## 2. Yêu cầu chuẩn bị
 
-* **Docker** và **Docker Compose** (Docker Desktop trên Windows/macOS hoặc Docker Engine + Compose plugin trên Linux).
-* *(Tùy chọn)* Công cụ quản trị SQL Server để xem dữ liệu và chạy truy vấn: **Azure Data Studio**, **SSMS**, **DBeaver**, hoặc extension **SQL Server (mssql)** trên VS Code.
-* *(Lưu ý cho Windows)* Nên clone repo và chạy bên trong filesystem của **WSL2** (ví dụ `~/code/...`) để hot-reload của Next.js hoạt động ổn định và nhanh hơn.
+- **Docker** và **Docker Compose** (Docker Desktop trên Windows/macOS hoặc Docker Engine + Compose plugin trên Linux).
+- _(Tùy chọn)_ Công cụ quản trị SQL Server để xem dữ liệu và chạy truy vấn: **Azure Data Studio**, **SSMS**, **DBeaver**, hoặc extension **SQL Server (mssql)** trên VS Code.
+- _(Lưu ý cho Windows)_ Nên clone repo và chạy bên trong filesystem của **WSL2** (ví dụ `~/code/...`) để hot-reload của Next.js hoạt động ổn định và nhanh hơn.
 
 ---
 
@@ -59,8 +59,8 @@ Chạy lệnh sau tại thư mục gốc (chứa `docker-compose.yaml`):
 docker compose up --build -d
 ```
 
-* Container **`btl_mssql`** (SQL Server 2022) sẽ khởi động trước và kiểm tra trạng thái qua healthcheck (`sqlcmd`).
-* Sau khi `btl_mssql` đạt trạng thái `healthy`, container **`btl_app`** (Next.js dev server) sẽ tự động chạy.
+- Container **`btl_mssql`** (SQL Server 2022) sẽ khởi động trước và kiểm tra trạng thái qua healthcheck (`sqlcmd`).
+- Sau khi `btl_mssql` đạt trạng thái `healthy`, container **`btl_app`** (Next.js dev server) sẽ tự động chạy.
 
 Kiểm tra trạng thái các container:
 
@@ -101,12 +101,13 @@ docker exec -it btl_mssql /opt/mssql-tools18/bin/sqlcmd \
 #### Cách 2: Chạy bằng GUI (Azure Data Studio / DBeaver / SSMS / VS Code)
 
 Kết nối vào SQL Server theo thông số:
-* **Server / Host:** `127.0.0.1` (hoặc `localhost`)
-* **Port:** `1434` *(map từ port `1433` trong container để tránh đụng SQL Server trên máy host; bên trong mạng Docker thì `app` vẫn kết nối tới `mssql:1433`)*
-* **Authentication:** SQL Login
-* **Username:** `sa`
-* **Password:** giá trị `SA_PASSWORD` trong `.env`
-* **Trust Server Certificate:** `True` (bật nếu công cụ yêu cầu)
+
+- **Server / Host:** `127.0.0.1` (hoặc `localhost`)
+- **Port:** `1434` _(map từ port `1433` trong container để tránh đụng SQL Server trên máy host; bên trong mạng Docker thì `app` vẫn kết nối tới `mssql:1433`)_
+- **Authentication:** SQL Login
+- **Username:** `sa`
+- **Password:** giá trị `SA_PASSWORD` trong `.env`
+- **Trust Server Certificate:** `True` (bật nếu công cụ yêu cầu)
 
 Sau khi kết nối, mở file `database/sql/create_table.sql` và nhấn **Run / Execute**.
 
@@ -116,7 +117,7 @@ Sau khi kết nối, mở file `database/sql/create_table.sql` và nhấn **Run 
 
 Mở trình duyệt và truy cập:
 
-* **Web App:** <http://localhost:3000>
+- **Web App:** <http://localhost:3000>
 
 > **Ghi chú về trạng thái hiện tại:** Giao diện Next.js hiện đang chạy với dữ liệu giả lập (`app/app/lib/mockDb.ts` và `app/app/lib/DbContext.tsx`), chưa có phần backend API / driver `mssql` để truy vấn trực tiếp vào `btl_mssql`.
 
@@ -125,22 +126,27 @@ Mở trình duyệt và truy cập:
 ## 4. Các thao tác Docker thường dùng & Lưu ý
 
 ### Dừng hệ thống (giữ lại dữ liệu DB)
+
 ```bash
 docker compose down
 ```
 
 ### ⚠️ Lưu ý khi cài thêm thư viện npm cho `app/`
+
 Container `btl_app` đã được cấu hình tự kiểm tra hash của `app/package-lock.json` khi khởi động và tự chạy `npm ci` nếu có thay đổi dependency.
-* Nếu bạn cài thêm package mới, chạy `docker compose exec app npm install <ten-package>` hoặc `docker compose up -d --force-recreate app` sau khi `git pull`.
-* **KHÔNG** dùng `docker compose down -v` vì cờ `-v` sẽ xóa luôn volume `mssql_volume` làm mất toàn bộ dữ liệu SQL Server.
+
+- Nếu bạn cài thêm package mới, chạy `docker compose exec app npm install <ten-package>` hoặc `docker compose up -d --force-recreate app` sau khi `git pull`.
+- **KHÔNG** dùng `docker compose down -v` vì cờ `-v` sẽ xóa luôn volume `mssql_volume` làm mất toàn bộ dữ liệu SQL Server.
 
 ### Reset toàn bộ dữ liệu DB để chạy lại từ đầu
+
 ```bash
 docker compose down
 docker volume rm db-assignment2_mssql_volume
 docker compose up -d
 ```
-*(Tên volume có thể khác tùy tên thư mục gốc; kiểm tra bằng `docker volume ls`.)*
+
+_(Tên volume có thể khác tùy tên thư mục gốc; kiểm tra bằng `docker volume ls`.)_
 
 ---
 
