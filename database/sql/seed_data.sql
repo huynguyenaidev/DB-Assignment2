@@ -98,7 +98,8 @@ VALUES
 
 -- ----------------------------------------------------------------------------
 -- 3. HangHoiVien, KhachHang & ThuocHang
---    (KH04 đã đủ 220 điểm lên hạng Bạc nhưng chưa ghi H02 vào ThuocHang
+--    (ThuocHang lưu lịch sử nhiều hạng của KH01, KH02 để minh họa Nested Query 1 ở Câu 5;
+--     KH04 đã đủ 220 điểm lên hạng Bạc nhưng chưa ghi H02 vào ThuocHang
 --     để minh họa tự động đồng bộ nâng hạng trong sp_DoiDiemVaNangHang)
 -- ----------------------------------------------------------------------------
 INSERT INTO HangHoiVien (MaHang, TenHang, DiemTichLuyToiThieu, TiLeChietKhau)
@@ -215,6 +216,7 @@ VALUES
     ('CB03', 'Standard', 'SP04', 'Standard', 1);
 
 -- Có đủ 3 mốc giá cho SP01(M): quá khứ (2025-06-01), hiện tại (2026-01-01) và tương lai (2027-06-01)
+-- (minh họa lọc bảng giá áp dụng năm 2026 ở Câu 3)
 INSERT INTO LichSuGia (MaSanPham, size, NgayCoHieuLuc, MucGiaApDung)
 VALUES
     ('SP01', 'S',        '2026-01-01', 29000),
@@ -233,7 +235,7 @@ VALUES
     ('CB02', 'Standard', '2026-01-01', 105000),
     ('CB03', 'Standard', '2026-01-01', 75000);
 
--- Đầy đủ menu cả 4 chi nhánh (thỏa ràng buộc mỗi chi nhánh >= 1 SP)
+-- Đầy đủ menu cả 4 chi nhánh (thỏa ràng buộc mỗi chi nhánh >= 1 SP; CN01 có SP03/M = TamHet minh họa lọc ở Câu 1)
 INSERT INTO ChiNhanhBaoGomSP (MaChiNhanh, MaSanPham, size, TrangThai)
 VALUES
     ('CN01', 'SP01', 'S',        'ConMon'), ('CN01', 'SP01', 'M',        'ConMon'),
@@ -304,27 +306,27 @@ VALUES
     ('DH003', '2026-12-04 16:00:00', 'UngDung', 'ViDienTu',    'DangChon', 'ChuaThanhToan', N'268 Lý Thường Kiệt, Q.10', 'KH02', 'NV01', 'CN01'),
     ('DH004', '2026-12-05 10:30:00', 'TaiQuay', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', NULL,                       'KH03', 'NV01', 'CN01'),
     ('DH005', '2026-12-06 11:10:00', 'TaiQuay', 'TienMat',     'DangChon', 'ChuaThanhToan', NULL,                       'KH04', 'NV04', 'CN04'),
-    -- Khách vãng lai (MaKH IS NULL, đặt tại quầy) để minh họa nghiệp vụ BTL1 & lọc MaKH IS NOT NULL ở Câu 5
+    -- Khách vãng lai (MaKH IS NULL, đặt tại quầy) để minh họa nghiệp vụ BTL1 & lọc MaKH IS NOT NULL ở Câu 4
     ('DH006', '2026-12-06 15:00:00', 'TaiQuay', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', NULL,                       NULL,   'NV01', 'CN01'),
-    -- Đơn đang pha chế & chưa thanh toán để minh họa lọc trạng thái ở Câu 3, Câu 4, Câu 5
+    -- Đơn đang pha chế & chưa thanh toán để minh họa lọc TrangThaiThanhToan = 'DaThanhToan' ở Câu 4
     ('DH007', '2026-12-07 08:30:00', 'UngDung', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', N'01 Tô Hiến Thành, Q.10',  'KH01', 'NV01', 'CN01'),
-    -- Đơn năm 2025 để minh họa lọc khoảng thời gian năm 2026 ở Câu 3 & sp_ThongKeDoanhThuChiNhanh
+    -- Đơn năm 2025 (minh họa đơn giá lịch sử 32.000đ & lọc khoảng thời gian năm 2026 ở sp_ThongKeDoanhThuChiNhanh)
     ('DH008', '2025-12-20 10:00:00', 'TaiQuay', 'TienMat',     'DangChon', 'ChuaThanhToan', NULL,                       'KH01', 'NV02', 'CN02');
 
 INSERT INTO DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, GhiChu, MaSanPham, size)
 VALUES
-    -- DH001 (KH01, CN01) = 89.000đ (có Topping DM05 để chứng minh Câu 4 lọc nhóm DM01..DM04)
+    -- DH001 (KH01, CN01) = 89.000đ (3 dòng, 3 món; gồm đồ uống và Topping DM05)
     ('DH001', 1, 1,  35000, N'Ít đá, ít ngọt',  'SP01', 'M'),
     ('DH001', 2, 1,  44000, N'Thêm đào',        'SP02', 'M'),
     ('DH001', 3, 1,  10000, N'Để riêng',        'SP05', 'Standard'),
     -- DH002 (KH02, CN02) = 1.144.000đ (CN02 đạt mức 'Đạt chỉ tiêu')
     ('DH002', 1, 20, 55000, N'Đơn văn phòng',   'SP03', 'M'),
     ('DH002', 2, 1,  44000, N'Ít đường',        'SP02', 'M'),
-    -- DH003 (KH02, CN01) = 1.395.000đ (có Combo CB02 thuộc DM06 để chứng minh Câu 4 lọc nhóm DM01..DM04)
+    -- DH003 (KH02, CN01) = 1.395.000đ (3 dòng, 31 món; gồm đồ uống, bánh và Combo CB02)
     ('DH003', 1, 20, 45000, N'Ít đá',           'SP01', 'L'),
     ('DH003', 2, 10, 39000, N'Giao lạnh',       'SP04', 'Standard'),
     ('DH003', 3, 1,  105000, N'Gói mang đi',    'CB02', 'Standard'),
-    -- DH004 (KH03 - hạng Thành viên 0%, CN01) = 1.480.000đ (chi > TB nhưng bị lọc ở Nested Query 1 của Câu 5)
+    -- DH004 (KH03 - hạng Thành viên 0%, CN01) = 1.480.000đ (3 dòng, 34 món)
     ('DH004', 1, 20, 45000, N'Đơn sự kiện CLB', 'SP01', 'L'),
     ('DH004', 2, 10, 44000, N'Ít ngọt',         'SP02', 'M'),
     ('DH004', 3, 4,  35000, N'Bình thường',     'SP01', 'M'),

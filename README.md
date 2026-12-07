@@ -14,7 +14,7 @@ Dự án Bài tập lớn môn **Hệ Cơ Sở Dữ Liệu (HK261 - Nhóm 2)**: 
 │   └── package.json
 ├── database/
 │   └── sql/
-│       └── create_table.sql     # Script T-SQL tạo DB AssignmentDB, 31 bảng và 22 CHECK constraints
+│       └── create_table.sql     # Script T-SQL tạo DB AssignmentDB, 31 bảng và 28 CHECK constraints
 ├── reports/
 │   ├── BTL1_Nhom2.pdf           # Báo cáo BTL1 (EERD, Mapping 31 bảng)
 │   └── Requirement.pdf          # Đề bài & hướng dẫn BTL2
@@ -103,7 +103,7 @@ docker exec -it btl_mssql /opt/mssql-tools18/bin/sqlcmd \
 Kết nối vào SQL Server theo thông số:
 
 - **Server / Host:** `127.0.0.1` (hoặc `localhost`)
-- **Port:** `1434` _(map từ port `1433` trong container để tránh đụng SQL Server trên máy host; bên trong mạng Docker thì `app` vẫn kết nối tới `mssql:1433`)_
+- **Port:** `1435` _(map từ port `1433` trong container để tránh đụng SQL Server trên máy host; bên trong mạng Docker thì `app` vẫn kết nối tới `mssql:1433`)_
 - **Authentication:** SQL Login
 - **Username:** `sa`
 - **Password:** giá trị `SA_PASSWORD` trong `.env`

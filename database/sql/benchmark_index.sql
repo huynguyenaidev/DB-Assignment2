@@ -32,8 +32,8 @@ END
 GO
 
 -- ============================================================================
--- BƯỚC 1: SINH DỮ LIỆU BENCHMARK QUY MÔ LỚN (~342.000 DÒNG, TIỀN TỐ BM_)
---   - 2.000 Khách hàng (BM_KH0001 .. BM_KH2000)
+-- BƯỚC 1: SINH DỮ LIỆU BENCHMARK QUY MÔ LỚN (344.000 DÒNG, TIỀN TỐ BM_)
+--   - 2.000 Người dùng & 2.000 Khách hàng (BM_KH0001 .. BM_KH2000)
 --   - 80.000 Đơn hàng (BM_DH000001 .. BM_DH080000; 20% khách vãng lai MaKH NULL)
 --   - 160.000 Dòng đơn hàng (riêng SP07/Standard = 0 dòng, SP08/M = 50 dòng)
 --   - 100.000 Voucher cá nhân (ID từ 100001 .. 200000, mỗi KH 50 voucher)
