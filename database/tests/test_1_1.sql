@@ -447,10 +447,5 @@ BEGIN CATCH
     PRINT N'PASS [28] (Lỗi ' + CAST(ERROR_NUMBER() AS NVARCHAR(10)) + N' - CK_DongDonHang_HopLe): ' + ERROR_MESSAGE();
 END CATCH;
 
-PRINT N'====================================================================';
-PRINT N'TỔNG KẾT KIỂM THỬ CHECK CONSTRAINTS: PASS = '
-    + CAST(@PassCount AS NVARCHAR(10))
-    + N' / 28 | FAIL = '
-    + CAST(@FailCount AS NVARCHAR(10));
-PRINT N'====================================================================';
+PRINT N'TỔNG KẾT KIỂM THỬ CHECK CONSTRAINTS: PASS = ' + CAST(@PassCount AS NVARCHAR(10)) + N' / 28 | FAIL = ' + CAST(@FailCount AS NVARCHAR(10));
 GO

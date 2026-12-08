@@ -457,7 +457,7 @@ CREATE TABLE DoUong_Topping (
 GO
 
 
--- PHẦN 2: RÀNG BUỘC KIỂM TRA (CHECK CONSTRAINTS)
+-- PHẦN 2: RÀNG BUỘC KIỂM TRA (28 CHECK CONSTRAINTS)
 
 -- 1. Trạng thái hoạt động của chi nhánh
 ALTER TABLE ChiNhanh
@@ -469,7 +469,7 @@ ALTER TABLE ChiNhanh
 ADD CONSTRAINT CK_ChiNhanh_GioHoatDong
     CHECK (GioDongCua > GioMoCua);
 
--- 3. Kinh độ (-180..180), Vĩ độ (-90..90) hợp lệ và đồng bộ cặp (MaQuanLy, NgayBoNhiem)
+-- 3. Kinh độ (-180..180) và Vĩ độ (-90..90) hợp lệ
 ALTER TABLE ChiNhanh
 ADD CONSTRAINT CK_ChiNhanh_ToaDo
     CHECK (
@@ -477,6 +477,7 @@ ADD CONSTRAINT CK_ChiNhanh_ToaDo
         AND (ViDo IS NULL OR (ViDo BETWEEN -90 AND 90))
     );
 
+-- 4. Đồng bộ cặp (MaQuanLy, NgayBoNhiem) của chi nhánh
 ALTER TABLE ChiNhanh
 ADD CONSTRAINT CK_ChiNhanh_QuanLy_NgayBoNhiem
     CHECK (
@@ -484,52 +485,57 @@ ADD CONSTRAINT CK_ChiNhanh_QuanLy_NgayBoNhiem
         OR (MaQuanLy IS NOT NULL AND NgayBoNhiem IS NOT NULL)
     );
 
--- 4. Giới tính và ngày sinh của người dùng
+-- 5. Giới tính người dùng hợp lệ (Nam / Nữ / Khác)
 ALTER TABLE NguoiDung
 ADD CONSTRAINT CK_NguoiDung_GioiTinh
     CHECK (GioiTinh IS NULL OR GioiTinh IN (N'Nam', N'Nữ', N'Khác'));
 
+-- 6. Ngày sinh người dùng phải nhỏ hơn ngày hiện tại
 ALTER TABLE NguoiDung
 ADD CONSTRAINT CK_NguoiDung_NgaySinh
     CHECK (NgaySinh IS NULL OR NgaySinh < CAST(GETDATE() AS DATE));
 
--- 5. CCCD nhân viên gồm đúng 12 chữ số, trạng thái làm việc hợp lệ, không tự giám sát chính mình, năm cấp bằng cấp nhân viên hợp lệ và trạng thái phân công ca
+-- 7. CCCD nhân viên gồm đúng 12 chữ số
 ALTER TABLE NhanVien
 ADD CONSTRAINT CK_NhanVien_CCCD
     CHECK (LEN(CCCD) = 12 AND CCCD NOT LIKE '%[^0-9]%');
 
+-- 8. Trạng thái làm việc của nhân viên hợp lệ
 ALTER TABLE NhanVien
 ADD CONSTRAINT CK_NhanVien_TrangThai
     CHECK (TrangThai IN ('DangLam', 'TamNghi', 'NghiViec'));
 
+-- 9. Nhân viên không tự giám sát chính mình
 ALTER TABLE NhanVien
 ADD CONSTRAINT CK_NhanVien_GiamSat
     CHECK (MaNguoiGiamSat IS NULL OR MaNguoiGiamSat <> MaNV);
 
+-- 10. Năm cấp bằng cấp nhân viên trong khoảng 1950 đến năm hiện tại
 ALTER TABLE NhanVien_BangCap
 ADD CONSTRAINT CK_NhanVien_BangCap_NamCap
     CHECK (NamCap BETWEEN 1950 AND YEAR(GETDATE()));
 
+-- 11. Trạng thái phân công ca làm việc hợp lệ
 ALTER TABLE PhanCongCa
 ADD CONSTRAINT CK_PhanCongCa_TrangThai
     CHECK (TrangThai IN ('DaPhanCong', 'DangThucHien', 'DaHoanThanh', 'DaHuy'));
 
--- 6. Điểm thưởng và điểm tích lũy khách hàng không âm
+-- 12. Điểm thưởng và điểm tích lũy khách hàng không âm
 ALTER TABLE KhachHang
 ADD CONSTRAINT CK_KhachHang_Diem
     CHECK (DiemThuong >= 0 AND DiemTichLuy >= 0);
 
--- 7. Chính sách hạng hội viên: điểm tối thiểu >= 0 và tỉ lệ chiết khấu từ 0% đến 100%
+-- 13. Chính sách hạng hội viên: điểm tối thiểu >= 0 và tỉ lệ chiết khấu từ 0% đến 100%
 ALTER TABLE HangHoiVien
 ADD CONSTRAINT CK_HangHoiVien_ChinhSach
     CHECK (DiemTichLuyToiThieu >= 0 AND TiLeChietKhau BETWEEN 0 AND 100);
 
--- 8. Thời gian kết thúc chiến dịch khuyến mãi phải sau thời gian bắt đầu
+-- 14. Thời gian kết thúc chiến dịch khuyến mãi phải sau thời gian bắt đầu
 ALTER TABLE ChienDichKhuyenMai
 ADD CONSTRAINT CK_ChienDichKM_ThoiGian
     CHECK (ThoiGianKetThuc > ThoiGianBatDau);
 
--- 9. Ràng buộc loại voucher (đồng bộ với MaKM), loại ưu đãi và các giá trị số của Voucher
+-- 15. Loại voucher (đồng bộ với MaKM) và loại ưu đãi hợp lệ
 ALTER TABLE Voucher
 ADD CONSTRAINT CK_Voucher_Loai
     CHECK (
@@ -541,6 +547,7 @@ ADD CONSTRAINT CK_Voucher_Loai
         )
     );
 
+-- 16. Các giá trị số của Voucher hợp lệ (ưu đãi phần trăm <= 100%)
 ALTER TABLE Voucher
 ADD CONSTRAINT CK_Voucher_GiaTri
     CHECK (
@@ -552,7 +559,7 @@ ADD CONSTRAINT CK_Voucher_GiaTri
         AND (LoaiUuDai <> 'PhanTram' OR GiaTriUuDai <= 100)
     );
 
--- 10. Trạng thái (đồng bộ với MaDonHang, SoTienThucGiam), hạn sử dụng của VoucherCaNhan
+-- 17. Trạng thái (đồng bộ với MaDonHang, SoTienThucGiam) và hạn sử dụng của VoucherCaNhan
 ALTER TABLE VoucherCaNhan
 ADD CONSTRAINT CK_VoucherCaNhan_HopLe
     CHECK (
@@ -565,41 +572,42 @@ ADD CONSTRAINT CK_VoucherCaNhan_HopLe
         )
     );
 
--- 11. Size và giá giảm thêm của Sản phẩm
+-- 18. Size và giá giảm thêm của Sản phẩm
 ALTER TABLE SanPham
 ADD CONSTRAINT CK_SanPham_Size_GiaGiam
     CHECK (size IN ('S', 'M', 'L', 'Standard') AND GiaGiamThem >= 0);
 
--- 12. Mức giá áp dụng trong LichSuGia phải dương
+-- 19. Mức giá áp dụng trong LichSuGia phải dương
 ALTER TABLE LichSuGia
 ADD CONSTRAINT CK_LichSuGia_MucGia
     CHECK (MucGiaApDung > 0);
 
--- 13. Định lượng và hạn sử dụng đồ ăn
+-- 20. Định lượng > 0 và hạn sử dụng đồ ăn >= ngày nhập
 ALTER TABLE DoAn
 ADD CONSTRAINT CK_DoAn_ThongTin
     CHECK (DinhLuong > 0 AND HanSuDung >= NgayNhap);
 
--- 14. Trọng lượng topping và dung tích đồ uống phải dương
+-- 21. Trọng lượng topping phải dương
 ALTER TABLE Topping
 ADD CONSTRAINT CK_Topping_TrongLuong
     CHECK (TrongLuong > 0);
 
+-- 22. Dung tích đồ uống phải dương
 ALTER TABLE DoUong
 ADD CONSTRAINT CK_DoUong_DungTich
     CHECK (DungTich > 0);
 
--- 15. Số lượng món trong Combo > 0 và không chứa trực tiếp chính nó
+-- 23. Số lượng món trong Combo > 0 và không chứa trực tiếp chính nó
 ALTER TABLE ComboBaoGomSP
 ADD CONSTRAINT CK_ComboBaoGomSP_HopLe
     CHECK (SoLuong > 0 AND NOT (MaCombo = MaSanPham AND sizeCombo = sizeSanPham));
 
--- 16. Trạng thái món tại chi nhánh
+-- 24. Trạng thái món tại chi nhánh hợp lệ
 ALTER TABLE ChiNhanhBaoGomSP
 ADD CONSTRAINT CK_ChiNhanhBaoGomSP_TrangThai
     CHECK (TrangThai IN ('ConMon', 'TamHet'));
 
--- 17. Các ràng buộc kiểm tra của DonHang (kênh đặt, thanh toán, trạng thái, sao đánh giá, người đặt)
+-- 25. Kênh đặt, phương thức thanh toán và trạng thái của DonHang hợp lệ
 ALTER TABLE DonHang
 ADD CONSTRAINT CK_DonHang_TrangThai_Kenh
     CHECK (
@@ -609,6 +617,7 @@ ADD CONSTRAINT CK_DonHang_TrangThai_Kenh
         AND TrangThaiThanhToan IN ('ChuaThanhToan', 'DaThanhToan')
     );
 
+-- 26. Đánh giá (số sao 1..5, chỉ đánh giá khi hoàn thành), điểm và tổng tiền của DonHang
 ALTER TABLE DonHang
 ADD CONSTRAINT CK_DonHang_DanhGia_Diem_Tien
     CHECK (
@@ -626,6 +635,7 @@ ADD CONSTRAINT CK_DonHang_DanhGia_Diem_Tien
         AND DiemTichLuyNhanDuoc >= 0
     );
 
+-- 27. Người đặt đơn hàng hợp lệ (đơn qua UngDung bắt buộc có MaKH)
 ALTER TABLE DonHang
 ADD CONSTRAINT CK_DonHang_NguoiDat
     CHECK (
@@ -633,7 +643,7 @@ ADD CONSTRAINT CK_DonHang_NguoiDat
         AND (KenhDatHang <> 'UngDung' OR MaKH IS NOT NULL)
     );
 
--- 18. Số thứ tự dòng, số lượng và đơn giá trong DongDonHang
+-- 28. Số thứ tự dòng, số lượng và đơn giá trong DongDonHang
 ALTER TABLE DongDonHang
 ADD CONSTRAINT CK_DongDonHang_HopLe
     CHECK (STTDong > 0 AND SoLuong > 0 AND DonGia >= 0);
