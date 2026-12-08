@@ -2,7 +2,7 @@
 
 Tài liệu này hướng dẫn từng bước để bạn tự chạy lại toàn bộ CSDL từ đầu trên **SQL Server Management Studio (SSMS)**, đối chiếu kết quả kiểm thử từng mục theo [Requirement.pdf](./Requirement.pdf) và chụp đầy đủ ảnh minh họa để ghép vào báo cáo cuối.
 
-> **Trạng thái xác minh:** Toàn bộ 11 script SQL (`create_table.sql`, `seed_data.sql`, `test_1_1.sql`, `create_index.sql`, `queries.sql`, `procedures_2_1.sql`, `test_2_1.sql`, `triggers_2_2.sql`, `test_2_2.sql`, `procedures_2_3.sql`, `test_2_3.sql`, `functions_2_4.sql`, `test_2_4.sql`) đã được chạy kiểm thử trực tiếp trên **Microsoft SQL Server 2022 (`btl_mssql`)** và đều **PASS 100% không lỗi**.
+> **Trạng thái xác minh:** Toàn bộ 11 script SQL (`01_create_table.sql`, `02_seed_data.sql`, `test_1_1.sql`, `03_create_index.sql`, `04_queries.sql`, `05_procedures_2_1.sql`, `test_2_1.sql`, `06_triggers_2_2.sql`, `test_2_2.sql`, `07_procedures_2_3.sql`, `test_2_3.sql`, `08_functions_2_4.sql`, `test_2_4.sql`) đã được chạy kiểm thử trực tiếp trên **Microsoft SQL Server 2022 (`btl_mssql`)** và đều **PASS 100% không lỗi**.
 
 ---
 
@@ -53,28 +53,28 @@ SELECT GETDATE() AS NgayGioServer;
 ## 1. Mục 1.1 — Tạo bảng, Ràng buộc `CHECK` & Dữ liệu mẫu (3.5đ)
 
 ### Thứ tự mở và chạy file trong SSMS
-1. Mở [`database/sql/create_table.sql`](../database/sql/create_table.sql) → nhấn **`F5`** (Execute).
+1. Mở [`database/sql/01_create_table.sql`](../database/sql/01_create_table.sql) → nhấn **`F5`** (Execute).
    - Kết quả: `Commands completed successfully.` (tạo `AssignmentDB`, 31 bảng và 28 ràng buộc `CHECK`).
    - Nhấn chuột phải vào `Databases` ở *Object Explorer* → **Refresh**, mở rộng `AssignmentDB → Tables` để thấy danh sách 31 bảng.
-2. Mở [`database/sql/seed_data.sql`](../database/sql/seed_data.sql) → nhấn **`F5`**.
+2. Mở [`database/sql/02_seed_data.sql`](../database/sql/02_seed_data.sql) → nhấn **`F5`**.
    - Kết quả: Nạp dữ liệu mẫu chuẩn cho đầy đủ 31/31 bảng, không báo lỗi ràng buộc nào.
-3. Mở [`database/sql/test_1_1.sql`](../database/sql/test_1_1.sql) → nhấn **`F5`**.
+3. Mở [`database/tests/test_1_1.sql`](../database/tests/test_1_1.sql) → nhấn **`F5`**.
    - **Tab Results:** Hiển thị `TongSoBang = 31`, danh sách 31 bảng, `TongSoRangBuocCheck = 28` và định nghĩa 28 ràng buộc `CK_*`.
    - **Tab Messages:** Hiển thị đủ 10 dòng `PASS (Bắt lỗi 547 - CK_...): The INSERT/UPDATE statement conflicted with the CHECK constraint ...`.
 
 ### Ảnh cần chụp cho Mục 1.1
-- [ ] **Ảnh 1.1a (Bao quát SSMS):** Thực thi `create_table.sql` thành công + cây *Object Explorer* bung rộng `AssignmentDB → Tables` (31 bảng).
+- [ ] **Ảnh 1.1a (Bao quát SSMS):** Thực thi `01_create_table.sql` thành công + cây *Object Explorer* bung rộng `AssignmentDB → Tables` (31 bảng).
 - [ ] **Ảnh 1.1b:** Kết quả từ Phần 1 của `test_1_1.sql` (`sys.check_constraints` đủ 28 ràng buộc `CK_*`).
-- [ ] **Ảnh 1.1c (`1.1.Demo`):** Tab **Messages** của Phần 2 trong `test_1_1.sql` cho thấy 10 trường hợp vi phạm `CHECK` bị SQL Server chặn bằng lỗi `547`. *(Mẹo: Nếu muốn thấy dòng báo lỗi màu đỏ gốc của SSMS cho 1–2 ràng buộc tiêu biểu, bôi đen riêng câu `INSERT`/`UPDATE` bên trong `BEGIN TRY` rồi nhấn `F5`).*
+- [ ] **Ảnh 1.1c (`1.1.Demo`):** Tab **Messages** của Phần 2 trong `test_1_1.sql` cho thấy đủ **28/28** trường hợp vi phạm `CHECK` bị SQL Server chặn bằng lỗi `547` (`PASS = 28 / 28 | FAIL = 0`). *(Mẹo: Nếu muốn thấy dòng báo lỗi màu đỏ gốc của SSMS cho 1–2 ràng buộc tiêu biểu, bôi đen riêng câu `INSERT`/`UPDATE` bên trong `BEGIN TRY` rồi nhấn `F5`).*
 
 ---
 
 ## 2. Mục 1.2 — Tạo Chỉ mục & Minh họa hiệu quả Trước / Sau (1.5đ)
 
-> **Khuyến nghị thứ tự:** Nên chạy `benchmark_index.sql` ở bước này (**trước khi tạo Trigger 2.2**) để quá trình sinh và dọn 344.000 dòng benchmark diễn ra rất nhanh (chỉ vài giây). Dù vậy, file `benchmark_index.sql` cũng đã được xử lý tương thích để vẫn chạy an toàn kể cả sau khi đã tạo Trigger 2.2.
+> **Khuyến nghị thứ tự:** Nên chạy `test_1_2.sql` ở bước này (**trước khi tạo Trigger 2.2**) để quá trình sinh và dọn 344.000 dòng benchmark diễn ra rất nhanh (chỉ vài giây). Dù vậy, file `test_1_2.sql` cũng đã được xử lý tương thích để vẫn chạy an toàn kể cả sau khi đã tạo Trigger 2.2.
 
 ### Thao tác từng bước trong SSMS
-1. Mở [`database/sql/benchmark_index.sql`](../database/sql/benchmark_index.sql).
+1. Mở [`database/tests/test_1_2.sql`](../database/tests/test_1_2.sql).
 2. Bật chế độ xem kế hoạch thực thi thực tế: nhấn **`Ctrl + M`** (hoặc bấm biểu tượng **Include Actual Execution Plan** trên thanh công cụ SSMS).
 3. Bôi đen và chạy lần lượt từng bước trong file:
    - **Chạy Bước 1** (dòng 41 → 241): Sinh 344.000 dòng dữ liệu benchmark (`BM_*`).
@@ -85,12 +85,12 @@ SELECT GETDATE() AS NgayGioServer;
        - `TEST 1` (`VoucherCaNhan`)
        - `TEST 2A` & `TEST 2B` (`DongDonHang`)
        - `TEST 3` (`DonHang`)
-   - **Chạy Bước 3** (dòng 318 → 332): Tạo 3 chỉ mục Nonclustered (tương đương [`database/sql/create_index.sql`](../database/sql/create_index.sql)).
+   - **Chạy Bước 3** (dòng 318 → 332): Tạo 3 chỉ mục Nonclustered (tương đương [`database/sql/03_create_index.sql`](../database/sql/03_create_index.sql)).
    - **Chạy Bước 4** (dòng 337 → 394): Đo hiệu năng **SAU khi đánh chỉ mục**.
      - Mở **Tab Execution Plan**: Quan sát cả 3 bài test chuyển hoàn toàn sang **`Index Seek (NonClustered)`**, không còn `Sort` và không có `Key Lookup`.
      - Mở **Tab Messages**: Ghi lại **`logical reads`** (giảm xuống ~3–4 trang, tức giảm > 99%), **`CPU time`**, **`elapsed time`**.
-   - **Chạy Bước 5** (dòng 400 → 420): Dọn sạch dữ liệu benchmark `BM_*`, khôi phục dữ liệu gọn của `seed_data.sql` (`VoucherCaNhan = 8`, `DongDonHang = 17`, `DonHang = 8`) và **giữ nguyên 3 chỉ mục**.
-4. Mở [`database/sql/create_index.sql`](../database/sql/create_index.sql) bôi đen khối `SELECT ... FROM sys.indexes` cuối file (dòng 76 → 88) và nhấn `F5` để chụp danh sách 3 chỉ mục đang có trong `AssignmentDB`.
+   - **Chạy Bước 5** (dòng 400 → 420): Dọn sạch dữ liệu benchmark `BM_*`, khôi phục dữ liệu gọn của `02_seed_data.sql` (`VoucherCaNhan = 8`, `DongDonHang = 17`, `DonHang = 8`) và **giữ nguyên 3 chỉ mục**.
+4. Mở [`database/sql/03_create_index.sql`](../database/sql/03_create_index.sql) bôi đen khối `SELECT ... FROM sys.indexes` cuối file (dòng 76 → 88) và nhấn `F5` để chụp danh sách 3 chỉ mục đang có trong `AssignmentDB`.
 
 ### Ảnh cần chụp & Việc cần điền cho Mục 1.2 (vào [1.2.md](./1.2.md))
 - [ ] Điền số liệu thực tế (`logical reads`, `CPU time`, `elapsed time`) vào 3 bảng so sánh trong [1.2.md](./1.2.md).
@@ -106,14 +106,14 @@ SELECT GETDATE() AS NgayGioServer;
 ## 3. Mục 1.3 — 5 Câu Truy vấn Dữ liệu (5đ)
 
 ### Thao tác trong SSMS
-1. Mở [`database/sql/queries.sql`](../database/sql/queries.sql).
+1. Mở [`database/sql/04_queries.sql`](../database/sql/04_queries.sql).
 2. Bôi đen và chạy riêng từng **Câu truy vấn 1 → 5**, đối chiếu kết quả với các bảng kỳ vọng trong [1.3.md](./1.3.md):
    - **Câu 1** (`ChiNhanh`, `ChiNhanhBaoGomSP`, `SanPham`, `DoUong`): trả về **4 dòng** (`SP01 S/M/L`, `SP02 M` tại `CN01`, `ConMon`).
    - **Câu 2** (`VoucherCaNhan`, `Voucher`, `ChienDichKhuyenMai`): trả về **2 dòng** của `KH01` (`VC_GIAM25PCT#2`, `VC_GIAM20K#1`; loại voucher quá hạn `VC_TANG_KM01#1`, đã dùng và hết hạn).
    - **Câu 3** (`DanhMuc`, `SanPham`, `LichSuGia`): trả về **6 danh mục** (`DM06`, `DM01`, `DM02`, `DM04`, `DM05`, `DM03`) theo bảng giá năm 2026.
    - **Câu 4** (`DonHang`, `DongDonHang`): trả về **6 đơn hàng** (`DH004`, `DH003`, `DH002`, `DH005`, `DH001`, `DH008`; loại đơn vãng lai `DH006` và đơn chưa thanh toán `DH007`).
    - **Câu 5** (`NguoiDung`, `KhachHang`, `ThuocHang`, `HangHoiVien`): trả về **4 hội viên** (`KH02` Vàng → 1000, `KH01` Bạc → 500, `KH04` Thành viên → 200, `KH03` Thành viên → 200).
-3. Để chụp bảng dữ liệu mẫu liên quan cho từng câu, mở khối comment **PHỤ LỤC** ở cuối [`database/sql/queries.sql`](../database/sql/queries.sql) (dòng 178 → 204), bôi đen nhóm `SELECT` của từng câu và nhấn `F5`.
+3. Để chụp bảng dữ liệu mẫu liên quan cho từng câu, mở khối comment **PHỤ LỤC** ở cuối [`database/sql/04_queries.sql`](../database/sql/04_queries.sql) (dòng 178 → 204), bôi đen nhóm `SELECT` của từng câu và nhấn `F5`.
 
 ### Ảnh cần chụp cho Mục 1.3 (chèn vào [1.3.md](./1.3.md))
 - [ ] **Câu 1 → Câu 5:** Mỗi câu gồm **1 ảnh dữ liệu mẫu các bảng liên quan** và **1 ảnh kết quả thực thi truy vấn** (đảm bảo ít nhất 1 ảnh bao quát toàn màn hình SSMS).
@@ -123,9 +123,9 @@ SELECT GETDATE() AS NgayGioServer;
 ## 4. Mục 2.1 — Thủ tục INSERT / UPDATE / DELETE bảng `SanPham` (2đ)
 
 ### Thao tác trong SSMS
-1. Mở [`database/sql/procedures_2_1.sql`](../database/sql/procedures_2_1.sql) → nhấn **`F5`** để tạo 3 thủ tục (`sp_InsertSanPham`, `sp_UpdateSanPham`, `sp_DeleteSanPham`).
+1. Mở [`database/sql/05_procedures_2_1.sql`](../database/sql/05_procedures_2_1.sql) → nhấn **`F5`** để tạo 3 thủ tục (`sp_InsertSanPham`, `sp_UpdateSanPham`, `sp_DeleteSanPham`).
    - Mở rộng *Object Explorer* → `AssignmentDB → Programmability → Stored Procedures` → **Refresh** để thấy đủ 3 thủ tục.
-2. Mở [`database/sql/test_2_1.sql`](../database/sql/test_2_1.sql):
+2. Mở [`database/tests/test_2_1.sql`](../database/tests/test_2_1.sql):
    - Bạn có thể nhấn **`F5` chạy trọn file** (tự test đủ 16 lỗi + Thêm/Sửa/Xóa sạch `SP99`), **HOẶC** bôi đen chạy từng phần để chụp ảnh rõ ràng:
      - **Phần A (`sp_InsertSanPham`):** Chụp tab **Messages** bắt lỗi `50001–50006`; sau đó chạy lệnh thêm `SP99 (M)` và 3 lệnh `SELECT` kiểm tra bảng `SanPham`, `LichSuGia`, `DoUong`.
      - **Phần B (`sp_UpdateSanPham`):** Chụp tab **Messages** bắt lỗi `50011–50015`; sau đó chạy lệnh cập nhật `SP99 (M)` lên `45.000đ` và 2 lệnh `SELECT` kiểm tra `SanPham`, `LichSuGia`.
@@ -141,11 +141,11 @@ SELECT GETDATE() AS NgayGioServer;
 ## 5. Mục 2.2 — Trigger trên 1 bảng & Trigger trên > 1 bảng (3đ)
 
 ### Thao tác trong SSMS
-1. Mở [`database/sql/triggers_2_2.sql`](../database/sql/triggers_2_2.sql) → nhấn **`F5`** để tạo:
+1. Mở [`database/sql/06_triggers_2_2.sql`](../database/sql/06_triggers_2_2.sql) → nhấn **`F5`** để tạo:
    - `dbo.trg_PhanCongCa_KiemTraLichTruc` (trên `PhanCongCa`)
    - `dbo.trg_DongDonHang_CapNhatTongTien` (trên `DongDonHang`)
    - Kiểm tra trong *Object Explorer*: `Tables → dbo.PhanCongCa → Triggers` và `Tables → dbo.DongDonHang → Triggers`.
-2. Mở [`database/sql/test_2_2.sql`](../database/sql/test_2_2.sql):
+2. Mở [`database/tests/test_2_2.sql`](../database/tests/test_2_2.sql):
    - **Phần A (`2.2.a` — `PhanCongCa`):** Bôi đen chạy từng bước hoặc chạy cả Phần A để xác minh:
      - `INSERT` đúng 2 ca (`Sang`, `Chieu`) cho `NV01` ngày `2026-12-10` tại `CN01`.
      - `INSERT` lỗi `50032` (ca thứ 3 `Toi`).
@@ -167,8 +167,8 @@ SELECT GETDATE() AS NgayGioServer;
 ## 6. Mục 2.3 — 2 Thủ tục có điều kiện & vòng lặp (2.5đ)
 
 ### Thao tác trong SSMS
-1. Mở [`database/sql/procedures_2_3.sql`](../database/sql/procedures_2_3.sql) → nhấn **`F5`** để tạo `sp_DoiDiemVaNangHang` và `sp_BaoCaoHoatDongHoiVien`.
-2. Mở [`database/sql/test_2_3.sql`](../database/sql/test_2_3.sql):
+1. Mở [`database/sql/07_procedures_2_3.sql`](../database/sql/07_procedures_2_3.sql) → nhấn **`F5`** để tạo `sp_DoiDiemVaNangHang` và `sp_BaoCaoHoatDongHoiVien`.
+2. Mở [`database/tests/test_2_3.sql`](../database/tests/test_2_3.sql):
    - **Phần A (`sp_DoiDiemVaNangHang`):**
      - Kiểm tra 7 mã lỗi `50051–50057` trên tab **Messages**.
      - Chạy trường hợp đúng cho `KH04` đổi `2` voucher `VC_GIAM20K`: xác nhận kết quả trước (`DiemThuong = 200`, mới có hạng `H01`, chưa có voucher) và sau (`DiemThuong = 100`, tự động có thêm hạng `H02` *Bạc* với `SoHangMoiDuocNang = 1`, sinh 2 voucher `ID = 4, 5`).
@@ -190,9 +190,9 @@ SELECT GETDATE() AS NgayGioServer;
 ## 7. Mục 2.4 — 2 Hàm có điều kiện & vòng lặp (2.5đ)
 
 ### Thao tác trong SSMS
-1. Mở [`database/sql/functions_2_4.sql`](../database/sql/functions_2_4.sql) → nhấn **`F5`** để tạo `dbo.fn_TinhTongGiamGiaDonHang` và `dbo.fn_TinhTongUuDaiViVoucher`.
+1. Mở [`database/sql/08_functions_2_4.sql`](../database/sql/08_functions_2_4.sql) → nhấn **`F5`** để tạo `dbo.fn_TinhTongGiamGiaDonHang` và `dbo.fn_TinhTongUuDaiViVoucher`.
    - Kiểm tra trong *Object Explorer*: `AssignmentDB → Programmability → Functions → Scalar-valued Functions`.
-2. Mở [`database/sql/test_2_4.sql`](../database/sql/test_2_4.sql) → nhấn **`F5`** (hoặc chạy riêng Phần A và Phần B):
+2. Mở [`database/tests/test_2_4.sql`](../database/tests/test_2_4.sql) → nhấn **`F5`** (hoặc chạy riêng Phần A và Phần B):
    - **Phần A (`fn_TinhTongGiamGiaDonHang`):** Đối chiếu đủ 8 dòng kết quả (`0`, `0`, `5.000`, `2.000`, `5.000`, `50.000`, `25.000`, `55.000`) khớp [2.4.md](./2.4.md).
    - **Phần B (`fn_TinhTongUuDaiViVoucher`):** Đối chiếu case lỗi/biên (`KH999 = 0`, `NULL = 0`) và 4 hội viên (`KH02 = 65.000`, `KH01 = 55.000`, `KH03 = 0`, `KH04 = 0`).
 

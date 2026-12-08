@@ -4,9 +4,9 @@
 --   - 2.2.a: trg_PhanCongCa_KiemTraLichTruc (1 bảng: PhanCongCa)
 --   - 2.2.b: trg_DongDonHang_CapNhatTongTien (>1 bảng: DongDonHang -> DonHang)
 -- ============================================================================
--- Yêu cầu tiên quyết: Đã chạy create_table.sql, seed_data.sql, triggers_2_2.sql.
+-- Yêu cầu tiên quyết: Đã chạy 01_create_table.sql, 02_seed_data.sql, 06_triggers_2_2.sql.
 -- Lưu ý: Cuối mỗi phần đều dọn sạch dữ liệu thử nghiệm để giữ nguyên dữ liệu
---        mẫu gốc của seed_data.sql.
+--        mẫu gốc của 02_seed_data.sql.
 -- ============================================================================
 
 USE AssignmentDB;

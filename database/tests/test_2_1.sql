@@ -2,7 +2,7 @@
 -- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
 -- KIỂM THỬ PHẦN 2.1: sp_InsertSanPham, sp_UpdateSanPham, sp_DeleteSanPham
 -- ============================================================================
--- Yêu cầu tiên quyết: Đã chạy create_table.sql, seed_data.sql, procedures_2_1.sql.
+-- Yêu cầu tiên quyết: Đã chạy 01_create_table.sql, 02_seed_data.sql, 05_procedures_2_1.sql.
 -- Lưu ý: Có thể chạy toàn bộ file 1 lần (dữ liệu test SP99 được tạo -> sửa ->
 --        xóa sạch cuối script nên không làm bẩn dữ liệu mẫu), hoặc bôi đen từng
 --        mục để chụp ảnh minh họa cho báo cáo.
@@ -63,7 +63,7 @@ BEGIN CATCH
     PRINT N'PASS (Bắt lỗi ' + CAST(ERROR_NUMBER() AS NVARCHAR(10)) + N'): ' + ERROR_MESSAGE();
 END CATCH;
 
--- [LỖI 50005] Trùng khóa chính (SP01, M) đã tồn tại trong seed_data.sql
+-- [LỖI 50005] Trùng khóa chính (SP01, M) đã tồn tại trong 02_seed_data.sql
 BEGIN TRY
     EXEC dbo.sp_InsertSanPham
         @MaSanPham = 'SP01', @size = 'M', @TenSanPham = N'Cà Phê Sữa Đá Trùng',

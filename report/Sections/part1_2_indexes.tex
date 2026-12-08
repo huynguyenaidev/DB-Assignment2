@@ -1,59 +1,64 @@
 % =====================================================================
 % 1.2 Câu lệnh tạo chỉ mục (1.5đ)
 % Yêu cầu: Tìm 3 nhu cầu cần đánh chỉ mục trên hệ thống và tạo chỉ mục đó.
+% Nguồn SQL: database/sql/03_create_index.sql (và truy vấn kiểm thử test_1_2.sql)
 % =====================================================================
 \subsection{Câu lệnh tạo chỉ mục}
 
 % ---------------------------------------------------------------------
-\reportitem{Chỉ mục 1: <Tên chỉ mục 1>}
+\reportitem{Chỉ mục 1: \texttt{IX\_VoucherCaNhan\_NguoiSoHuu\_TrangThai\_HSD}}
 
-\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
+\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục trên bảng \texttt{VoucherCaNhan}; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
 
 \paragraph{Câu lệnh tạo chỉ mục:}
 \begin{sqlcode}
-CREATE NONCLUSTERED INDEX IX_...
-ON <TenBang> (<Cot1>, <Cot2>)
-INCLUDE (...);
+CREATE NONCLUSTERED INDEX IX_VoucherCaNhan_NguoiSoHuu_TrangThai_HSD
+ON VoucherCaNhan (MaNguoiSoHuu, TrangThai, HanSuDung)
+INCLUDE (NgayNhan, MaDonHang, SoTienThucGiam);
+GO
 \end{sqlcode}
 
 \paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
 
-\textit{<Các diễn giải so sánh kế hoạch thực thi (Execution Plan: Table/Index Scan so với Index Seek), số Logical Reads, thời gian thực thi trước và sau khi đánh chỉ mục.>}
+\textit{<Các diễn giải so sánh kế hoạch thực thi (Execution Plan: Clustered Index Scan + Sort so với Index Seek), số Logical Reads, thời gian thực thi trước và sau khi đánh chỉ mục.>}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 1.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 1}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện tạo chỉ mục thành công, Actual Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 1.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 1}
 
 % ---------------------------------------------------------------------
-\reportitem{Chỉ mục 2: <Tên chỉ mục 2>}
+\reportitem{Chỉ mục 2: \texttt{IX\_DongDonHang\_SanPham}}
 
-\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
+\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục trên bảng \texttt{DongDonHang}; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
 
 \paragraph{Câu lệnh tạo chỉ mục:}
 \begin{sqlcode}
-CREATE NONCLUSTERED INDEX IX_...
-ON <TenBang> (<Cot1>, <Cot2>)
-INCLUDE (...);
+CREATE NONCLUSTERED INDEX IX_DongDonHang_SanPham
+ON DongDonHang (MaSanPham, size)
+INCLUDE (SoLuong, DonGia);
+GO
 \end{sqlcode}
 
 \paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
 
 \textit{<Các diễn giải so sánh kế hoạch thực thi, số Logical Reads, thời gian thực thi trước và sau khi đánh chỉ mục.>}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 2.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 2}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện Actual Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 2.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 2}
 
 % ---------------------------------------------------------------------
-\reportitem{Chỉ mục 3: <Tên chỉ mục 3>}
+\reportitem{Chỉ mục 3: \texttt{IX\_DonHang\_MaKH\_ThoiGianDat}}
 
-\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
+\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục trên bảng \texttt{DonHang}; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
 
 \paragraph{Câu lệnh tạo chỉ mục:}
 \begin{sqlcode}
-CREATE NONCLUSTERED INDEX IX_...
-ON <TenBang> (<Cot1>, <Cot2>)
-INCLUDE (...);
+CREATE NONCLUSTERED INDEX IX_DonHang_MaKH_ThoiGianDat
+ON DonHang (MaKH, ThoiGianDat DESC)
+INCLUDE (MaChiNhanh, TrangThaiDon, TrangThaiThanhToan, TongTien, DiemThuongNhanDuoc)
+WHERE MaKH IS NOT NULL;
+GO
 \end{sqlcode}
 
 \paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
 
 \textit{<Các diễn giải so sánh kế hoạch thực thi, số Logical Reads, thời gian thực thi trước và sau khi đánh chỉ mục.>}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 3.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 3}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện Actual Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 3.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 3}

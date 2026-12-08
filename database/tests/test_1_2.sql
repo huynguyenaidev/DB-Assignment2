@@ -3,7 +3,7 @@
 -- PHẦN 1.2 (DEMO): MINH HỌA HIỆU QUẢ TRUY VẤN TRƯỚC VÀ SAU KHI ĐÁNH CHỈ MỤC
 -- ============================================================================
 -- HƯỚNG DẪN SỬ DỤNG TRONG SSMS / AZURE DATA STUDIO / VS CODE MSSQL:
---   1. Đảm bảo đã chạy create_table.sql và seed_data.sql trước.
+--   1. Đảm bảo đã chạy 01_create_table.sql và 02_seed_data.sql trước.
 --   2. Bật "Include Actual Execution Plan" (SSMS: Ctrl + M) để xem kế hoạch
 --      thực thi chuyển từ Clustered Index Scan -> Index Seek (NonClustered).
 --   3. Có thể chạy toàn bộ file 1 lần (F5) để xem bảng so sánh trong tab
@@ -20,13 +20,13 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- Kiểm tra dữ liệu nền từ seed_data.sql
+-- Kiểm tra dữ liệu nền từ 02_seed_data.sql
 IF NOT EXISTS (SELECT 1 FROM ChiNhanh WHERE MaChiNhanh = 'CN01')
    OR NOT EXISTS (SELECT 1 FROM NhanVien WHERE MaNV = 'NV01')
    OR NOT EXISTS (SELECT 1 FROM SanPham WHERE MaSanPham = 'SP08' AND size = 'M')
    OR NOT EXISTS (SELECT 1 FROM Voucher WHERE MaVoucher = 'VC_GIAM20K')
 BEGIN
-    RAISERROR(N'Vui lòng chạy create_table.sql và seed_data.sql trước khi chạy benchmark_index.sql!', 16, 1);
+    RAISERROR(N'Vui lòng chạy 01_create_table.sql và 02_seed_data.sql trước khi chạy test_1_2.sql!', 16, 1);
     RETURN;
 END
 GO
@@ -318,7 +318,7 @@ SET STATISTICS TIME OFF;
 GO
 
 -- ============================================================================
--- BƯỚC 3: TẠO 3 CHỈ MỤC (TƯƠNG ĐƯƠNG FILE create_index.sql)
+-- BƯỚC 3: TẠO 3 CHỈ MỤC (TƯƠNG ĐƯƠNG FILE 03_create_index.sql)
 -- ============================================================================
 PRINT N'>>> [BƯỚC 3] Đang tạo 3 chỉ mục Nonclustered...';
 
@@ -399,7 +399,7 @@ SET STATISTICS TIME OFF;
 GO
 
 -- ============================================================================
--- BƯỚC 5: DỌN DẸP DỮ LIỆU BENCHMARK (TRẢ LẠI DỮ LIỆU MẪU GỌN CỦA seed_data.sql)
+-- BƯỚC 5: DỌN DẸP DỮ LIỆU BENCHMARK (TRẢ LẠI DỮ LIỆU MẪU GỌN CỦA 02_seed_data.sql)
 -- Lưu ý: Giữ nguyên 3 chỉ mục đã tạo trong AssignmentDB.
 -- ============================================================================
 PRINT N'>>> [BƯỚC 5] Đang dọn dữ liệu BM_ để khôi phục dữ liệu mẫu chuẩn...';
@@ -416,7 +416,7 @@ DELETE FROM KhachHang     WHERE MaKH LIKE 'BM[_]KH%';
 DELETE FROM NguoiDung     WHERE MaNguoiDung LIKE 'BM[_]KH%';
 GO
 
-PRINT N'>>> Hoàn tất dọn dẹp. Số dòng hiện tại (khớp seed_data.sql):';
+PRINT N'>>> Hoàn tất dọn dẹp. Số dòng hiện tại (khớp 02_seed_data.sql):';
 SELECT 'VoucherCaNhan' AS TenBang, COUNT(*) AS TongSoDong FROM VoucherCaNhan
 UNION ALL
 SELECT 'DongDonHang',              COUNT(*)              FROM DongDonHang

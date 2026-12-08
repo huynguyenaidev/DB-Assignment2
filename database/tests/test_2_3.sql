@@ -4,9 +4,9 @@
 --   - 2.3.a: sp_DoiDiemVaNangHang (/hoi-vien)
 --   - 2.3.b: sp_BaoCaoHoatDongHoiVien (/hoi-vien)
 -- ============================================================================
--- Yêu cầu tiên quyết: Đã chạy create_table.sql, seed_data.sql, procedures_2_3.sql.
+-- Yêu cầu tiên quyết: Đã chạy 01_create_table.sql, 02_seed_data.sql, 07_procedures_2_3.sql.
 -- Lưu ý: Cuối phần 2.3.a có khối khôi phục lại trạng thái điểm/hạng/ví ban đầu
---        của KH04 để không làm biến đổi dữ liệu mẫu gốc của seed_data.sql.
+--        của KH04 để không làm biến đổi dữ liệu mẫu gốc của 02_seed_data.sql.
 -- ============================================================================
 
 USE AssignmentDB;
@@ -99,7 +99,7 @@ SELECT * FROM dbo.KhachHang     WHERE MaKH = 'KH04';
 SELECT * FROM dbo.ThuocHang     WHERE MaKH = 'KH04';
 SELECT * FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04';
 
--- Khôi phục lại dữ liệu mẫu ban đầu của KH04 để DB sạch như seed_data.sql
+-- Khôi phục lại dữ liệu mẫu ban đầu của KH04 để DB sạch như 02_seed_data.sql
 DELETE FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04' AND MaVoucher = 'VC_GIAM20K';
 DELETE FROM dbo.ThuocHang     WHERE MaKH = 'KH04' AND MaHang = 'H02';
 UPDATE dbo.KhachHang          SET DiemThuong = 200 WHERE MaKH = 'KH04';

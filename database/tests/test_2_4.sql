@@ -4,7 +4,7 @@
 --   - 2.4.a: dbo.fn_TinhTongGiamGiaDonHang (/dat-hang)
 --   - 2.4.b: dbo.fn_TinhTongUuDaiViVoucher (/hoi-vien)
 -- ============================================================================
--- Yêu cầu tiên quyết: Đã chạy create_table.sql, seed_data.sql, functions_2_4.sql.
+-- Yêu cầu tiên quyết: Đã chạy 01_create_table.sql, 02_seed_data.sql, 08_functions_2_4.sql.
 -- Lưu ý: Hàm chỉ đọc dữ liệu (read-only), không làm thay đổi dữ liệu mẫu.
 -- ============================================================================
 
@@ -88,7 +88,7 @@ SELECT
     dbo.fn_TinhTongUuDaiViVoucher(NULL);
 
 -- Trường hợp ĐÚNG: Gọi hàm trực tiếp trong câu SELECT cho toàn bộ danh sách hội viên
--- Kỳ vọng theo seed_data.sql:
+-- Kỳ vọng theo 02_seed_data.sql:
 --   - KH01 (Bạc): VC_GIAM20K#1 (20K) + VC_GIAM25PCT#2 (trần 35K) = 55.000đ (tự loại VC_TANG_KM01#1 quá hạn)
 --   - KH02 (Vàng): VC_GIAM25PCT#1 (trần 35K) + VC_GIOIHAN#1 (30K) = 65.000đ
 --   - KH03 (Thành viên): 0đ

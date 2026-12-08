@@ -14,7 +14,7 @@ Dự án Bài tập lớn môn **Hệ Cơ Sở Dữ Liệu (HK261 - Nhóm 2)**: 
 │   └── package.json
 ├── database/
 │   └── sql/
-│       └── create_table.sql     # Script T-SQL tạo DB AssignmentDB, 31 bảng và 28 CHECK constraints
+│       └── 01_create_table.sql     # Script T-SQL tạo DB AssignmentDB, 31 bảng và 28 CHECK constraints
 ├── reports/
 │   ├── BTL1_Nhom2.pdf           # Báo cáo BTL1 (EERD, Mapping 31 bảng)
 │   └── Requirement.pdf          # Đề bài & hướng dẫn BTL2
@@ -78,7 +78,7 @@ docker compose logs -f
 
 ### Bước 3: Khởi tạo Database và tạo 31 bảng
 
-SQL Server trong container chỉ mount thư mục `./database` vào `/scripts` chứ **không tự động chạy script SQL** khi khởi động lần đầu. Bạn cần chạy `create_table.sql` thủ công bằng 1 trong 2 cách sau:
+SQL Server trong container chỉ mount thư mục `./database` vào `/scripts` chứ **không tự động chạy script SQL** khi khởi động lần đầu. Bạn cần chạy `01_create_table.sql` thủ công bằng 1 trong 2 cách sau:
 
 #### Cách 1: Chạy trực tiếp qua `sqlcmd` trong container (khuyên dùng)
 
@@ -87,7 +87,7 @@ Thay `<SA_PASSWORD>` bằng giá trị `SA_PASSWORD` trong file `.env` của b�
 ```bash
 docker exec -it btl_mssql /opt/mssql-tools18/bin/sqlcmd \
   -S localhost -U sa -P "<SA_PASSWORD>" \
-  -C -i /scripts/sql/create_table.sql
+  -C -i /scripts/sql/01_create_table.sql
 ```
 
 Kiểm tra lại danh sách bảng đã tạo trong `AssignmentDB`:
@@ -109,7 +109,7 @@ Kết nối vào SQL Server theo thông số:
 - **Password:** giá trị `SA_PASSWORD` trong `.env`
 - **Trust Server Certificate:** `True` (bật nếu công cụ yêu cầu)
 
-Sau khi kết nối, mở file `database/sql/create_table.sql` và nhấn **Run / Execute**.
+Sau khi kết nối, mở file `database/sql/01_create_table.sql` và nhấn **Run / Execute**.
 
 ---
 

@@ -3,7 +3,7 @@
 -- PHẦN 1.3: TRUY VẤN DỮ LIỆU (5 CÂU TRUY VẤN ĐỘC LẬP, GẮN TRỰC TIẾP 3 MÀN HÌNH)
 -- Chủ đề: Hệ thống phần mềm quản lý đặt đồ ăn thức uống cho quán cafe
 -- ============================================================================
--- Yêu cầu tiên quyết: Đã chạy create_table.sql và seed_data.sql.
+-- Yêu cầu tiên quyết: Đã chạy 01_create_table.sql và 02_seed_data.sql.
 -- Phân bố 5 câu truy vấn theo 3 màn hình ứng dụng (app/):
 --   - Câu 1 (SELECT-FROM-WHERE-ORDER BY)                  : /dat-hang, /quan-ly-san-pham
 --   - Câu 2 (SELECT-FROM-WHERE-ORDER BY)                  : /hoi-vien, /dat-hang
