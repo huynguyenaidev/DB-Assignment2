@@ -1,0 +1,83 @@
+% =====================================================================
+% PHẦN 3. HIỆN THỰC ỨNG DỤNG (10đ)
+% Yêu cầu 1 (2.5đ): Màn hình hiển thị dữ liệu từ CSDL, thêm, xóa, cập nhật
+%   sử dụng thủ tục trong Phần 2.1.
+% Yêu cầu 2 (2.5đ): Màn hình hiển thị dữ liệu từ CSDL, thêm, xóa, cập nhật
+%   liên quan đến 1 trong 2 Trigger trong Phần 2.2. (KHÔNG trùng màn hình với YC1)
+% Yêu cầu 3 (2đ): Màn hình có chức năng liên quan đến sử dụng Thủ tục hoặc Hàm
+%   trong Phần 2.3 / 2.4. (Có thể dùng chung màn hình với YC1 hoặc YC2 nếu hợp lý)
+% Hỏi đáp - demo (2đ)
+% =====================================================================
+
+\subsection{Mô tả công nghệ sử dụng, cấu trúc source, kiến trúc}
+
+\paragraph{Công nghệ sử dụng:}
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Frontend:} \textit{<Ví dụ: Next.js, React, TypeScript, Tailwind CSS...>}
+    \item \textbf{Backend / API:} \textit{<Ví dụ: Next.js API Routes / Node.js + driver mssql...>}
+    \item \textbf{Hệ quản trị cơ sở dữ liệu (DBMS):} \textit{<Microsoft SQL Server 2022 chạy trên Docker...>}
+    \item \textbf{Triển khai \& Công cụ hỗ trợ:} \textit{<Docker Compose, Git/GitHub, SSMS / Azure Data Studio...>}
+\end{itemize}
+
+\paragraph{Kiến trúc tổng thể hệ thống:}
+\textit{<Mô tả mô hình kiến trúc (Client -- Backend API -- SQL Server Database), cách kết nối CSDL và luồng dữ liệu tổng quát.>}
+
+\flowchartplaceholder{Sơ đồ kiến trúc tổng thể giữa Frontend, Backend API và SQL Server Database.}{Sơ đồ kiến trúc tổng thể ứng dụng}
+
+\paragraph{Cấu trúc mã nguồn (Source Structure):}
+\textit{<Mô tả tổ chức thư mục chính của dự án như \path{app/}, \path{database/sql/}, \path{docker-compose.yaml} và các tập tin cấu hình liên quan.>}
+
+% =====================================================================
+\subsection{Chi tiết hiện thực}
+
+% ---------------------------------------------------------------------
+% Yêu cầu 1: Sử dụng thủ tục INSERT / UPDATE / DELETE ở Phần 2.1
+\reportitem{A. Màn hình: <Tên màn hình -- Yêu cầu 1>}
+
+\textbf{Mô tả màn hình và chức năng:} \textit{<Mô tả quy trình nghiệp vụ, giao diện và các chức năng hiển thị danh sách từ CSDL, thêm, xóa, cập nhật sử dụng thủ tục Phần 2.1.>}
+
+\screenshotplaceholder{Ảnh chụp giao diện màn hình ứng dụng cho Yêu cầu 1 (hiển thị dữ liệu từ CSDL và các thao tác thêm/sửa/xóa).}{Giao diện màn hình thực hiện Yêu cầu 1}
+
+\paragraph{Flowchart minh họa luồng tương tác (hoặc Sequence Diagram) giữa FE, BE và Database:}
+\flowchartplaceholder{Flowchart / Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database gọi các thủ tục INSERT / UPDATE / DELETE ở Phần 2.1.}{Luồng tương tác FE -- BE -- Database của Màn hình A (Yêu cầu 1)}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Sử dụng thủ tục:} \textit{<Liệt kê các thủ tục Phần 2.1 được gọi (INSERT, UPDATE, DELETE)>}
+    \item \textbf{Sử dụng hàm:} \textit{<Không có / Tên hàm nếu tích hợp Yêu cầu 3>}
+    \item \textbf{Liên quan đến trigger:} \textit{<Không có / Tên trigger nếu liên quan>}
+\end{itemize}
+
+% ---------------------------------------------------------------------
+% Yêu cầu 2: Liên quan đến 1 trong 2 Trigger ở Phần 2.2 (KHÔNG trùng màn hình YC1)
+\reportitem{B. Màn hình: <Tên màn hình -- Yêu cầu 2>}
+
+\textbf{Mô tả màn hình và chức năng:} \textit{<Mô tả quy trình nghiệp vụ, giao diện và các chức năng hiển thị, thêm, xóa, cập nhật dữ liệu có kích hoạt Trigger ở Phần 2.2. Lưu ý: màn hình này độc lập, không trùng với Màn hình A (Yêu cầu 1).>}
+
+\screenshotplaceholder{Ảnh chụp giao diện màn hình ứng dụng cho Yêu cầu 2 (minh họa dữ liệu thay đổi tự động / kiểm tra hợp lệ từ Trigger Phần 2.2).}{Giao diện màn hình thực hiện Yêu cầu 2}
+
+\paragraph{Flowchart minh họa luồng tương tác (hoặc Sequence Diagram) giữa FE, BE và Database:}
+\flowchartplaceholder{Flowchart / Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database có kích hoạt Trigger ở Phần 2.2.}{Luồng tương tác FE -- BE -- Database của Màn hình B (Yêu cầu 2)}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Sử dụng thủ tục:} \textit{<Không có / Tên thủ tục nếu có>}
+    \item \textbf{Sử dụng hàm:} \textit{<Không có / Tên hàm nếu tích hợp Yêu cầu 3>}
+    \item \textbf{Liên quan đến trigger:} \textit{<Tên Trigger (Phần 2.2) được kích hoạt và tác động lên dữ liệu>}
+\end{itemize}
+
+% ---------------------------------------------------------------------
+% Yêu cầu 3: Liên quan đến Thủ tục hoặc Hàm ở Phần 2.3 / 2.4
+% (Ghi chú: Có thể tách thành màn hình C riêng hoặc ghi chú tích hợp vào Màn hình A / B nếu hợp lý)
+\reportitem{C. Màn hình: <Tên màn hình -- Yêu cầu 3>}
+
+\textbf{Mô tả màn hình và chức năng:} \textit{<Mô tả quy trình nghiệp vụ, giao diện và chức năng có sử dụng Thủ tục (Phần 2.3) hoặc Hàm (Phần 2.4). Nếu tích hợp chung màn hình với Yêu cầu 1 hoặc Yêu cầu 2, ghi rõ lý do nghiệp vụ phù hợp.>}
+
+\screenshotplaceholder{Ảnh chụp giao diện màn hình ứng dụng cho Yêu cầu 3 (hiển thị kết quả xử lý từ Thủ tục / Hàm Phần 2.3--2.4).}{Giao diện màn hình thực hiện Yêu cầu 3}
+
+\paragraph{Flowchart minh họa luồng tương tác (hoặc Sequence Diagram) giữa FE, BE và Database:}
+\flowchartplaceholder{Flowchart / Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database gọi Thủ tục / Hàm ở Phần 2.3--2.4.}{Luồng tương tác FE -- BE -- Database của Màn hình C (Yêu cầu 3)}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Sử dụng thủ tục:} \textit{<Tên Thủ tục Phần 2.3 nếu sử dụng>}
+    \item \textbf{Sử dụng hàm:} \textit{<Tên Hàm Phần 2.4 nếu sử dụng>}
+    \item \textbf{Liên quan đến trigger:} \textit{<Không có / Tên trigger nếu liên quan>}
+\end{itemize}

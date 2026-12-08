@@ -1,0 +1,147 @@
+\ProvidesPackage{Styles/global}
+
+\RequirePackage{xcolor}
+\RequirePackage{tikz}
+\RequirePackage{listings}
+\RequirePackage[many]{tcolorbox}
+\RequirePackage{verbatim}
+
+% Colors for SQL syntax highlighting
+\definecolor{sqlbg}{RGB}{248,249,252}
+\definecolor{sqlborder}{RGB}{180,190,210}
+\definecolor{sqlbasic}{RGB}{35,40,50}
+\definecolor{sqlcomment}{RGB}{0,128,0}
+\definecolor{sqlstring}{RGB}{163,21,21}
+\definecolor{sqlkeyword}{RGB}{0,51,179}
+\definecolor{placeholderbg}{RGB}{245,248,255}
+\definecolor{placeholderborder}{RGB}{90,130,190}
+\definecolor{flowbg}{RGB}{250,247,255}
+\definecolor{flowborder}{RGB}{130,90,180}
+
+% Full Vietnamese UTF-8 literate table for listings under pdfLaTeX
+\lstdefinestyle{sqlstyle}{
+    language=SQL,
+    backgroundcolor=\color{sqlbg},
+    frame=single,
+    rulecolor=\color{sqlborder},
+    frameround=ffff,
+    framesep=6pt,
+    xleftmargin=12pt,
+    xrightmargin=6pt,
+    basicstyle=\color{sqlbasic}\ttfamily\small\linespread{1.05}\selectfont,
+    commentstyle=\color{sqlcomment},
+    stringstyle=\color{sqlstring},
+    keywordstyle=\color{sqlkeyword}\bfseries,
+    numbers=left,
+    numbersep=8pt,
+    numberstyle=\tiny\color{gray},
+    breaklines=true,
+    breakatwhitespace=false,
+    showstringspaces=false,
+    tabsize=4,
+    columns=flexible,
+    keepspaces=true,
+    morekeywords={
+        NVARCHAR,VARCHAR,NCHAR,CHAR,DECIMAL,NUMERIC,INT,BIGINT,SMALLINT,TINYINT,BIT,
+        DATE,TIME,DATETIME,DATETIME2,SMALLDATETIME,FLOAT,REAL,MONEY,
+        GO,USE,DATABASE,ALTER,ADD,DROP,CHECK,CONSTRAINT,PRIMARY,FOREIGN,KEY,REFERENCES,UNIQUE,DEFAULT,
+        INDEX,NONCLUSTERED,CLUSTERED,INCLUDE,FILTERED,STATISTICS,IO,
+        PROC,PROCEDURE,TRIGGER,FUNCTION,RETURNS,RETURN,SCHEMABINDING,
+        DECLARE,SET,BEGIN,END,IF,ELSE,WHILE,BREAK,CONTINUE,GOTO,
+        TRY,CATCH,THROW,RAISERROR,ERROR_MESSAGE,ERROR_NUMBER,ERROR_SEVERITY,ERROR_STATE,
+        EXEC,EXECUTE,OUTPUT,PRINT,NOCOUNT,OFF,ON,
+        INSERTED,DELETED,AFTER,INSTEAD,OF,FOR,
+        CURSOR,LOCAL,FAST_FORWARD,OPEN,FETCH,NEXT,CLOSE,DEALLOCATE,
+        TRANSACTION,TRAN,COMMIT,ROLLBACK,XACT_STATE,SAVE,
+        TOP,DISTINCT,ISNULL,COALESCE,NULLIF,CASE,WHEN,THEN,
+        CAST,CONVERT,GETDATE,SYSDATETIME,DATEDIFF,DATEADD,YEAR,MONTH,DAY,
+        COUNT,SUM,AVG,MIN,MAX,HAVING,GROUP,ORDER,BY,ASC,DESC,
+        INNER,LEFT,RIGHT,FULL,OUTER,CROSS,JOIN,UNION,ALL,EXISTS,IN,BETWEEN,LIKE,NOT,AND,OR,IS,NULL
+    },
+    literate=
+        {à}{{\`a}}1 {á}{{\'a}}1 {ả}{{\h{a}}}1 {ã}{{\~a}}1 {ạ}{{\d{a}}}1
+        {ă}{{\abreve}}1 {ằ}{{\`\abreve}}1 {ắ}{{\'\abreve}}1 {ẳ}{{\h\abreve}}1 {ẵ}{{\~\abreve}}1 {ặ}{{\d\abreve}}1
+        {â}{{\acircumflex}}1 {ầ}{{\`\acircumflex}}1 {ấ}{{\'\acircumflex}}1 {ẩ}{{\h\acircumflex}}1 {ẫ}{{\~\acircumflex}}1 {ậ}{{\d\acircumflex}}1
+        {À}{{\`A}}1 {Á}{{\'A}}1 {Ả}{{\h{A}}}1 {Ã}{{\~A}}1 {Ạ}{{\d{A}}}1
+        {Ă}{{\Abreve}}1 {Ằ}{{\`\Abreve}}1 {Ắ}{{\'\Abreve}}1 {Ẳ}{{\h\Abreve}}1 {Ẵ}{{\~\Abreve}}1 {Ặ}{{\d\Abreve}}1
+        {Â}{{\Acircumflex}}1 {Ầ}{{\`\Acircumflex}}1 {Ấ}{{\'\Acircumflex}}1 {Ẩ}{{\h\Acircumflex}}1 {Ẫ}{{\~\Acircumflex}}1 {Ậ}{{\d\Acircumflex}}1
+        {đ}{{\dj}}1 {Đ}{{\DJ}}1
+        {è}{{\`e}}1 {é}{{\'e}}1 {ẻ}{{\h{e}}}1 {ẽ}{{\~e}}1 {ẹ}{{\d{e}}}1
+        {ê}{{\ecircumflex}}1 {ề}{{\`\ecircumflex}}1 {ế}{{\'\ecircumflex}}1 {ể}{{\h\ecircumflex}}1 {ễ}{{\~\ecircumflex}}1 {ệ}{{\d\ecircumflex}}1
+        {È}{{\`E}}1 {É}{{\'E}}1 {Ẻ}{{\h{E}}}1 {Ẽ}{{\~E}}1 {Ẹ}{{\d{E}}}1
+        {Ê}{{\Ecircumflex}}1 {Ề}{{\`\Ecircumflex}}1 {Ế}{{\'\Ecircumflex}}1 {Ể}{{\h\Ecircumflex}}1 {Ễ}{{\~\Ecircumflex}}1 {Ệ}{{\d\Ecircumflex}}1
+        {ì}{{\`i}}1 {í}{{\'i}}1 {ỉ}{{\h{i}}}1 {ĩ}{{\~i}}1 {ị}{{\d{i}}}1
+        {Ì}{{\`I}}1 {Í}{{\'I}}1 {Ỉ}{{\h{I}}}1 {Ĩ}{{\~I}}1 {Ị}{{\d{I}}}1
+        {ò}{{\`o}}1 {ó}{{\'o}}1 {ỏ}{{\h{o}}}1 {õ}{{\~o}}1 {ọ}{{\d{o}}}1
+        {ô}{{\ocircumflex}}1 {ồ}{{\`\ocircumflex}}1 {ố}{{\'\ocircumflex}}1 {ổ}{{\h\ocircumflex}}1 {ỗ}{{\~\ocircumflex}}1 {ộ}{{\d\ocircumflex}}1
+        {ơ}{{\ohorn}}1 {ờ}{{\`\ohorn}}1 {ớ}{{\'\ohorn}}1 {ở}{{\h\ohorn}}1 {ỡ}{{\~\ohorn}}1 {ợ}{{\d\ohorn}}1
+        {Ò}{{\`O}}1 {Ó}{{\'O}}1 {Ỏ}{{\h{O}}}1 {Õ}{{\~O}}1 {Ọ}{{\d{O}}}1
+        {Ô}{{\Ocircumflex}}1 {Ồ}{{\`\Ocircumflex}}1 {Ố}{{\'\Ocircumflex}}1 {Ổ}{{\h\Ocircumflex}}1 {Ỗ}{{\~\Ocircumflex}}1 {Ộ}{{\d\Ocircumflex}}1
+        {Ơ}{{\Ohorn}}1 {Ờ}{{\`\Ohorn}}1 {Ớ}{{\'\Ohorn}}1 {Ở}{{\h\Ohorn}}1 {Ỡ}{{\~\Ohorn}}1 {Ợ}{{\d\Ohorn}}1
+        {ù}{{\`u}}1 {ú}{{\'u}}1 {ủ}{{\h{u}}}1 {ũ}{{\~u}}1 {ụ}{{\d{u}}}1
+        {ư}{{\uhorn}}1 {ừ}{{\`\uhorn}}1 {ứ}{{\'\uhorn}}1 {ử}{{\h\uhorn}}1 {ữ}{{\~\uhorn}}1 {ự}{{\d\uhorn}}1
+        {Ù}{{\`U}}1 {Ú}{{\'U}}1 {Ủ}{{\h{U}}}1 {Ũ}{{\~U}}1 {Ụ}{{\d{U}}}1
+        {Ư}{{\Uhorn}}1 {Ừ}{{\`\Uhorn}}1 {Ứ}{{\'\Uhorn}}1 {Ử}{{\h\Uhorn}}1 {Ữ}{{\~\Uhorn}}1 {Ự}{{\d\Uhorn}}1
+        {ỳ}{{\`y}}1 {ý}{{\'y}}1 {ỷ}{{\h{y}}}1 {ỹ}{{\~y}}1 {ỵ}{{\d{y}}}1
+        {Ỳ}{{\`Y}}1 {Ý}{{\'Y}}1 {Ỷ}{{\h{Y}}}1 {Ỹ}{{\~Y}}1 {Ỵ}{{\d{Y}}}1
+}
+
+\lstset{style=sqlstyle}
+
+% Framed SQL code environment (text format as required by Requirement.pdf)
+\lstnewenvironment{sqlcode}[1][]{%
+    \lstset{style=sqlstyle,#1}%
+}{}
+
+% Import SQL file directly as text
+\newcommand{\inputsql}[2][]{%
+    \lstinputlisting[style=sqlstyle,#1]{#2}%
+}
+
+% Placeholder for DBMS / Application screenshots (with caption and description)
+\newcommand{\screenshotplaceholder}[2]{%
+    \begin{figure}[H]
+        \centering
+        \begin{tcolorbox}[
+            width=0.96\textwidth,
+            colback=placeholderbg,
+            colframe=placeholderborder,
+            arc=3pt,
+            boxrule=0.8pt,
+            enhanced,
+            borderline={0.8pt}{0pt}{placeholderborder,dashed},
+            top=14pt,bottom=14pt,left=12pt,right=12pt
+        ]
+            \centering
+            \textbf{\textcolor{placeholderborder}{[Ảnh chụp màn hình]}} \\[4pt]
+            \small\textit{#1}
+        \end{tcolorbox}
+        % Khi có ảnh, bỏ comment dòng dưới và xóa khối tcolorbox ở trên:
+        % \includegraphics[width=\textwidth]{Graphics/ten_anh.png}
+        \caption{#2}
+    \end{figure}
+}
+
+% Placeholder for Flowcharts / Sequence Diagrams
+\newcommand{\flowchartplaceholder}[2]{%
+    \begin{figure}[H]
+        \centering
+        \begin{tcolorbox}[
+            width=0.96\textwidth,
+            colback=flowbg,
+            colframe=flowborder,
+            arc=3pt,
+            boxrule=0.8pt,
+            enhanced,
+            borderline={0.8pt}{0pt}{flowborder,dashed},
+            top=14pt,bottom=14pt,left=12pt,right=12pt
+        ]
+            \centering
+            \textbf{\textcolor{flowborder}{[Flowchart / Sequence Diagram]}} \\[4pt]
+            \small\textit{#1}
+        \end{tcolorbox}
+        % Khi có hình vẽ, bỏ comment dòng dưới và xóa khối tcolorbox ở trên:
+        % \includegraphics[width=0.95\textwidth]{Graphics/ten_flowchart.png}
+        \caption{#2}
+    \end{figure}
+}

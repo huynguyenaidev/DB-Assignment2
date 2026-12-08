@@ -1,0 +1,116 @@
+% =====================================================================
+% 2.2 TRIGGER (3đ)
+% Yêu cầu: 2 yêu cầu sử dụng trigger:
+%   - Trigger 1: trên 1 bảng dữ liệu.
+%   - Trigger 2: có thao tác, ảnh hưởng tới hơn 1 bảng dữ liệu.
+% Lưu ý: Không dùng trigger cho các ràng buộc có thể định nghĩa trong CREATE TABLE
+% (UNIQUE, NOT NULL, CHECK đơn giản, định dạng email...).
+% Xét đầy đủ các thao tác INSERT, UPDATE, DELETE nếu hợp lý.
+% =====================================================================
+\subsection{TRIGGER}
+
+% ---------------------------------------------------------------------
+\reportitem{a. Trigger 1 (hoặc Nhóm các Trigger 1)}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Bảng dữ liệu chính liên quan:} \textit{<Tên bảng (1 bảng dữ liệu)>}
+    \item \textbf{Bảng dữ liệu phụ liên quan nếu có:} \textit{<Không có / Tên bảng nếu tham chiếu>}
+\end{itemize}
+
+\textbf{Mô tả trigger:} \textit{<Trigger này dùng để làm gì, sử dụng trong trường hợp -- usecase -- nào, được kích hoạt (fire) khi nào (INSERT/UPDATE/DELETE), bao gồm những thao tác chính và điều kiện xử lý nào?>}
+
+\flowchartplaceholder{Flowchart minh họa luồng xử lý và các điều kiện kiểm tra của Trigger 1.}{Flowchart xử lý Trigger 1}
+
+\paragraph{Câu lệnh tạo (các) trigger:}
+\begin{sqlcode}
+CREATE OR ALTER TRIGGER dbo.trg_...
+ON dbo.<TenBang>
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -- Logic xử lý trigger
+END;
+GO
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS tạo trigger:}
+\textit{<Mô tả, diễn giải việc biên dịch và tạo thành công Trigger 1 trên DBMS.>}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công Trigger 1.}{Kết quả tạo Trigger 1 trên DBMS}
+
+\paragraph{Nhóm câu lệnh kiểm tra trigger:}
+\textit{(Minh họa đủ các trường hợp nêu ra trong trigger và các loại câu lệnh INSERT, UPDATE, DELETE)}
+\begin{sqlcode}
+-- Xem dữ liệu mẫu trước khi thực thi
+SELECT * FROM dbo.<TenBang>;
+
+-- Trường hợp LỖI được validate (INSERT / UPDATE / DELETE)
+-- ...
+
+-- Trường hợp ĐÚNG (INSERT / UPDATE / DELETE)
+-- ...
+
+-- Xem dữ liệu sau khi thực thi
+SELECT * FROM dbo.<TenBang>;
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa kiểm tra trigger:}
+\textit{<Diễn giải chi tiết kết quả kiểm tra cho cả trường hợp ĐÚNG, trường hợp bị LỖI được VALIDATE và đối chiếu dữ liệu mẫu các bảng liên quan TRƯỚC và SAU khi thực thi các câu lệnh DML.>}
+
+\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa kiểm tra Trigger 1 -- trường hợp bị LỖI được VALIDATE và dữ liệu không bị thay đổi.}{Kết quả kiểm tra Trigger 1 -- trường hợp lỗi}
+
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kiểm tra Trigger 1 -- trường hợp ĐÚNG kèm dữ liệu các bảng liên quan trước và sau khi thực thi DML.}{Kết quả kiểm tra Trigger 1 -- trường hợp đúng (trước và sau DML)}
+
+% ---------------------------------------------------------------------
+\reportitem{b. Trigger 2 (hoặc Nhóm các Trigger 2)}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Bảng dữ liệu chính liên quan:} \textit{<Tên bảng kích hoạt trigger>}
+    \item \textbf{Bảng dữ liệu phụ liên quan nếu có:} \textit{<Các bảng bị ảnh hưởng / cập nhật bởi trigger>}
+\end{itemize}
+
+\textbf{Mô tả trigger:} \textit{<Trigger này dùng để làm gì, sử dụng trong trường hợp -- usecase -- nào, được kích hoạt (fire) khi nào (INSERT/UPDATE/DELETE), bao gồm những thao tác chính và điều kiện xử lý ảnh hưởng tới nhiều bảng như thế nào?>}
+
+\flowchartplaceholder{Flowchart minh họa luồng xử lý và các điều kiện kiểm tra của Trigger 2.}{Flowchart xử lý Trigger 2}
+
+\paragraph{Câu lệnh tạo (các) trigger:}
+\begin{sqlcode}
+CREATE OR ALTER TRIGGER dbo.trg_...
+ON dbo.<TenBangChinh>
+AFTER INSERT, UPDATE, DELETE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -- Logic xử lý trigger ảnh hưởng nhiều bảng
+END;
+GO
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS tạo trigger:}
+\textit{<Mô tả, diễn giải việc tạo thành công Trigger 2 trên DBMS.>}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công Trigger 2.}{Kết quả tạo Trigger 2 trên DBMS}
+
+\paragraph{Nhóm câu lệnh kiểm tra trigger:}
+\textit{(Minh họa đủ các trường hợp nêu ra trong trigger và các loại câu lệnh INSERT, UPDATE, DELETE)}
+\begin{sqlcode}
+-- Xem dữ liệu mẫu các bảng liên quan trước khi thực thi
+SELECT * FROM dbo.<TenBangChinh>;
+SELECT * FROM dbo.<TenBangPhu>;
+
+-- Trường hợp LỖI được validate (INSERT / UPDATE / DELETE)
+-- ...
+
+-- Trường hợp ĐÚNG (INSERT / UPDATE / DELETE)
+-- ...
+
+-- Xem dữ liệu các bảng liên quan sau khi thực thi
+SELECT * FROM dbo.<TenBangChinh>;
+SELECT * FROM dbo.<TenBangPhu>;
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa kiểm tra trigger:}
+\textit{<Diễn giải chi tiết kết quả kiểm tra cho trường hợp ĐÚNG, trường hợp bị LỖI được VALIDATE và đối chiếu dữ liệu mẫu của các bảng liên quan TRƯỚC và SAU khi thực thi DML.>}
+
+\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa kiểm tra Trigger 2 -- trường hợp bị LỖI được VALIDATE.}{Kết quả kiểm tra Trigger 2 -- trường hợp lỗi}
+
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kiểm tra Trigger 2 -- trường hợp ĐÚNG kèm dữ liệu các bảng liên quan trước và sau khi thực thi DML.}{Kết quả kiểm tra Trigger 2 -- trường hợp đúng (trước và sau DML)}

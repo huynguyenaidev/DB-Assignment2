@@ -1,0 +1,154 @@
+% =====================================================================
+% 2.1 Thủ tục INSERT / UPDATE / DELETE dữ liệu vào 1 bảng dữ liệu (2đ)
+% Yêu cầu: Thủ tục cần kiểm tra điều kiện và các xử lý ngoại lệ.
+% =====================================================================
+\subsection{Thủ tục INSERT / UPDATE / DELETE dữ liệu vào 1 bảng dữ liệu}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Bảng dữ liệu chính liên quan:} \textit{<Tên bảng chính>}
+    \item \textbf{Bảng dữ liệu phụ liên quan nếu có:} \textit{<Tên bảng phụ (nếu có)>}
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\reportitem{a. Thủ tục INSERT}
+
+\textbf{Mô tả thủ tục:} \textit{<Thủ tục này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào?>}
+
+\flowchartplaceholder{Flowchart minh họa thao tác xử lý và kiểm tra các điều kiện liên quan của thủ tục INSERT.}{Flowchart xử lý thủ tục INSERT}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Input:} \textit{<Các tham số nhập, kiểu dữ liệu và ý nghĩa (nếu có)>}
+    \item \textbf{Output:} \textit{<Kết quả trả về, mã lỗi / thông báo (nếu có)>}
+\end{itemize}
+
+\paragraph{Câu lệnh tạo thủ tục:}
+\begin{sqlcode}
+CREATE OR ALTER PROCEDURE dbo.sp_..._Insert
+    -- @Param1 ...
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -- Kiểm tra điều kiện & xử lý ngoại lệ (TRY...CATCH / THROW)
+END;
+GO
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc tạo thủ tục:}
+\textit{<Mô tả, diễn giải kết quả biên dịch và tạo thành công thủ tục INSERT trên DBMS.>}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công thủ tục INSERT.}{Kết quả tạo thủ tục INSERT trên DBMS}
+
+\paragraph{Các câu lệnh thực thi thủ tục trường hợp báo lỗi:}
+\begin{sqlcode}
+-- Các trường hợp kiểm thử báo lỗi (vi phạm điều kiện / ngoại lệ)
+EXEC dbo.sp_..._Insert ...;
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc kiểm tra thủ tục (trường hợp báo lỗi), bao gồm bảng dữ liệu mẫu liên quan:}
+\textit{<Mô tả, diễn giải dữ liệu mẫu liên quan và thông báo lỗi trả về khi thực thi trường hợp không hợp lệ.>}
+\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa dữ liệu mẫu liên quan và kết quả kiểm tra thủ tục INSERT trường hợp báo lỗi.}{Kết quả kiểm tra thủ tục INSERT -- trường hợp báo lỗi}
+
+\paragraph{Các câu lệnh thực thi thủ tục trường hợp đúng:}
+\begin{sqlcode}
+-- Trường hợp kiểm thử hợp lệ
+EXEC dbo.sp_..._Insert ...;
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc thực hiện kiểm tra thủ tục (trường hợp đúng), bao gồm bảng dữ liệu mẫu liên quan:}
+\textit{<Mô tả, diễn giải dữ liệu mẫu trước và sau khi thực thi thành công thủ tục INSERT.>}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả kiểm tra thủ tục INSERT trường hợp đúng và dữ liệu bảng sau khi thêm.}{Kết quả kiểm tra thủ tục INSERT -- trường hợp đúng}
+
+% ---------------------------------------------------------------------
+\reportitem{b. Thủ tục UPDATE}
+
+\textbf{Mô tả thủ tục:} \textit{<Thủ tục này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào?>}
+
+\flowchartplaceholder{Flowchart minh họa thao tác xử lý và kiểm tra các điều kiện liên quan của thủ tục UPDATE.}{Flowchart xử lý thủ tục UPDATE}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Input:} \textit{<Các tham số nhập, kiểu dữ liệu và ý nghĩa (nếu có)>}
+    \item \textbf{Output:} \textit{<Kết quả trả về, mã lỗi / thông báo (nếu có)>}
+\end{itemize}
+
+\paragraph{Câu lệnh tạo thủ tục:}
+\begin{sqlcode}
+CREATE OR ALTER PROCEDURE dbo.sp_..._Update
+    -- @Param1 ...
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -- Kiểm tra điều kiện & xử lý ngoại lệ (TRY...CATCH / THROW)
+END;
+GO
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc tạo thủ tục:}
+\textit{<Mô tả, diễn giải kết quả tạo thành công thủ tục UPDATE trên DBMS.>}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công thủ tục UPDATE.}{Kết quả tạo thủ tục UPDATE trên DBMS}
+
+\paragraph{Các câu lệnh thực thi thủ tục trường hợp báo lỗi:}
+\begin{sqlcode}
+-- Các trường hợp kiểm thử báo lỗi
+EXEC dbo.sp_..._Update ...;
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc kiểm tra thủ tục (trường hợp báo lỗi), bao gồm bảng dữ liệu mẫu liên quan:}
+\textit{<Mô tả, diễn giải dữ liệu mẫu liên quan và thông báo lỗi trả về.>}
+\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa dữ liệu mẫu liên quan và kết quả kiểm tra thủ tục UPDATE trường hợp báo lỗi.}{Kết quả kiểm tra thủ tục UPDATE -- trường hợp báo lỗi}
+
+\paragraph{Các câu lệnh thực thi thủ tục trường hợp đúng:}
+\begin{sqlcode}
+-- Trường hợp kiểm thử hợp lệ
+EXEC dbo.sp_..._Update ...;
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc thực hiện kiểm tra thủ tục (trường hợp đúng), bao gồm bảng dữ liệu mẫu liên quan:}
+\textit{<Mô tả, diễn giải dữ liệu mẫu trước và sau khi cập nhật thành công.>}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả kiểm tra thủ tục UPDATE trường hợp đúng và dữ liệu bảng sau khi cập nhật.}{Kết quả kiểm tra thủ tục UPDATE -- trường hợp đúng}
+
+% ---------------------------------------------------------------------
+\reportitem{c. Thủ tục DELETE}
+
+\textbf{Mô tả thủ tục:} \textit{<Thủ tục này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào?>}
+
+\flowchartplaceholder{Flowchart minh họa thao tác xử lý và kiểm tra các điều kiện liên quan của thủ tục DELETE.}{Flowchart xử lý thủ tục DELETE}
+
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Input:} \textit{<Các tham số nhập, kiểu dữ liệu và ý nghĩa (nếu có)>}
+    \item \textbf{Output:} \textit{<Kết quả trả về, mã lỗi / thông báo (nếu có)>}
+\end{itemize}
+
+\paragraph{Câu lệnh tạo thủ tục:}
+\begin{sqlcode}
+CREATE OR ALTER PROCEDURE dbo.sp_..._Delete
+    -- @Param1 ...
+AS
+BEGIN
+    SET NOCOUNT ON;
+    -- Kiểm tra điều kiện & xử lý ngoại lệ (TRY...CATCH / THROW)
+END;
+GO
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc tạo thủ tục:}
+\textit{<Mô tả, diễn giải kết quả tạo thành công thủ tục DELETE trên DBMS.>}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công thủ tục DELETE.}{Kết quả tạo thủ tục DELETE trên DBMS}
+
+\paragraph{Các câu lệnh thực thi thủ tục trường hợp báo lỗi:}
+\begin{sqlcode}
+-- Các trường hợp kiểm thử báo lỗi
+EXEC dbo.sp_..._Delete ...;
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc kiểm tra thủ tục (trường hợp báo lỗi), bao gồm bảng dữ liệu mẫu liên quan:}
+\textit{<Mô tả, diễn giải dữ liệu mẫu liên quan và thông báo lỗi trả về.>}
+\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa dữ liệu mẫu liên quan và kết quả kiểm tra thủ tục DELETE trường hợp báo lỗi.}{Kết quả kiểm tra thủ tục DELETE -- trường hợp báo lỗi}
+
+\paragraph{Các câu lệnh thực thi thủ tục trường hợp đúng:}
+\begin{sqlcode}
+-- Trường hợp kiểm thử hợp lệ
+EXEC dbo.sp_..._Delete ...;
+\end{sqlcode}
+
+\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc thực hiện kiểm tra thủ tục (trường hợp đúng), bao gồm bảng dữ liệu mẫu liên quan:}
+\textit{<Mô tả, diễn giải dữ liệu mẫu trước và sau khi xóa thành công.>}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả kiểm tra thủ tục DELETE trường hợp đúng và dữ liệu bảng sau khi xóa.}{Kết quả kiểm tra thủ tục DELETE -- trường hợp đúng}

@@ -1,0 +1,59 @@
+% =====================================================================
+% 1.2 Câu lệnh tạo chỉ mục (1.5đ)
+% Yêu cầu: Tìm 3 nhu cầu cần đánh chỉ mục trên hệ thống và tạo chỉ mục đó.
+% =====================================================================
+\subsection{Câu lệnh tạo chỉ mục}
+
+% ---------------------------------------------------------------------
+\reportitem{Chỉ mục 1: <Tên chỉ mục 1>}
+
+\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
+
+\paragraph{Câu lệnh tạo chỉ mục:}
+\begin{sqlcode}
+CREATE NONCLUSTERED INDEX IX_...
+ON <TenBang> (<Cot1>, <Cot2>)
+INCLUDE (...);
+\end{sqlcode}
+
+\paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
+
+\textit{<Các diễn giải so sánh kế hoạch thực thi (Execution Plan: Table/Index Scan so với Index Seek), số Logical Reads, thời gian thực thi trước và sau khi đánh chỉ mục.>}
+
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 1.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 1}
+
+% ---------------------------------------------------------------------
+\reportitem{Chỉ mục 2: <Tên chỉ mục 2>}
+
+\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
+
+\paragraph{Câu lệnh tạo chỉ mục:}
+\begin{sqlcode}
+CREATE NONCLUSTERED INDEX IX_...
+ON <TenBang> (<Cot1>, <Cot2>)
+INCLUDE (...);
+\end{sqlcode}
+
+\paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
+
+\textit{<Các diễn giải so sánh kế hoạch thực thi, số Logical Reads, thời gian thực thi trước và sau khi đánh chỉ mục.>}
+
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 2.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 2}
+
+% ---------------------------------------------------------------------
+\reportitem{Chỉ mục 3: <Tên chỉ mục 3>}
+
+\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
+
+\paragraph{Câu lệnh tạo chỉ mục:}
+\begin{sqlcode}
+CREATE NONCLUSTERED INDEX IX_...
+ON <TenBang> (<Cot1>, <Cot2>)
+INCLUDE (...);
+\end{sqlcode}
+
+\paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
+
+\textit{<Các diễn giải so sánh kế hoạch thực thi, số Logical Reads, thời gian thực thi trước và sau khi đánh chỉ mục.>}
+
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 3.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 3}

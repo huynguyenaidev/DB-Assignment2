@@ -1,11 +1,3 @@
--- ============================================================================
--- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
--- Script dữ liệu mẫu chuẩn hóa đầy đủ cho toàn bộ 31/31 bảng
--- Tương thích 100% với create_table.sql (28 CK_*, UQ_ChiNhanh_MaQuanLy),
--- chạy an toàn cả TRƯỚC và SAU khi tạo Trigger 2.2, phủ đầy đủ các nhánh
--- của 5 câu truy vấn (1.3), 5 thủ tục (2.1, 2.3), 2 trigger (2.2), 2 hàm (2.4)
--- ============================================================================
-
 USE AssignmentDB;
 GO
 

@@ -1,0 +1,24 @@
+\documentclass[oneside]{Layout/main-layout}
+
+\input{Headers/lib.tex}
+\input{Layout/cover.tex}
+
+\begin{document}
+    % Trang bìa (Trang 1 theo mẫu Requirement.pdf)
+    \coverpage
+
+    % Mục lục (Trang 2 theo mẫu Requirement.pdf)
+    \input{Layout/table-of-content.tex}
+
+    % Nội dung chính: Phần 1, Phần 2, Phần 3, Phần 4
+    \input{Sections/main.tex}
+
+    % Bảng kê nhiệm vụ (Trang 9-10 theo mẫu Requirement.pdf)
+    \input{Layout/task-breakdown.tex}
+
+    % Đánh giá của giáo viên (Trang 11 theo mẫu Requirement.pdf)
+    \input{Layout/evaluation.tex}
+
+    % Phụ lục: Thiết kế ERD cập nhật mới nhất (Trang 12 theo mẫu Requirement.pdf)
+    \input{Sections/appendix_erd.tex}
+\end{document}

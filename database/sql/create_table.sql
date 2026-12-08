@@ -1,9 +1,3 @@
--- ============================================================================
--- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
--- Chủ đề: Hệ thống phần mềm quản lý đặt đồ ăn thức uống cho quán cafe
--- Ánh xạ đầy đủ 31 bảng từ BTL1 (Mục 6 - Mapping) & ràng buộc theo Mục 1.1
--- ============================================================================
-
 IF DB_ID(N'AssignmentDB') IS NULL
 BEGIN
     CREATE DATABASE AssignmentDB;
@@ -17,9 +11,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- ============================================================================
 -- PHẦN 1: TẠO CÁC BẢNG DỮ LIỆU (31 BẢNG)
--- ============================================================================
 
 -- 1. ChiNhanh (FK MaQuanLy -> NhanVien được thêm sau để tránh tham chiếu vòng)
 CREATE TABLE ChiNhanh (
@@ -273,7 +265,7 @@ CREATE TABLE ChiNhanhApDungDuocVoucher (
 );
 GO
 
--- 19. DonHang (có thêm cột dẫn xuất TongTien cập nhật qua Trigger 2.2)
+-- 19. DonHang
 CREATE TABLE DonHang (
     MaDonHang            VARCHAR(20)     NOT NULL,
     ThoiGianDat          DATETIME2(0)    NOT NULL CONSTRAINT DF_DonHang_ThoiGianDat DEFAULT GETDATE(),
@@ -338,7 +330,7 @@ CREATE TABLE DongDonHang (
 );
 GO
 
--- 22. HinhAnh_SanPham (VARCHAR(500) cho URL/đường dẫn ảnh, tổng PK = 540 bytes <= 900 bytes giới hạn Clustered Index SQL Server)
+-- 22. HinhAnh_SanPham
 CREATE TABLE HinhAnh_SanPham (
     MaSanPham  VARCHAR(20)    NOT NULL,
     size       VARCHAR(20)    NOT NULL,
@@ -465,9 +457,7 @@ CREATE TABLE DoUong_Topping (
 GO
 
 
--- ============================================================================
--- PHẦN 2: RÀNG BUỘC KIỂM TRA (CHECK CONSTRAINTS - MỤC 1.1 YÊU CẦU >= 10)
--- ============================================================================
+-- PHẦN 2: RÀNG BUỘC KIỂM TRA (CHECK CONSTRAINTS)
 
 -- 1. Trạng thái hoạt động của chi nhánh
 ALTER TABLE ChiNhanh
@@ -503,7 +493,7 @@ ALTER TABLE NguoiDung
 ADD CONSTRAINT CK_NguoiDung_NgaySinh
     CHECK (NgaySinh IS NULL OR NgaySinh < CAST(GETDATE() AS DATE));
 
--- 5. CCCD nhân viên gồm đúng 12 chữ số, trạng thái làm việc hợp lệ, không tự giám sát chính mình
+-- 5. CCCD nhân viên gồm đúng 12 chữ số, trạng thái làm việc hợp lệ, không tự giám sát chính mình, năm cấp bằng cấp nhân viên hợp lệ và trạng thái phân công ca
 ALTER TABLE NhanVien
 ADD CONSTRAINT CK_NhanVien_CCCD
     CHECK (LEN(CCCD) = 12 AND CCCD NOT LIKE '%[^0-9]%');
@@ -516,7 +506,6 @@ ALTER TABLE NhanVien
 ADD CONSTRAINT CK_NhanVien_GiamSat
     CHECK (MaNguoiGiamSat IS NULL OR MaNguoiGiamSat <> MaNV);
 
--- 5b. Năm cấp bằng cấp nhân viên hợp lệ và trạng thái phân công ca
 ALTER TABLE NhanVien_BangCap
 ADD CONSTRAINT CK_NhanVien_BangCap_NamCap
     CHECK (NamCap BETWEEN 1950 AND YEAR(GETDATE()));
