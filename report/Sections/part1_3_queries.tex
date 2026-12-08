@@ -6,123 +6,232 @@
 % - 2 câu có đầy đủ SELECT, FROM, WHERE, ORDER BY (Câu 1, Câu 2).
 % - 2 câu có đầy đủ SELECT, FROM, WHERE, GROUP BY, ORDER BY và AGGREGATE FUNCTION (Câu 3, Câu 4).
 % - 1 câu có sử dụng 2 nested query và AGGREGATE FUNCTION (Câu 5).
+% Nguồn SQL: database/sql/04_queries.sql
 % =====================================================================
 \subsection{Truy vấn dữ liệu}
 
 % ---------------------------------------------------------------------
 % Câu 1: SELECT, FROM, WHERE, ORDER BY
-\reportitem{Câu truy vấn 1}
+\reportitem{Câu truy vấn 1: Liệt kê các thức uống đang mở bán tại một chi nhánh}
 
-\textbf{Mô tả:} \textit{<Câu truy vấn này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào? (Thuộc nhóm SELECT, FROM, WHERE, ORDER BY).>}
+\paragraph{Mô tả:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Yêu cầu chức năng và màn hình cụ thể trong ứng dụng:}
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Màn hình Thực đơn \& Đặt hàng}: Hiển thị danh sách các thức uống đang còn hàng tại chi nhánh khách hàng chọn, kèm size, dung tích (ml), mức giảm thêm và nhãn nổi bật để chọn món và tùy biến cỡ ly.
+        \item \textbf{Màn hình Quản lý Danh mục \& Sản phẩm}: Hỗ trợ quản lý rà soát các thức uống đang mở bán khi chuyển sang xem thực đơn theo từng chi nhánh.
+    \end{itemize}
+    \item \textbf{Mục đích truy vấn:} Lấy danh sách các thức uống đang còn hàng tại chi nhánh \texttt{CN01} kèm tên chi nhánh, tên món, kích cỡ, dung tích, mức giảm thêm và nhãn nổi bật, đồng thời sắp xếp theo mã sản phẩm và dung tích tăng dần để dễ hiển thị các cỡ ly (S, M, L) của cùng một món cạnh nhau.
+\end{itemize}
 
 \paragraph{Câu lệnh SELECT:}
 \begin{sqlcode}
-SELECT ...
-FROM ...
-WHERE ...
-ORDER BY ...;
+SELECT
+    cn.TenChiNhanh,
+    sp.MaSanPham,
+    sp.TenSanPham,
+    sp.size,
+    du.DungTich,
+    sp.GiaGiamThem,
+    sp.Nhan,
+    cnb.TrangThai
+FROM ChiNhanhBaoGomSP AS cnb
+    JOIN ChiNhanh AS cn
+        ON cnb.MaChiNhanh = cn.MaChiNhanh
+    JOIN SanPham AS sp
+        ON cnb.MaSanPham = sp.MaSanPham AND cnb.size = sp.size
+    JOIN DoUong AS du
+        ON sp.MaSanPham = du.MaSanPham AND sp.size = du.size
+WHERE cnb.MaChiNhanh = 'CN01' AND cnb.TrangThai = 'ConMon'
+ORDER BY sp.MaSanPham, du.DungTich;
+GO
 \end{sqlcode}
 
 \paragraph{Các bảng dữ liệu có dữ liệu mẫu liên quan:}
-\textit{<Diễn giải dữ liệu mẫu liên quan phục vụ kiểm chứng câu truy vấn 1.>}
-\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan đến Câu truy vấn 1.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 1}
+
+\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan: ChiNhanh, ChiNhanhBaoGomSP (chi nhánh CN01), SanPham và DoUong.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 1}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa thực thi câu truy vấn:}
-\textit{<Diễn giải kết quả trả về khi thực thi Câu truy vấn 1.>}
+
 \screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Câu truy vấn 1.}{Kết quả thực thi Câu truy vấn 1 trên DBMS}
 
 % ---------------------------------------------------------------------
 % Câu 2: SELECT, FROM, WHERE, ORDER BY
-\reportitem{Câu truy vấn 2}
+\reportitem{Câu truy vấn 2: Tra cứu danh sách Voucher khả dụng trong ví của khách hàng}
 
-\textbf{Mô tả:} \textit{<Câu truy vấn này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào? (Thuộc nhóm SELECT, FROM, WHERE, ORDER BY).>}
+\paragraph{Mô tả:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Yêu cầu chức năng và màn hình cụ thể trong ứng dụng:}
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Màn hình Thông tin Hội viên \& Đổi Voucher}: Hiển thị các voucher còn hiệu lực ở tab \textit{Chưa sử dụng} trong \textit{Ví Voucher của tôi}, kèm thông tin ưu đãi, điều kiện đơn tối thiểu, hạn sử dụng và tên chiến dịch khuyến mãi (nếu có).
+        \item \textbf{Màn hình Thực đơn \& Đặt hàng}: Nạp danh sách voucher khả dụng của khách hàng hiện tại để chọn áp dụng giảm giá trong phần \textit{Giỏ hàng \& Thanh toán}.
+    \end{itemize}
+    \item \textbf{Mục đích truy vấn:} Lấy toàn bộ voucher cá nhân chưa sử dụng và còn hạn tính đến ngày hiện tại của khách hàng \texttt{KH01}, kèm chi tiết ưu đãi, điều kiện đơn tối thiểu và tên chiến dịch khuyến mãi tương ứng (hiển thị \textit{Ưu đãi phổ thông} nếu không thuộc chiến dịch nào), sắp xếp ưu tiên những voucher sắp hết hạn và có điều kiện áp dụng thấp lên trước.
+\end{itemize}
 
 \paragraph{Câu lệnh SELECT:}
 \begin{sqlcode}
-SELECT ...
-FROM ...
-WHERE ...
-ORDER BY ...;
+SELECT
+    vcn.MaVoucher,
+    vcn.ID,
+    v.TenVoucher,
+    v.LoaiVoucher,
+    v.LoaiUuDai,
+    v.GiaTriUuDai,
+    v.DieuKienApDung,
+    vcn.NgayNhan,
+    vcn.HanSuDung,
+    ISNULL(cd.TenKM, N'Ưu đãi phổ thông') AS TenChienDich
+FROM VoucherCaNhan AS vcn
+    JOIN Voucher AS v
+        ON vcn.MaVoucher = v.MaVoucher
+    LEFT JOIN ChienDichKhuyenMai AS cd
+        ON v.MaKM = cd.MaKM
+WHERE vcn.MaNguoiSoHuu = 'KH01' AND vcn.TrangThai = 'ChuaSuDung' AND vcn.HanSuDung >= CAST(GETDATE() AS DATE)
+ORDER BY vcn.HanSuDung, v.DieuKienApDung;
+GO
 \end{sqlcode}
 
 \paragraph{Các bảng dữ liệu có dữ liệu mẫu liên quan:}
-\textit{<Diễn giải dữ liệu mẫu liên quan phục vụ kiểm chứng câu truy vấn 2.>}
-\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan đến Câu truy vấn 2.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 2}
+
+\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan: VoucherCaNhan, Voucher và ChienDichKhuyenMai.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 2}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa thực thi câu truy vấn:}
-\textit{<Diễn giải kết quả trả về khi thực thi Câu truy vấn 2.>}
+
 \screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Câu truy vấn 2.}{Kết quả thực thi Câu truy vấn 2 trên DBMS}
 
 % ---------------------------------------------------------------------
 % Câu 3: SELECT, FROM, WHERE, GROUP BY, ORDER BY, AGGREGATE FUNCTION
-\reportitem{Câu truy vấn 3}
+\reportitem{Câu truy vấn 3: Thống kê số lượng phiên bản sản phẩm và khoảng giá theo danh mục}
 
-\textbf{Mô tả:} \textit{<Câu truy vấn này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào? (Thuộc nhóm SELECT, FROM, WHERE, GROUP BY, ORDER BY và AGGREGATE FUNCTION).>}
+\paragraph{Mô tả:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Yêu cầu chức năng và màn hình cụ thể trong ứng dụng:}
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Màn hình Quản lý Danh mục \& Sản phẩm}: Hỗ trợ người quản lý tổng hợp quy mô thực đơn theo từng danh mục (số lượng phiên bản sản phẩm) và theo dõi mặt bằng giá niêm yết áp dụng trong năm 2026 gồm giá thấp nhất, cao nhất và trung bình.
+    \end{itemize}
+    \item \textbf{Mục đích truy vấn:} Thống kê theo từng danh mục số lượng phiên bản sản phẩm cùng khoảng giá niêm yết (thấp nhất, cao nhất và trung bình) dựa trên bảng giá có hiệu lực trong năm 2026, sắp xếp giảm dần theo độ đa dạng sản phẩm và mức giá trung bình để người quản lý nắm nhanh cơ cấu giá của thực đơn.
+\end{itemize}
 
 \paragraph{Câu lệnh SELECT:}
 \begin{sqlcode}
-SELECT ...
-FROM ...
-WHERE ...
-GROUP BY ...
-ORDER BY ...;
+SELECT
+    dm.MaDanhMuc,
+    dm.TenDanhMuc,
+    COUNT(*)                                     AS SoPhienBanSP,
+    MIN(lg.MucGiaApDung)                         AS GiaThapNhat,
+    MAX(lg.MucGiaApDung)                         AS GiaCaoNhat,
+    CAST(AVG(lg.MucGiaApDung) AS DECIMAL(18, 2)) AS GiaTrungBinh
+FROM DanhMuc AS dm
+    JOIN SanPham AS sp
+        ON dm.MaDanhMuc = sp.MaDanhMuc
+    JOIN LichSuGia AS lg
+        ON sp.MaSanPham = lg.MaSanPham AND sp.size = lg.size
+WHERE lg.NgayCoHieuLuc >= '2026-01-01' AND lg.NgayCoHieuLuc <  '2027-01-01'
+GROUP BY dm.MaDanhMuc, dm.TenDanhMuc
+ORDER BY SoPhienBanSP DESC, GiaTrungBinh DESC;
+GO
 \end{sqlcode}
 
 \paragraph{Các bảng dữ liệu có dữ liệu mẫu liên quan:}
-\textit{<Diễn giải dữ liệu mẫu liên quan phục vụ kiểm chứng câu truy vấn 3.>}
-\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan đến Câu truy vấn 3.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 3}
+
+\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan: DanhMuc, SanPham và LichSuGia.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 3}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa thực thi câu truy vấn:}
-\textit{<Diễn giải kết quả trả về khi thực thi Câu truy vấn 3.>}
+
 \screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Câu truy vấn 3.}{Kết quả thực thi Câu truy vấn 3 trên DBMS}
 
 % ---------------------------------------------------------------------
 % Câu 4: SELECT, FROM, WHERE, GROUP BY, ORDER BY, AGGREGATE FUNCTION
-\reportitem{Câu truy vấn 4}
+\reportitem{Câu truy vấn 4: Tổng hợp số lượng món và tổng tiền hàng của các đơn đã thanh toán}
 
-\textbf{Mô tả:} \textit{<Câu truy vấn này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào? (Thuộc nhóm SELECT, FROM, WHERE, GROUP BY, ORDER BY và AGGREGATE FUNCTION).>}
+\paragraph{Mô tả:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Yêu cầu chức năng và màn hình cụ thể trong ứng dụng:}
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Màn hình Thực đơn \& Đặt hàng}: Tổng hợp thông tin các đơn hàng đã thanh toán của khách hàng hội viên (gồm số dòng món, tổng số lượng sản phẩm và tổng tiền hàng từ chi tiết đơn) phục vụ hiển thị tóm tắt và đối soát giá trị đơn hàng.
+    \end{itemize}
+    \item \textbf{Mục đích truy vấn:} Tổng hợp các đơn hàng đã thanh toán của khách hàng hội viên (loại bỏ khách vãng lai chưa có tài khoản và đơn chưa thanh toán), tính số dòng món, tổng số lượng sản phẩm và tổng tiền hàng từ chi tiết từng đơn, sắp xếp từ đơn có giá trị cao nhất và mới nhất xuống trước để phục vụ theo dõi và đối soát đơn hàng.
+\end{itemize}
 
 \paragraph{Câu lệnh SELECT:}
 \begin{sqlcode}
-SELECT ...
-FROM ...
-WHERE ...
-GROUP BY ...
-ORDER BY ...;
+SELECT
+    dh.MaDonHang,
+    dh.MaKH,
+    dh.MaChiNhanh,
+    dh.ThoiGianDat,
+    COUNT(ddh.STTDong)            AS SoDongMon,
+    SUM(ddh.SoLuong)              AS TongSoLuongMon,
+    SUM(ddh.SoLuong * ddh.DonGia) AS TongTienHang
+FROM DonHang AS dh
+    JOIN DongDonHang AS ddh
+        ON dh.MaDonHang = ddh.MaDonHang
+WHERE dh.MaKH IS NOT NULL AND dh.TrangThaiThanhToan = 'DaThanhToan'
+GROUP BY dh.MaDonHang, dh.MaKH, dh.MaChiNhanh, dh.ThoiGianDat
+ORDER BY TongTienHang DESC, dh.ThoiGianDat DESC;
+GO
 \end{sqlcode}
 
 \paragraph{Các bảng dữ liệu có dữ liệu mẫu liên quan:}
-\textit{<Diễn giải dữ liệu mẫu liên quan phục vụ kiểm chứng câu truy vấn 4.>}
-\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan đến Câu truy vấn 4.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 4}
+
+\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan: DonHang và DongDonHang.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 4}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa thực thi câu truy vấn:}
-\textit{<Diễn giải kết quả trả về khi thực thi Câu truy vấn 4.>}
+
 \screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Câu truy vấn 4.}{Kết quả thực thi Câu truy vấn 4 trên DBMS}
 
 % ---------------------------------------------------------------------
 % Câu 5: 2 nested query và AGGREGATE FUNCTION
-\reportitem{Câu truy vấn 5}
+\reportitem{Câu truy vấn 5: Xác định hạng hội viên hiện tại và mốc điểm lên hạng kế tiếp}
 
-\textbf{Mô tả:} \textit{<Câu truy vấn này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào? (Thuộc nhóm có sử dụng 2 nested query và AGGREGATE FUNCTION).>}
+\paragraph{Mô tả:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Yêu cầu chức năng và màn hình cụ thể trong ứng dụng:}
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Màn hình Thông tin Hội viên \& Đổi Voucher}: Hiển thị trên \textit{Thẻ Hội Viên Điện Tử} thông tin khách hàng, điểm thưởng, điểm tích lũy, hạng thành viên hiện tại, tỉ lệ chiết khấu và mốc điểm hạng kế tiếp để tính thanh tiến độ lên hạng.
+        \item \textbf{Màn hình Thực đơn \& Đặt hàng}: Hiển thị hạng hội viên và mức chiết khấu tương ứng của khách hàng đang đặt đơn trong phần \textit{Giỏ hàng \& Thanh toán}.
+    \end{itemize}
+    \item \textbf{Mục đích truy vấn:} Xác định hạng hội viên hiện tại cao nhất của từng khách hàng từ lịch sử lên hạng kèm tỉ lệ chiết khấu tương ứng, đồng thời tìm mốc điểm tích lũy cần đạt của hạng kế tiếp gần nhất để tính tiến độ thăng hạng cho khách hàng, sắp xếp theo điểm tích lũy giảm dần.
+\end{itemize}
 
 \paragraph{Câu lệnh SELECT:}
 \begin{sqlcode}
-SELECT ...
-FROM ...
-WHERE ... IN (
-    SELECT ...
-    FROM ...
-    WHERE ... > (
-        SELECT AVG(...)
-        FROM ...
-    )
-);
+SELECT
+    kh.MaKH,
+    nd.Ho + N' ' + nd.Ten AS HoTen,
+    kh.Email,
+    kh.DiemThuong,
+    kh.DiemTichLuy,
+    hhv.TenHang           AS HangHienTai,
+    hhv.TiLeChietKhau,
+    (
+        SELECT MIN(h2.DiemTichLuyToiThieu)
+        FROM HangHoiVien AS h2
+        WHERE h2.DiemTichLuyToiThieu > hhv.DiemTichLuyToiThieu
+    ) AS MocDiemHangKeTiep
+FROM KhachHang AS kh
+    JOIN NguoiDung AS nd
+        ON kh.MaKH = nd.MaNguoiDung
+    JOIN ThuocHang AS th
+        ON kh.MaKH = th.MaKH
+    JOIN HangHoiVien AS hhv
+        ON th.MaHang = hhv.MaHang
+WHERE hhv.DiemTichLuyToiThieu = (
+    SELECT MAX(h1.DiemTichLuyToiThieu)
+    FROM ThuocHang AS th1
+    JOIN HangHoiVien AS h1
+        ON th1.MaHang = h1.MaHang
+    WHERE th1.MaKH = kh.MaKH
+)
+ORDER BY kh.DiemTichLuy DESC;
+GO
 \end{sqlcode}
 
 \paragraph{Các bảng dữ liệu có dữ liệu mẫu liên quan:}
-\textit{<Diễn giải dữ liệu mẫu liên quan phục vụ kiểm chứng câu truy vấn 5.>}
-\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan đến Câu truy vấn 5.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 5}
+
+\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan: NguoiDung (khách hàng), KhachHang, ThuocHang và HangHoiVien.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 5}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa thực thi câu truy vấn:}
-\textit{<Diễn giải kết quả trả về khi thực thi Câu truy vấn 5.>}
+
 \screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Câu truy vấn 5.}{Kết quả thực thi Câu truy vấn 5 trên DBMS}
