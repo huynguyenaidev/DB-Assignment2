@@ -40,6 +40,11 @@ GO
 -- ============================================================================
 PRINT N'>>> [BƯỚC 1] Đang dọn dữ liệu BM_ cũ (nếu có) và sinh dữ liệu benchmark...';
 
+-- Đưa các đơn BM_DH* về DangChon trước khi xóa để tương thích cả khi đã bật Trigger 2.2.b
+UPDATE DonHang
+SET TrangThaiDon = 'DangChon', TrangThaiThanhToan = 'ChuaThanhToan'
+WHERE MaDonHang LIKE 'BM[_]DH%';
+
 DELETE FROM VoucherCaNhan WHERE ID >= 100001;
 DELETE FROM DongDonHang   WHERE MaDonHang LIKE 'BM[_]DH%';
 DELETE FROM DonHang       WHERE MaDonHang LIKE 'BM[_]DH%';
@@ -398,6 +403,11 @@ GO
 -- Lưu ý: Giữ nguyên 3 chỉ mục đã tạo trong AssignmentDB.
 -- ============================================================================
 PRINT N'>>> [BƯỚC 5] Đang dọn dữ liệu BM_ để khôi phục dữ liệu mẫu chuẩn...';
+
+-- Đưa các đơn BM_DH* về DangChon trước khi xóa để tương thích cả khi đã bật Trigger 2.2.b
+UPDATE DonHang
+SET TrangThaiDon = 'DangChon', TrangThaiThanhToan = 'ChuaThanhToan'
+WHERE MaDonHang LIKE 'BM[_]DH%';
 
 DELETE FROM VoucherCaNhan WHERE ID >= 100001;
 DELETE FROM DongDonHang   WHERE MaDonHang LIKE 'BM[_]DH%';

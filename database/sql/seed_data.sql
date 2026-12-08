@@ -9,6 +9,10 @@
 USE AssignmentDB;
 GO
 
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
 -- ----------------------------------------------------------------------------
 -- 1. ChiNhanh (4 chi nhánh: 3 DangMoBan + 1 TamNgung; tạm để MaQuanLy = NULL
 --    do tham chiếu vòng với NhanVien) & ChiNhanh_SDT
