@@ -1,17 +1,33 @@
 % =====================================================================
 % 1.2 Câu lệnh tạo chỉ mục (1.5đ)
 % Yêu cầu: Tìm 3 nhu cầu cần đánh chỉ mục trên hệ thống và tạo chỉ mục đó.
-% Nguồn SQL: database/sql/03_create_index.sql (và truy vấn kiểm thử test_1_2.sql)
+% Nguồn SQL: database/sql/03_create_index.sql
+% Màn hình tham chiếu: Ứng dụng web trong thư mục app/
+%   - /hoi-vien         (Thông tin Hội viên & Đổi Voucher)
+%   - /quan-ly-san-pham (Quản lý Danh mục & Sản phẩm)
+%   - /dat-hang         (Thực đơn & Đặt hàng)
 % =====================================================================
 \subsection{Câu lệnh tạo chỉ mục}
 
 % ---------------------------------------------------------------------
-\reportitem{Chỉ mục 1: \texttt{IX\_VoucherCaNhan\_NguoiSoHuu\_TrangThai\_HSD}}
+\reportitem{Chỉ mục 1: Tra cứu ví Voucher cá nhân và lọc Voucher khả dụng của khách hàng}
 
-\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục trên bảng \texttt{VoucherCaNhan}; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
+\paragraph{Mô tả lí do cần đánh chỉ mục:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Yêu cầu chức năng và màn hình cụ thể trong ứng dụng:}
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Màn hình Thông tin Hội viên \& Đổi Voucher}: Hiển thị danh sách voucher cá nhân của khách hàng, lọc theo 2 tab \textit{Chưa sử dụng} và \textit{Đã sử dụng} kèm mã voucher, hạn sử dụng, ngày nhận và mã đơn hàng đã áp dụng.
+        \item \textbf{Màn hình Thực đơn \& Đặt hàng}: Lọc nhanh các voucher cá nhân ở trạng thái chưa sử dụng và còn hạn sử dụng của khách hàng hiện tại để chọn áp dụng giảm giá cho đơn hàng.
+    \end{itemize}
+    \item \textbf{Lí do cần đánh chỉ mục:} Bảng \texttt{VoucherCaNhan} lưu từng lượt cấp phát và đổi điểm của toàn bộ khách hàng nên số dòng tăng nhanh theo thời gian. Khóa chính hiện tại là \texttt{PK\_VoucherCaNhan (MaVoucher, ID)} dẫn đầu bằng \texttt{MaVoucher}, nên khi truy vấn lọc theo \texttt{MaNguoiSoHuu}, \texttt{TrangThai = 'ChuaSuDung'}, \texttt{HanSuDung >= ...} và sắp xếp theo hạn sử dụng thì SQL Server buộc phải quét toàn bộ bảng rồi chạy thêm sắp xếp.
+    \item \textbf{Thiết kế chỉ mục:} Đánh chỉ mục trên bộ ba cột (\texttt{MaNguoiSoHuu}, \texttt{TrangThai}, \texttt{HanSuDung}) của bảng \texttt{VoucherCaNhan} để lọc 
+    nhanh theo từng khách hàng, trạng thái và sắp sẵn thứ tự theo hạn sử dụng (tránh phải chạy thêm bước \texttt{Sort}). Đồng thời đưa thêm các cột \texttt{NgayNhan},
+    \texttt{MaDonHang}, \texttt{SoTienThucGiam} vào mệnh đề \texttt{INCLUDE} để truy vấn lấy đủ thông tin hiển thị ngay trên chỉ mục mà không cần tra ngược về bảng gốc.
+\end{itemize}
 
 \paragraph{Câu lệnh tạo chỉ mục:}
 \begin{sqlcode}
+-- CHỈ MỤC 1: Tra cứu ví Voucher cá nhân và lọc Voucher khả dụng của khách hàng
 CREATE NONCLUSTERED INDEX IX_VoucherCaNhan_NguoiSoHuu_TrangThai_HSD
 ON VoucherCaNhan (MaNguoiSoHuu, TrangThai, HanSuDung)
 INCLUDE (NgayNhan, MaDonHang, SoTienThucGiam);
@@ -20,17 +36,24 @@ GO
 
 \paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
 
-\textit{<Các diễn giải so sánh kế hoạch thực thi (Execution Plan: Clustered Index Scan + Sort so với Index Seek), số Logical Reads, thời gian thực thi trước và sau khi đánh chỉ mục.>}
-
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện tạo chỉ mục thành công, Actual Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 1.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 1}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện tạo Chỉ mục 1 thành công, Actual Execution Plan và tab Messages (STATISTICS IO/TIME) TRƯỚC và SAU khi tạo chỉ mục.}{Minh họa hiệu quả truy vấn trước và sau khi tạo Chỉ mục 1}
 
 % ---------------------------------------------------------------------
-\reportitem{Chỉ mục 2: \texttt{IX\_DongDonHang\_SanPham}}
+\reportitem{Chỉ mục 2: Kiểm tra lịch sử bán hàng khi xóa sản phẩm và thống kê doanh số theo món}
 
-\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục trên bảng \texttt{DongDonHang}; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
+\paragraph{Mô tả lí do cần đánh chỉ mục:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Yêu cầu chức năng và màn hình cụ thể trong ứng dụng:}
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Màn hình Quản lý Danh mục \& Sản phẩm}: Khi người quản lý nhấn nút \textit{Xóa} một phiên bản sản phẩm trên thực đơn toàn chuỗi, hệ thống cần kiểm tra xem món đó đã từng phát sinh trong đơn hàng nào chưa trước khi cho phép xóa; đồng thời phục vụ việc thống kê sản lượng bán và doanh thu theo từng món.
+    \end{itemize}
+    \item \textbf{Lí do cần đánh chỉ mục:} Bảng \texttt{DongDonHang} là bảng có số lượng bản ghi lớn nhất hệ thống vì mỗi đơn hàng chứa nhiều dòng món. Khóa chính hiện tại là \texttt{PK\_DongDonHang (MaDonHang, STTDong)} dẫn đầu theo mã đơn hàng, trong khi cặp khóa ngoại (\texttt{MaSanPham}, \texttt{size}) không được SQL Server tự động đánh chỉ mục. Vì vậy, mỗi khi kiểm tra một sản phẩm đã từng được bán hay chưa (đặc biệt với sản phẩm chưa bán lần nào) hoặc thống kê doanh số theo món, SQL Server buộc phải quét toàn bộ bảng \texttt{DongDonHang}.
+    \item \textbf{Thiết kế chỉ mục:} Đánh chỉ mục trên cặp cột (\texttt{MaSanPham}, \texttt{size}) của bảng \texttt{DongDonHang} để tìm nhanh ngay các dòng đơn hàng thuộc sản phẩm cần kiểm tra. Đồng thời đưa thêm hai cột \texttt{SoLuong} và \texttt{DonGia} vào mệnh đề \texttt{INCLUDE} giúp các truy vấn kiểm tra tồn tại hay tính tổng sản lượng, doanh thu đọc đủ dữ liệu ngay trên chỉ mục mà không cần tra ngược về bảng gốc.
+\end{itemize}
 
 \paragraph{Câu lệnh tạo chỉ mục:}
 \begin{sqlcode}
+-- CHỈ MỤC 2: Kiểm tra lịch sử bán hàng khi xóa sản phẩm và thống kê doanh số theo món
 CREATE NONCLUSTERED INDEX IX_DongDonHang_SanPham
 ON DongDonHang (MaSanPham, size)
 INCLUDE (SoLuong, DonGia);
@@ -39,17 +62,25 @@ GO
 
 \paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
 
-\textit{<Các diễn giải so sánh kế hoạch thực thi, số Logical Reads, thời gian thực thi trước và sau khi đánh chỉ mục.>}
-
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện Actual Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 2.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 2}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện tạo Chỉ mục 2 thành công, Actual Execution Plan và tab Messages (STATISTICS IO/TIME) TRƯỚC và SAU khi tạo chỉ mục.}{Minh họa hiệu quả truy vấn trước và sau khi tạo Chỉ mục 2}
 
 % ---------------------------------------------------------------------
-\reportitem{Chỉ mục 3: \texttt{IX\_DonHang\_MaKH\_ThoiGianDat}}
+\reportitem{Chỉ mục 3: Tra cứu lịch sử đơn hàng gần nhất và theo dõi tiến độ đơn của khách hàng}
 
-\textbf{Mô tả lí do cần đánh chỉ mục:} \textit{<Mô tả lí do cần đánh chỉ mục trên bảng \texttt{DonHang}; yêu cầu này xuất phát từ yêu cầu chức năng nào, ở màn hình nào cụ thể.>}
+\paragraph{Mô tả lí do cần đánh chỉ mục:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Yêu cầu chức năng và màn hình cụ thể trong ứng dụng:}
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Màn hình Thực đơn \& Đặt hàng}: Nạp đơn hàng đang chọn của khách hàng hiện tại và hiển thị các đơn hàng gần nhất theo thứ tự thời gian mới nhất.
+        \item \textbf{Màn hình Thông tin Hội viên \& Đổi Voucher}: Đối chiếu lịch sử đơn hàng gần đây và số điểm thưởng nhận được từ từng đơn của khách hàng đang xem.
+    \end{itemize}
+    \item \textbf{Lí do cần đánh chỉ mục:} Bảng \texttt{DonHang} ghi nhận liên tục toàn bộ giao dịch tại các chi nhánh nên kích thước tăng rất nhanh. Khóa chính hiện tại là \texttt{PK\_DonHang (MaDonHang)} không hỗ trợ lọc theo khách hàng (\texttt{MaKH}) hay sắp xếp giảm dần theo thời gian đặt (\texttt{ThoiGianDat}), khiến truy vấn xem các đơn gần nhất của một hội viên phải quét toàn bộ bảng (kể cả các đơn khách vãng lai tại quầy) rồi chạy thêm sắp xếp.
+    \item \textbf{Thiết kế chỉ mục:} Đánh chỉ mục trên cặp cột (\texttt{MaKH}, \texttt{ThoiGianDat DESC}) của bảng \texttt{DonHang} kết hợp điều kiện lọc \texttt{WHERE MaKH IS NOT NULL} để tìm nhanh đơn hàng theo từng hội viên, giữ sẵn thứ tự mới nhất (không cần chạy thêm bước \texttt{Sort}) và bỏ qua toàn bộ đơn khách vãng lai nhằm giảm dung lượng chỉ mục. Đồng thời đưa thêm các cột \texttt{MaChiNhanh}, \texttt{TrangThaiDon}, \texttt{TrangThaiThanhToan}, \texttt{TongTien}, \texttt{DiemThuongNhanDuoc} vào mệnh đề \texttt{INCLUDE} để lấy đủ thông tin tóm tắt đơn hàng ngay trên chỉ mục mà không cần tra ngược về bảng gốc.
+\end{itemize}
 
 \paragraph{Câu lệnh tạo chỉ mục:}
 \begin{sqlcode}
+-- CHỈ MỤC 3: Tra cứu lịch sử đơn hàng gần nhất và theo dõi tiến độ đơn của khách hàng
 CREATE NONCLUSTERED INDEX IX_DonHang_MaKH_ThoiGianDat
 ON DonHang (MaKH, ThoiGianDat DESC)
 INCLUDE (MaChiNhanh, TrangThaiDon, TrangThaiThanhToan, TongTien, DiemThuongNhanDuoc)
@@ -59,6 +90,4 @@ GO
 
 \paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
 
-\textit{<Các diễn giải so sánh kế hoạch thực thi, số Logical Reads, thời gian thực thi trước và sau khi đánh chỉ mục.>}
-
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện Actual Execution Plan và STATISTICS IO/TIME của truy vấn TRƯỚC và SAU khi tạo Chỉ mục 3.}{So sánh hiệu quả truy vấn trước và sau khi tạo Chỉ mục 3}
+\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện tạo Chỉ mục 3 thành công, Actual Execution Plan và tab Messages (STATISTICS IO/TIME) TRƯỚC và SAU khi tạo chỉ mục.}{Minh họa hiệu quả truy vấn trước và sau khi tạo Chỉ mục 3}
