@@ -1,29 +1,7 @@
--- ============================================================================
--- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
--- PHẦN 1.3: TRUY VẤN DỮ LIỆU (5 CÂU TRUY VẤN ĐỘC LẬP, GẮN TRỰC TIẾP 3 MÀN HÌNH)
--- Chủ đề: Hệ thống phần mềm quản lý đặt đồ ăn thức uống cho quán cafe
--- ============================================================================
--- Yêu cầu tiên quyết: Đã chạy 01_create_table.sql và 02_seed_data.sql.
--- Phân bố 5 câu truy vấn theo 3 màn hình ứng dụng (app/):
---   - Câu 1 (SELECT-FROM-WHERE-ORDER BY)                  : /dat-hang, /quan-ly-san-pham
---   - Câu 2 (SELECT-FROM-WHERE-ORDER BY)                  : /hoi-vien, /dat-hang
---   - Câu 3 (SELECT-FROM-WHERE-GROUP BY-ORDER BY + AGG)   : /quan-ly-san-pham
---   - Câu 4 (SELECT-FROM-WHERE-GROUP BY-ORDER BY + AGG)   : /dat-hang
---   - Câu 5 (2 Nested Query + AGGREGATE FUNCTION)         : /hoi-vien, /dat-hang
--- ============================================================================
-
 USE AssignmentDB;
 GO
 
--- ============================================================================
--- CÂU TRUY VẤN 1 (SELECT, FROM, WHERE, ORDER BY)
--- Màn hình: /dat-hang (Thực đơn, Giỏ hàng & Đặt hàng)
---           & /quan-ly-san-pham (chế độ lọc theo chi nhánh)
--- Mục đích: Liệt kê các thức uống đang mở bán ('ConMon') tại chi nhánh CN01
---           kèm size, dung tích (ml), nhãn và mức giảm thêm để hiển thị thực
---           đơn và tùy chọn size trong Modal tùy biến món.
--- Bảng liên quan: ChiNhanh, ChiNhanhBaoGomSP, SanPham, DoUong
--- ============================================================================
+-- CÂU TRUY VẤN 1
 SELECT
     cn.TenChiNhanh,
     sp.MaSanPham,
@@ -44,15 +22,7 @@ WHERE cnb.MaChiNhanh = 'CN01' AND cnb.TrangThai = 'ConMon'
 ORDER BY sp.MaSanPham, du.DungTich;
 GO
 
--- ============================================================================
--- CÂU TRUY VẤN 2 (SELECT, FROM, WHERE, ORDER BY)
--- Màn hình: /hoi-vien (Ví Voucher của tôi)
---           & /dat-hang (Áp dụng Voucher từ ví trong Giỏ hàng)
--- Mục đích: Liệt kê các voucher cá nhân chưa sử dụng và còn hạn của khách hàng
---           KH01 kèm thông tin ưu đãi và tên chiến dịch khuyến mãi (nếu có),
---           sắp xếp theo hạn sử dụng gần nhất.
--- Bảng liên quan: VoucherCaNhan, Voucher, ChienDichKhuyenMai
--- ============================================================================
+-- CÂU TRUY VẤN 2
 SELECT
     vcn.MaVoucher,
     vcn.ID,
@@ -73,14 +43,7 @@ WHERE vcn.MaNguoiSoHuu = 'KH01' AND vcn.TrangThai = 'ChuaSuDung' AND vcn.HanSuDu
 ORDER BY vcn.HanSuDung, v.DieuKienApDung;
 GO
 
--- ============================================================================
--- CÂU TRUY VẤN 3 (SELECT, FROM, WHERE, GROUP BY, ORDER BY + AGGREGATE FUNCTION)
--- Màn hình: /quan-ly-san-pham (Quản lý Danh mục & Sản phẩm)
--- Mục đích: Thống kê theo từng danh mục số lượng phiên bản sản phẩm và khoảng
---           giá niêm yết (thấp nhất, cao nhất, trung bình) của bảng giá áp
---           dụng trong năm 2026.
--- Bảng liên quan: DanhMuc, SanPham, LichSuGia
--- ============================================================================
+-- CÂU TRUY VẤN 3
 SELECT
     dm.MaDanhMuc,
     dm.TenDanhMuc,
@@ -98,14 +61,7 @@ GROUP BY dm.MaDanhMuc, dm.TenDanhMuc
 ORDER BY SoPhienBanSP DESC, GiaTrungBinh DESC;
 GO
 
--- ============================================================================
--- CÂU TRUY VẤN 4 (SELECT, FROM, WHERE, GROUP BY, ORDER BY + AGGREGATE FUNCTION)
--- Màn hình: /dat-hang (Drawer Giỏ hàng & Thanh toán)
--- Mục đích: Tổng hợp thông tin các đơn hàng đã thanh toán của khách hàng hội
---           viên gồm số dòng món, tổng số lượng sản phẩm và tổng tiền hàng
---           từ chi tiết dòng đơn hàng.
--- Bảng liên quan: DonHang, DongDonHang
--- ============================================================================
+-- CÂU TRUY VẤN 4
 SELECT
     dh.MaDonHang,
     dh.MaKH,
@@ -122,16 +78,7 @@ GROUP BY dh.MaDonHang, dh.MaKH, dh.MaChiNhanh, dh.ThoiGianDat
 ORDER BY TongTienHang DESC, dh.ThoiGianDat DESC;
 GO
 
--- ============================================================================
--- CÂU TRUY VẤN 5 (2 NESTED QUERY + AGGREGATE FUNCTION)
--- Màn hình: /hoi-vien (Thẻ Hội Viên Điện Tử)
---           & /dat-hang (Hiển thị hạng thẻ & chiết khấu trong Giỏ hàng)
--- Mục đích: Xác định hạng hội viên hiện tại cao nhất của từng khách hàng từ
---           lịch sử lên hạng (Nested Query 1 dùng MAX) và tra cứu mốc điểm
---           của hạng kế tiếp gần nhất (Nested Query 2 dùng MIN) để tính thanh
---           tiến độ lên hạng trên giao diện.
--- Bảng liên quan: NguoiDung, KhachHang, ThuocHang, HangHoiVien
--- ============================================================================
+-- CÂU TRUY VẤN 5
 SELECT
     kh.MaKH,
     nd.Ho + N' ' + nd.Ten AS HoTen,
@@ -163,7 +110,7 @@ ORDER BY kh.DiemTichLuy DESC;
 GO
 
 -- ============================================================================
--- PHỤ LỤC HỖ TRỢ CHỤP ẢNH BẢNG DỮ LIỆU MẪU LIÊN QUAN CHO BÁO CÁO (BÔI ĐEN CHẠY RIÊNG)
+-- PHỤ LỤC HỖ TRỢ CHỤP ẢNH BẢNG DỮ LIỆU MẪU LIÊN QUAN CHO BÁO CÁO
 -- ============================================================================
 /*
 -- Dữ liệu mẫu Câu 1:

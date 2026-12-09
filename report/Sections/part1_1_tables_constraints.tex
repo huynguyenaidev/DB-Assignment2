@@ -668,12 +668,20 @@ GO
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa câu lệnh tạo bảng thực thi thành công và các bảng dữ liệu được tạo:}
 
-\textit{<Mô tả, diễn giải ngắn kết quả thực thi lệnh tạo CSDL và danh sách 31 bảng được tạo thành công trên DBMS.>}
+Tập lệnh khởi tạo cơ sở dữ liệu \texttt{AssignmentDB} cùng toàn bộ \textbf{31 bảng dữ liệu} và các khóa chính, khóa ngoại, giá trị mặc định đã được thực thi thành công trên Microsoft SQL Server (SSMS) với thông báo \texttt{Commands completed successfully}. Cửa sổ \textit{Object Explorer} hiển thị đầy đủ 31 bảng từ \texttt{dbo.CaLamViec} đến \texttt{dbo.VoucherCaNhan}.
 
-\screenshotplaceholder{Ảnh chụp toàn màn hình DBMS (Object Explorer + Query + Messages/Results) minh họa thực thi thành công câu lệnh CREATE TABLE và danh sách 31 bảng dữ liệu đã tạo trong AssignmentDB.}{Kết quả thực thi câu lệnh tạo bảng và danh sách 31 bảng trong DBMS}
+\reportscreenshot{Graphics/01.png}{Ảnh chụp bao quát màn hình SSMS minh họa thực thi thành công câu lệnh tạo bảng và danh sách 31 bảng trong AssignmentDB}
+
+Sơ đồ quan hệ (\textit{Database Diagram}) được tạo trực tiếp từ \texttt{AssignmentDB} trên SSMS xác nhận toàn bộ các liên kết khóa ngoại giữa 31 bảng đã được thiết lập đầy đủ, khớp với mô hình quan hệ ánh xạ từ sơ đồ EERD.
+
+\reportscreenshot{Graphics/02.png}{Sơ đồ quan hệ (Database Diagram) của 31 bảng và các khóa ngoại trong AssignmentDB trên SSMS}
+
+Sau khi tạo cấu trúc bảng và ràng buộc, tập lệnh nạp dữ liệu mẫu cho 31 bảng được thực thi thành công, không phát sinh lỗi khóa ngoại hay vi phạm ràng buộc kiểm tra.
+
+\reportscreenshot{Graphics/03.png}{Kết quả thực thi tập lệnh nạp dữ liệu mẫu thành công vào AssignmentDB trên SSMS}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa các ràng buộc được áp dụng:}
 
-\textit{<Mô tả, diễn giải 28 ràng buộc CHECK đã thiết lập và kết quả kiểm thử khi vi phạm ràng buộc trên DBMS.>}
+Toàn bộ \textbf{28 ràng buộc kiểm tra (\texttt{CHECK constraint})} trên các bảng nghiệp vụ đã được áp dụng thành công trong \texttt{AssignmentDB}. Kịch bản kiểm thử chủ động chèn hoặc cập nhật dữ liệu vi phạm từng ràng buộc (từ \texttt{CK\_ChiNhanh\_TrangThai} đến \texttt{CK\_DongDonHang\_HopLe}) cho thấy SQL Server đều tự động từ chối thao tác và báo lỗi \texttt{547} (\textit{The INSERT/UPDATE statement conflicted with the CHECK constraint}), đạt kết quả \textbf{PASS = 28 / 28, FAIL = 0}.
 
-\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa danh sách 28 ràng buộc CHECK đã áp dụng và kết quả kiểm thử vi phạm ràng buộc (báo lỗi CHECK constraint).}{Minh họa các ràng buộc kiểm tra (CHECK constraint) được áp dụng trên DBMS}
+\reportscreenshot{Graphics/04.png}{Kết quả kiểm thử 28/28 ràng buộc CHECK bị SQL Server chặn bằng lỗi 547 trên tab Messages của SSMS}

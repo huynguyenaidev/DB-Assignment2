@@ -36,7 +36,43 @@ GO
 
 \paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện tạo Chỉ mục 1 thành công, Actual Execution Plan và tab Messages (STATISTICS IO/TIME) TRƯỚC và SAU khi tạo chỉ mục.}{Minh họa hiệu quả truy vấn trước và sau khi tạo Chỉ mục 1}
+Trước tiên, câu lệnh tạo chỉ mục \texttt{IX\_VoucherCaNhan\_NguoiSoHuu\_TrangThai\_HSD} được thực thi thành công trên \texttt{AssignmentDB} (xem Hình bên dưới).
+
+\reportscreenshot{Graphics/05.png}{Thực thi thành công câu lệnh tạo Chỉ mục 1 trên bảng VoucherCaNhan trong SSMS}
+
+Để đánh giá hiệu quả thực tế, kịch bản kiểm thử sinh dữ liệu mở rộng nâng bảng \texttt{VoucherCaNhan} lên \textbf{100.008 dòng} (2.004 khách hàng) và chạy truy vấn lọc ví voucher khả dụng của khách hàng \texttt{BM\_KH0001} (trả về 16 dòng) với \texttt{SET STATISTICS IO ON}, \texttt{SET STATISTICS TIME ON} và \textit{Actual Execution Plan}:
+
+\begin{sqlcode}
+SELECT MaVoucher, ID, NgayNhan, HanSuDung, MaDonHang, SoTienThucGiam
+FROM VoucherCaNhan
+WHERE MaNguoiSoHuu = 'BM_KH0001'
+  AND TrangThai = 'ChuaSuDung'
+  AND HanSuDung >= '2026-12-07'
+ORDER BY HanSuDung ASC;
+\end{sqlcode}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{So sánh hiệu năng truy vấn trên \texttt{VoucherCaNhan} (100.008 dòng) trước và sau Chỉ mục 1}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.8cm}}
+        \toprule
+        \textbf{Tiêu chí đo} & \textbf{Trước khi đánh chỉ mục} & \textbf{Sau khi đánh chỉ mục} & \textbf{Nhận xét cải thiện} \\
+        \midrule
+        Toán tử chính (Execution Plan) & \texttt{Clustered Index Scan} (85\%) + \texttt{Sort} (15\%) & \texttt{Index Seek (NonClustered)} (100\%) & Loại bỏ hoàn toàn Scan, Sort và Key Lookup \\
+        \texttt{logical reads} (trang 8\,KB) & 848 & 3 & Giảm \textbf{99,65\%} số trang đọc \\
+        \texttt{CPU time} / \texttt{elapsed time} & 15\,ms / 56\,ms & 0\,ms / 54\,ms & Giảm CPU về 0\,ms (elapsed chịu chi phí hiển thị SSMS) \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Kết quả đối chiếu ở ba ảnh dưới đây cho thấy dữ liệu trả về trước và sau khi tạo chỉ mục hoàn toàn đồng nhất (16 dòng), trong khi số trang đọc \texttt{logical reads} giảm mạnh từ \textbf{848 xuống còn 3 trang} (giảm 99,65\%) và kế hoạch thực thi chuyển từ \texttt{Clustered Index Scan + Sort} (có cảnh báo \textit{Missing Index Impact 98,21\%}) sang \texttt{Index Seek (NonClustered)} chỉ mất \texttt{0,000s} mà không phát sinh \texttt{Key Lookup}.
+
+\reportscreenshot{Graphics/08.png}{Tab Results đối chiếu 16 dòng kết quả giống nhau trước và sau khi tạo Chỉ mục 1}
+
+\reportscreenshot{Graphics/09.png}{Tab Messages (STATISTICS IO, TIME) trước và sau khi tạo Chỉ mục 1 trên VoucherCaNhan}
+
+\reportscreenshot{Graphics/10.png}{Actual Execution Plan trước (Query 1: Scan + Sort) và sau (Query 3: Index Seek) khi tạo Chỉ mục 1}
 
 % ---------------------------------------------------------------------
 \reportitem{Chỉ mục 2: Kiểm tra lịch sử bán hàng khi xóa sản phẩm và thống kê doanh số theo món}
@@ -62,7 +98,54 @@ GO
 
 \paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện tạo Chỉ mục 2 thành công, Actual Execution Plan và tab Messages (STATISTICS IO/TIME) TRƯỚC và SAU khi tạo chỉ mục.}{Minh họa hiệu quả truy vấn trước và sau khi tạo Chỉ mục 2}
+Câu lệnh tạo chỉ mục \texttt{IX\_DongDonHang\_SanPham} được thực thi thành công trên \texttt{AssignmentDB}:
+
+\reportscreenshot{Graphics/06.png}{Thực thi thành công câu lệnh tạo Chỉ mục 2 trên bảng DongDonHang trong SSMS}
+
+Kịch bản đo kiểm mở rộng bảng \texttt{DongDonHang} lên \textbf{160.017 dòng} và chạy đồng thời hai truy vấn tiêu biểu: \textbf{2A} kiểm tra sản phẩm \texttt{('SP07', 'Standard')} (chưa từng bán, kết quả \texttt{0}) trước khi xóa và \textbf{2B} thống kê sản lượng, doanh thu của \texttt{('SP08', 'M')} (50 dòng đơn, tổng 101 sản phẩm, doanh thu 3.535.000đ):
+
+\begin{sqlcode}
+-- Test 2A: Kiểm tra lịch sử bán hàng trước khi Xóa sản phẩm
+SELECT CASE WHEN EXISTS (
+    SELECT 1 FROM DongDonHang WHERE MaSanPham = 'SP07' AND size = 'Standard'
+) THEN 1 ELSE 0 END AS DaPhatSinhTrongDonHang;
+
+-- Test 2B: Thống kê sản lượng và doanh thu theo 1 sản phẩm
+SELECT MaSanPham, size, COUNT(*) AS SoDongDon,
+       SUM(SoLuong) AS TongSoLuongBan, SUM(SoLuong * DonGia) AS TongDoanhThu
+FROM DongDonHang
+WHERE MaSanPham = 'SP08' AND size = 'M'
+GROUP BY MaSanPham, size;
+\end{sqlcode}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{So sánh hiệu năng truy vấn trên \texttt{DongDonHang} (160.017 dòng) trước và sau Chỉ mục 2}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.8cm}}
+        \toprule
+        \textbf{Tiêu chí đo} & \textbf{Trước khi đánh chỉ mục} & \textbf{Sau khi đánh chỉ mục} & \textbf{Nhận xét cải thiện} \\
+        \midrule
+        Test 2A -- Execution Plan & \texttt{Clustered Index Scan} (90\%, 0,026s) & \texttt{Index Seek (NonClustered)} (100\%, 0,000s) & Xác nhận ngay sau 1 lần duyệt B-Tree \\
+        Test 2A -- \texttt{logical reads} & 1.442 & 3 & Giảm \textbf{99,79\%} số trang đọc \\
+        Test 2A -- CPU / elapsed & 31\,ms / 27\,ms & 0\,ms / 0\,ms & Giảm thời gian thực thi về 0\,ms \\
+        \midrule
+        Test 2B -- Execution Plan & \texttt{Clustered Index Scan} (90\%, 0,024s) & \texttt{Index Seek} (0,000s) + \texttt{Stream Aggregate} & Covering Index, 0 Key Lookup \\
+        Test 2B -- \texttt{logical reads} & 1.442 & 5 & Giảm \textbf{99,65\%} số trang đọc \\
+        Test 2B -- CPU / elapsed & 15\,ms / 99\,ms & 0\,ms / 60\,ms & Giảm CPU về 0\,ms, giảm 39\% elapsed \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Trước khi đánh chỉ mục, cả hai truy vấn 2A và 2B đều quét toàn bộ bảng \texttt{DongDonHang} (1.442 \texttt{logical reads}, cảnh báo \textit{Missing Index Impact 96,66\%} và \textit{94,83\%}). Sau khi đánh chỉ mục, cả hai chuyển hoàn toàn sang \texttt{Index Seek (NonClustered)} với số trang đọc giảm xuống còn \textbf{3 trang (2A)} và \textbf{5 trang (2B)}, tính trực tiếp \texttt{SUM(SoLuong)} và \texttt{SUM(SoLuong * DonGia)} trên cột \texttt{INCLUDE} mà không cần tra ngược về bảng gốc.
+
+\reportscreenshot{Graphics/11.png}{Tab Results đối chiếu kết quả Test 2A và Test 2B giống nhau trước và sau khi tạo Chỉ mục 2}
+
+\reportscreenshot{Graphics/12.png}{Tab Messages (STATISTICS IO, TIME) trước và sau khi tạo Chỉ mục 2 trên DongDonHang}
+
+\reportscreenshot{Graphics/13.png}{Actual Execution Plan TRƯỚC khi tạo Chỉ mục 2 (Test 2A và Test 2B đều dùng Clustered Index Scan)}
+
+\reportscreenshot{Graphics/14.png}{Actual Execution Plan SAU khi tạo Chỉ mục 2 (Query 4 và Query 5 chuyển hoàn toàn sang Index Seek)}
 
 % ---------------------------------------------------------------------
 \reportitem{Chỉ mục 3: Tra cứu lịch sử đơn hàng gần nhất và theo dõi tiến độ đơn của khách hàng}
@@ -90,4 +173,42 @@ GO
 
 \paragraph{Minh họa hiệu quả truy vấn trước và sau khi đánh chỉ mục:}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS thể hiện tạo Chỉ mục 3 thành công, Actual Execution Plan và tab Messages (STATISTICS IO/TIME) TRƯỚC và SAU khi tạo chỉ mục.}{Minh họa hiệu quả truy vấn trước và sau khi tạo Chỉ mục 3}
+Câu lệnh tạo Filtered Covering Index \texttt{IX\_DonHang\_MaKH\_ThoiGianDat} được thực thi thành công trên \texttt{AssignmentDB}:
+
+\reportscreenshot{Graphics/07.png}{Thực thi thành công câu lệnh tạo Chỉ mục 3 trên bảng DonHang trong SSMS}
+
+Kịch bản đo kiểm mở rộng bảng \texttt{DonHang} lên \textbf{80.008 dòng} (trong đó có 64.007 đơn của hội viên có \texttt{MaKH IS NOT NULL} và 16.001 đơn khách vãng lai tại quầy có \texttt{MaKH IS NULL}) và chạy truy vấn lấy tối đa 20 đơn gần nhất từ năm 2026 của khách hàng \texttt{BM\_KH0001} (trả về 14 dòng):
+
+\begin{sqlcode}
+SELECT TOP (20)
+    MaDonHang, ThoiGianDat, MaChiNhanh,
+    TrangThaiDon, TrangThaiThanhToan, TongTien, DiemThuongNhanDuoc
+FROM DonHang
+WHERE MaKH = 'BM_KH0001'
+  AND MaKH IS NOT NULL
+  AND ThoiGianDat >= '2026-01-01'
+ORDER BY ThoiGianDat DESC;
+\end{sqlcode}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{So sánh hiệu năng truy vấn trên \texttt{DonHang} (80.008 dòng) trước và sau Chỉ mục 3}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.8cm}}
+        \toprule
+        \textbf{Tiêu chí đo} & \textbf{Trước khi đánh chỉ mục} & \textbf{Sau khi đánh chỉ mục} & \textbf{Nhận xét cải thiện} \\
+        \midrule
+        Toán tử chính (Execution Plan) & \texttt{Clustered Index Scan} (93\%) + \texttt{Top N Sort} (7\%) & \texttt{Index Seek (NonClustered)} (100\%) + \texttt{Top} & Loại bỏ Scan, Sort \& Key Lookup; chỉ lập chỉ mục 64.007/80.008 dòng \\
+        \texttt{logical reads} (trang 8\,KB) & 1.281 & 3 & Giảm \textbf{99,77\%} số trang đọc \\
+        \texttt{CPU time} / \texttt{elapsed time} & 16\,ms / 83\,ms & 0\,ms / 37\,ms & Giảm CPU về 0\,ms, giảm 55\% elapsed \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Nhờ thiết kế Filtered Covering Index (\texttt{WHERE MaKH IS NOT NULL}), ở bước khởi tạo chỉ mục (Query 2 trên Execution Plan), SQL Server chỉ cần lập chỉ mục cho \textbf{64.007 / 80.008 dòng} (bỏ qua toàn bộ đơn khách vãng lai). Khi thực thi truy vấn, số trang đọc giảm từ \textbf{1.281 xuống còn 3 trang} (giảm 99,77\%), \texttt{CPU time} giảm từ 16\,ms xuống 0\,ms và loại bỏ hoàn toàn bước \texttt{Top N Sort} (cảnh báo \textit{Missing Index Impact 98,62\%} biến mất).
+
+\reportscreenshot{Graphics/15.png}{Tab Results đối chiếu 14 dòng đơn hàng năm 2026 của BM\_KH0001 trước và sau khi tạo Chỉ mục 3}
+
+\reportscreenshot{Graphics/16.png}{Tab Messages (STATISTICS IO, TIME) trước và sau khi tạo Chỉ mục 3 trên DonHang}
+
+\reportscreenshot{Graphics/17.png}{Actual Execution Plan trước (Query 1: Scan + Top N Sort) và sau (Query 3: Index Seek) khi tạo Chỉ mục 3}

@@ -98,6 +98,15 @@
     \lstinputlisting[style=sqlstyle,#1]{#2}%
 }
 
+% Display an actual DBMS / Application screenshot with subtle border and caption
+\newcommand{\reportscreenshot}[2]{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.99\textwidth,cfbox=sqlborder 0.5pt 0pt]{#1}
+        \caption{#2}
+    \end{figure}
+}
+
 % Placeholder for DBMS / Application screenshots (with caption and description)
 \newcommand{\screenshotplaceholder}[2]{%
     \begin{figure}[H]

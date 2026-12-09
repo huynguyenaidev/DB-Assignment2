@@ -49,11 +49,15 @@ GO
 
 \paragraph{Các bảng dữ liệu có dữ liệu mẫu liên quan:}
 
-\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan: ChiNhanh, ChiNhanhBaoGomSP (chi nhánh CN01), SanPham và DoUong.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 1}
+Dữ liệu mẫu của 4 bảng liên quan gồm \texttt{ChiNhanh} (4 chi nhánh), \texttt{ChiNhanhBaoGomSP} tại \texttt{CN01} (9 dòng, trong đó \texttt{SP03/M} có trạng thái \texttt{TamHet} và 4 dòng thuộc đồ ăn/topping/combo), \texttt{SanPham} (13 phiên bản) và \texttt{DoUong} (6 phiên bản thức uống, trong đó \texttt{SP08/M} không mở bán tại \texttt{CN01}).
+
+\reportscreenshot{Graphics/19.png}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 1 (ChiNhanh, ChiNhanhBaoGomSP tại CN01, SanPham và DoUong)}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa thực thi câu truy vấn:}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Câu truy vấn 1.}{Kết quả thực thi Câu truy vấn 1 trên DBMS}
+Truy vấn lọc chính xác \textbf{4 dòng} thức uống đang còn hàng tại \texttt{CN01 -- CN Lý Thường Kiệt (Q.10)}, loại bỏ món tạm hết (\texttt{SP03/M}), các món không phải thức uống và món không bán tại \texttt{CN01} (\texttt{SP08/M}), sắp xếp tăng dần theo \texttt{MaSanPham} và \texttt{DungTich} (\texttt{SP01} cỡ S/M/L: 250/350/500\,ml; \texttt{SP02} cỡ M: 450\,ml).
+
+\reportscreenshot{Graphics/18.png}{Ảnh chụp bao quát màn hình SSMS minh họa kết quả thực thi Câu truy vấn 1}
 
 % ---------------------------------------------------------------------
 % Câu 2: SELECT, FROM, WHERE, ORDER BY
@@ -94,11 +98,15 @@ GO
 
 \paragraph{Các bảng dữ liệu có dữ liệu mẫu liên quan:}
 
-\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan: VoucherCaNhan, Voucher và ChienDichKhuyenMai.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 2}
+Dữ liệu mẫu gồm \texttt{VoucherCaNhan} (8 dòng: 5 của \texttt{KH01} và 3 của \texttt{KH02}), \texttt{Voucher} (5 loại voucher) và \texttt{ChienDichKhuyenMai} (2 chiến dịch \texttt{KM01}, \texttt{KM02}). Riêng trong ví của \texttt{KH01} có đủ các trường hợp để kiểm chứng điều kiện lọc: voucher đã sử dụng (\texttt{VC\_GIAM20K \#3}), hết hạn (\texttt{VC\_GIAM20K \#2}), chưa sử dụng nhưng đã quá hạn (\texttt{VC\_TANG\_KM01 \#1}, \texttt{HanSuDung = 2026-11-15}) và 2 voucher còn hiệu lực đến \texttt{2027-06-30}.
+
+\reportscreenshot{Graphics/20.png}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 2 (VoucherCaNhan, Voucher và ChienDichKhuyenMai)}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa thực thi câu truy vấn:}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Câu truy vấn 2.}{Kết quả thực thi Câu truy vấn 2 trên DBMS}
+Truy vấn trả về đúng \textbf{2 dòng} voucher khả dụng của \texttt{KH01} gồm \texttt{VC\_GIAM25PCT \#2} (chiến dịch \textit{Ưu đãi Cuối Năm}, đơn tối thiểu 50.000đ) và \texttt{VC\_GIAM20K \#1} (hiển thị \textit{Ưu đãi phổ thông} nhờ \texttt{LEFT JOIN} kết hợp \texttt{ISNULL}, đơn tối thiểu 60.000đ), sắp xếp đúng theo \texttt{HanSuDung} và \texttt{DieuKienApDung} tăng dần.
+
+\reportscreenshot{Graphics/21.png}{Ảnh chụp bao quát màn hình SSMS minh họa kết quả thực thi Câu truy vấn 2}
 
 % ---------------------------------------------------------------------
 % Câu 3: SELECT, FROM, WHERE, GROUP BY, ORDER BY, AGGREGATE FUNCTION
@@ -135,11 +143,15 @@ GO
 
 \paragraph{Các bảng dữ liệu có dữ liệu mẫu liên quan:}
 
-\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan: DanhMuc, SanPham và LichSuGia.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 3}
+Dữ liệu mẫu gồm \texttt{DanhMuc} (6 danh mục \texttt{DM01..DM06}), \texttt{SanPham} (13 phiên bản sản phẩm) và \texttt{LichSuGia} (15 dòng giá). Trong đó \texttt{SP01/M} có 3 mốc giá ứng với năm 2025 (32.000đ), năm 2026 (35.000đ) và năm 2027 (38.000đ) để kiểm chứng bộ lọc khoảng thời gian năm 2026 trong mệnh đề \texttt{WHERE}.
+
+\reportscreenshot{Graphics/22.png}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 3 (DanhMuc, SanPham và LichSuGia)}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa thực thi câu truy vấn:}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Câu truy vấn 3.}{Kết quả thực thi Câu truy vấn 3 trên DBMS}
+Truy vấn chỉ tính 13 mức giá có hiệu lực trong năm 2026 (loại bỏ mốc năm 2025 và 2027 của \texttt{SP01/M}), nhóm theo từng danh mục để tính đúng \texttt{COUNT}, \texttt{MIN}, \texttt{MAX}, \texttt{AVG} cho cả \textbf{6 danh mục} và sắp xếp giảm dần theo số phiên bản sản phẩm rồi đến giá trung bình (\texttt{DM06} đứng đầu với 3 phiên bản, giá TB 81.666,67đ).
+
+\reportscreenshot{Graphics/23.png}{Ảnh chụp bao quát màn hình SSMS minh họa kết quả thực thi Câu truy vấn 3}
 
 % ---------------------------------------------------------------------
 % Câu 4: SELECT, FROM, WHERE, GROUP BY, ORDER BY, AGGREGATE FUNCTION
@@ -175,11 +187,15 @@ GO
 
 \paragraph{Các bảng dữ liệu có dữ liệu mẫu liên quan:}
 
-\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan: DonHang và DongDonHang.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 4}
+Dữ liệu mẫu gồm \texttt{DonHang} (8 đơn \texttt{DH001..DH008}) và \texttt{DongDonHang} (17 dòng chi tiết món). Trong đó \texttt{DH006} là đơn khách vãng lai (\texttt{MaKH IS NULL}) và \texttt{DH007} là đơn chưa thanh toán (\texttt{TrangThaiThanhToan = 'ChuaThanhToan'}) nhằm kiểm chứng hai điều kiện lọc trong \texttt{WHERE}.
+
+\reportscreenshot{Graphics/24.png}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 4 (DonHang và DongDonHang)}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa thực thi câu truy vấn:}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Câu truy vấn 4.}{Kết quả thực thi Câu truy vấn 4 trên DBMS}
+Truy vấn loại bỏ đúng \texttt{DH006} và \texttt{DH007}, trả về \textbf{6 đơn hàng} đã thanh toán của khách hàng hội viên kèm số dòng món, tổng số lượng và tổng tiền hàng tính từ \texttt{DongDonHang} (khớp 100\% với cột \texttt{TongTien} của bảng \texttt{DonHang}), sắp xếp từ đơn giá trị cao nhất (\texttt{DH004}: 1.480.000đ) đến thấp nhất (\texttt{DH008}: 64.000đ).
+
+\reportscreenshot{Graphics/25.png}{Ảnh chụp bao quát màn hình SSMS minh họa kết quả thực thi Câu truy vấn 4}
 
 % ---------------------------------------------------------------------
 % Câu 5: 2 nested query và AGGREGATE FUNCTION
@@ -230,8 +246,12 @@ GO
 
 \paragraph{Các bảng dữ liệu có dữ liệu mẫu liên quan:}
 
-\screenshotplaceholder{Ảnh chụp màn hình DBMS hiển thị dữ liệu mẫu của các bảng liên quan: NguoiDung (khách hàng), KhachHang, ThuocHang và HangHoiVien.}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 5}
+Dữ liệu mẫu gồm \texttt{NguoiDung} (4 khách hàng \texttt{KH01..KH04}), \texttt{KhachHang} (điểm thưởng và điểm tích lũy), \texttt{ThuocHang} (7 dòng lịch sử lên hạng, trong đó \texttt{KH01} có 2 hạng \texttt{H01, H02} và \texttt{KH02} có 3 hạng \texttt{H01, H02, H03}) và \texttt{HangHoiVien} (4 hạng với các mốc điểm 0, 200, 500, 1000).
+
+\reportscreenshot{Graphics/26.png}{Dữ liệu mẫu các bảng liên quan đến Câu truy vấn 5 (NguoiDung, KhachHang, ThuocHang và HangHoiVien)}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa thực thi câu truy vấn:}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Câu truy vấn 5.}{Kết quả thực thi Câu truy vấn 5 trên DBMS}
+Truy vấn con thứ nhất (\texttt{MAX} trong \texttt{WHERE}) lọc bỏ đúng 3 bản ghi hạng cũ trong \texttt{ThuocHang} để giữ lại duy nhất hạng cao nhất của mỗi khách hàng; truy vấn con thứ hai (\texttt{MIN} trong \texttt{SELECT}) xác định chính xác mốc điểm hạng kế tiếp gần nhất (\texttt{KH02}: Vàng $\rightarrow$ 1000; \texttt{KH01}: Bạc $\rightarrow$ 500; \texttt{KH04} và \texttt{KH03}: Thành viên $\rightarrow$ 200), sắp xếp theo \texttt{DiemTichLuy} giảm dần.
+
+\reportscreenshot{Graphics/27.png}{Ảnh chụp bao quát màn hình SSMS minh họa kết quả thực thi Câu truy vấn 5}
