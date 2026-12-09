@@ -299,6 +299,7 @@ BEGIN
           AND CAST(dh.ThoiGianDat AS DATE) BETWEEN @TuNgay AND @DenNgay
         ORDER BY dh.ThoiGianDat DESC;
 
+    DECLARE @TienGiamHang DECIMAL(18, 2);
     OPEN cur_DonHang;
     FETCH NEXT FROM cur_DonHang INTO @MaDonHang, @ThoiGianDat, @TenChiNhanh, @TongTien, @DiemNhanDuoc;
 
@@ -313,10 +314,16 @@ BEGIN
         WHERE MaDonHang = @MaDonHang
           AND TrangThai = 'DaSuDung';
 
-        IF @TongTien > @TienGiamVoucher
-            SET @TienThucTra = @TongTien - @TienGiamVoucher;
-        ELSE
-            SET @TienThucTra = 0;
+        SET @TienGiamHang = COALESCE((
+            SELECT TOP (1) ROUND(@TongTien * h.TiLeChietKhau / 100.0, 0)
+            FROM dbo.ThuocHang AS th
+            JOIN dbo.HangHoiVien AS h ON h.MaHang = th.MaHang
+            WHERE th.MaKH = @MaKH AND th.ThoiDiemLenHang <= @ThoiGianDat
+            ORDER BY th.ThoiDiemLenHang DESC, h.DiemTichLuyToiThieu DESC, h.MaHang
+        ), 0);
+
+        SET @TienThucTra = @TongTien - @TienGiamHang - @TienGiamVoucher;
+        IF @TienThucTra < 0 SET @TienThucTra = 0;
 
         -- Phân loại quy mô đơn hàng bằng IF / ELSE IF / ELSE
         IF @TongTien >= 500000

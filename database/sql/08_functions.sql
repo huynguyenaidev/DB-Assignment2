@@ -147,7 +147,7 @@ BEGIN
                   AND vcn.ID = @VoucherID
                   AND vcn.TrangThai = 'ChuaSuDung'
                   AND vcn.HanSuDung >= @Today
-                  AND (@MaKH IS NULL OR vcn.MaNguoiSoHuu = @MaKH);
+                  AND vcn.MaNguoiSoHuu = @MaKH;
 
                 -- Kiểm tra điều kiện đơn tối thiểu và hiệu lực chiến dịch (nếu có)
                 IF @LoaiUuDai IS NOT NULL AND @TongTien >= @DieuKien
