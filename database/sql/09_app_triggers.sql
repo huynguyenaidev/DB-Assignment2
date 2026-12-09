@@ -20,7 +20,7 @@ GO
 --      KhachHang.DiemTichLuy thay đổi (ví dụ sau khi cộng điểm thanh toán đơn).
 --   2. Chèn toàn bộ các hạng hội viên đủ điều kiện (DiemTichLuyToiThieu <=
 --      DiemTichLuy mới) mà khách hàng chưa có trong bảng ThuocHang, tương tự
---      logic đồng bộ ở Bước 10 của dbo.sp_DoiDiemVaNangHang (07_procedures.sql).
+--      logic đồng bộ trước đây ở dbo.sp_DoiDiemLayVoucher (07_procedures.sql).
 --   3. Chỉ kích hoạt trên AFTER UPDATE (và khi DiemTichLuy thực sự thay đổi)
 --      để không ảnh hưởng dữ liệu mẫu KH04 trong 02_seed_data.sql & test_2_3.sql.
 -- ============================================================================

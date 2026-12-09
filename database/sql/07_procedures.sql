@@ -3,7 +3,7 @@
 -- PHẦN 2.3: THỦ TỤC XỬ LÝ DỮ LIỆU CÓ ĐIỀU KIỆN (IF/ELSE) VÀ VÒNG LẶP (WHILE/CURSOR)
 -- Màn hình ứng dụng (Phần 3 - Yêu cầu 3): /hoi-vien
 -- Quy ước mã lỗi THROW:
---   - 50051..50057: sp_DoiDiemVaNangHang
+--   - 50051..50057: sp_DoiDiemLayVoucher
 --   - 50061..50062: sp_BaoCaoHoatDongHoiVien
 -- ============================================================================
 
@@ -15,7 +15,7 @@ SET QUOTED_IDENTIFIER ON;
 GO
 
 -- ============================================================================
--- 2.3.a THỦ TỤC 1: sp_DoiDiemVaNangHang
+-- 2.3.a THỦ TỤC 1: sp_DoiDiemLayVoucher
 -- Màn hình ứng dụng: /hoi-vien (Trung tâm Đổi điểm lấy Voucher & Thẻ Hội Viên)
 -- Mục đích:
 --   1. Kiểm tra tính hợp lệ của giao dịch đổi điểm lấy @SoLuongDoi voucher
@@ -23,11 +23,12 @@ GO
 --      hạng hội viên, hạn mức phát hành, số dư điểm thưởng).
 --   2. Dùng vòng lặp WHILE để cấp phát lần lượt @SoLuongDoi bản ghi
 --      VoucherCaNhan với ID tự tăng liên tiếp.
---   3. Trừ điểm thưởng của khách hàng và dùng CURSOR + WHILE duyệt bảng
---      HangHoiVien để tự động đồng bộ nâng hạng vào ThuocHang nếu DiemTichLuy
---      đã đạt các mốc hạng mới.
+--   3. Trừ điểm thưởng của khách hàng trong cùng giao tác (TRANSACTION) và
+--      trả về 2 tập kết quả (thông tin hội viên + danh sách voucher vừa cấp).
+--      (Việc đồng bộ nâng hạng tự động khi DiemTichLuy thay đổi được tách
+--       sang trigger bổ trợ dbo.trg_KhachHang_DongBoHang ở 09_app_triggers.sql).
 -- ============================================================================
-CREATE OR ALTER PROCEDURE dbo.sp_DoiDiemVaNangHang
+CREATE OR ALTER PROCEDURE dbo.sp_DoiDiemLayVoucher
     @MaKH          VARCHAR(20),
     @MaVoucher     VARCHAR(30),
     @SoLuongDoi    INT = 1,
@@ -133,8 +134,6 @@ BEGIN
         TrangThai  VARCHAR(20)
     );
 
-    DECLARE @SoHangMoiNang INT = 0;
-
     BEGIN TRY
         BEGIN TRANSACTION;
 
@@ -182,41 +181,9 @@ BEGIN
         SET DiemThuong = DiemThuong - @TongDiemCan
         WHERE MaKH = @MaKH;
 
-        /*
-        -- 10. Vòng lặp CURSOR + WHILE tự động đồng bộ nâng hạng hội viên nếu DiemTichLuy đạt mốc mới
-        -- (Đã tạm comment vì việc đồng bộ hạng tự động đã chuyển sang trigger dbo.trg_KhachHang_DongBoHang ở 09_app_triggers.sql)
-        DECLARE @MaHangMoi VARCHAR(20);
-
-        DECLARE cur_HangMoi CURSOR LOCAL FAST_FORWARD FOR
-            SELECT h.MaHang
-            FROM dbo.HangHoiVien AS h
-            WHERE h.DiemTichLuyToiThieu <= @DiemTichLuy
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM dbo.ThuocHang AS th
-                  WHERE th.MaKH = @MaKH AND th.MaHang = h.MaHang
-              )
-            ORDER BY h.DiemTichLuyToiThieu ASC;
-
-        OPEN cur_HangMoi;
-        FETCH NEXT FROM cur_HangMoi INTO @MaHangMoi;
-
-        WHILE @@FETCH_STATUS = 0
-        BEGIN
-            INSERT INTO dbo.ThuocHang (MaKH, MaHang, ThoiDiemLenHang)
-            VALUES (@MaKH, @MaHangMoi, GETDATE());
-
-            SET @SoHangMoiNang = @SoHangMoiNang + 1;
-            FETCH NEXT FROM cur_HangMoi INTO @MaHangMoi;
-        END
-
-        CLOSE cur_HangMoi;
-        DEALLOCATE cur_HangMoi;
-        */
-
         COMMIT TRANSACTION;
 
-        -- Tập kết quả 1: Thông tin hội viên sau khi đổi điểm & đồng bộ hạng
+        -- Tập kết quả 1: Thông tin hội viên sau khi đổi điểm
         SELECT
             kh.MaKH,
             nd.Ho + N' ' + nd.Ten AS HoTen,
@@ -229,8 +196,7 @@ BEGIN
                 INNER JOIN dbo.HangHoiVien AS h ON th.MaHang = h.MaHang
                 WHERE th.MaKH = kh.MaKH
                 ORDER BY h.DiemTichLuyToiThieu DESC
-            )                     AS HangHienTai,
-            @SoHangMoiNang        AS SoHangMoiDuocNang
+            )                     AS HangHienTai
         FROM dbo.KhachHang AS kh
         INNER JOIN dbo.NguoiDung AS nd ON kh.MaKH = nd.MaNguoiDung
         WHERE kh.MaKH = @MaKH;
@@ -241,13 +207,6 @@ BEGIN
         ORDER BY ID ASC;
     END TRY
     BEGIN CATCH
-        IF CURSOR_STATUS('local', 'cur_HangMoi') >= -1
-        BEGIN
-            IF CURSOR_STATUS('local', 'cur_HangMoi') >= 0
-                CLOSE cur_HangMoi;
-            DEALLOCATE cur_HangMoi;
-        END
-
         IF @@TRANCOUNT > 0
             ROLLBACK TRANSACTION;
         THROW;
