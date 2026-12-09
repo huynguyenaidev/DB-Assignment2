@@ -254,7 +254,7 @@ BEGIN
         THROW 50015, N'Lỗi (50015): Giá giảm thêm không được lớn hơn hoặc bằng mức giá niêm yết hiệu lực.', 1;
     END
 
-    -- 6. Thực thi cập nhật trong giao tác
+    -- 6. Thực thi cập nhật trong một giao dịch
     BEGIN TRY
         BEGIN TRANSACTION;
 
@@ -388,7 +388,7 @@ BEGIN
         THROW 50026, N'Lỗi (50026): Không thể xóa sản phẩm vì đang có cấu hình đi kèm Topping (DoAn_Topping / DoUong_Topping).', 1;
     END
 
-    -- 6. Xóa an toàn trong giao tác
+    -- 6. Xóa an toàn trong giao dịch
     BEGIN TRY
         BEGIN TRANSACTION;
 
