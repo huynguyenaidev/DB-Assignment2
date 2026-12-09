@@ -70,7 +70,7 @@ interface DbContextType {
   completeDonHang: (MaDonHang: string, appliedVouchers: { MaVoucher: string; ID: number }[]) => DbActionResult;
 
   // Mục 2.3: Thủ tục đổi điểm lấy nhiều voucher & nâng hạng
-  spDoiDiemVaNangHang: (MaKH: string, MaVoucher: string, SoLuongDoi: number) => DbActionResult;
+  spDoiDiemLayVoucher: (MaKH: string, MaVoucher: string, SoLuongDoi: number) => DbActionResult;
 
   // Mục 2.4: Hàm tính tổng tiền giảm giá cho đơn hàng
   fnTinhTongGiamGiaDonHang: (
@@ -523,7 +523,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
   };
 
   // ==================== MỤC 2.3: Thủ tục đổi điểm & nâng hạng ====================
-  const spDoiDiemVaNangHang = (
+  const spDoiDiemLayVoucher = (
     MaKH: string,
     MaVoucher: string,
     SoLuongDoi: number
@@ -541,7 +541,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
     if (kh.DiemThuong < tongDiemCan) {
       pushLog(
         'SP_2_3',
-        'EXEC sp_DoiDiemVaNangHang (ERROR)',
+        'EXEC sp_DoiDiemLayVoucher (ERROR)',
         `THROW 50002: ${MaKH} chỉ có ${kh.DiemThuong} điểm, cần ${tongDiemCan} điểm.`
       );
       return {
@@ -581,7 +581,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
 
     pushLog(
       'SP_2_3',
-      'EXEC sp_DoiDiemVaNangHang',
+      'EXEC sp_DoiDiemLayVoucher',
       `WHILE (1..${SoLuongDoi}): Cấp ${SoLuongDoi}x ${MaVoucher} cho ${MaKH}, trừ ${tongDiemCan} điểm.`
     );
     return {
@@ -615,7 +615,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
         updateDongDonHang,
         deleteDongDonHang,
         completeDonHang,
-        spDoiDiemVaNangHang,
+        spDoiDiemLayVoucher,
         fnTinhTongGiamGiaDonHang,
         getCurrentRank,
       }}

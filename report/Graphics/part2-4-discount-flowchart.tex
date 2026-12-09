@@ -1,0 +1,45 @@
+% Native TikZ flowchart for dbo.fn_TinhTongGiamGiaDonHang (Section 2.4.a)
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth,max totalheight=0.82\textheight,center}
+\begin{tikzpicture}[node distance=4.5mm,
+  every node/.style={font=\small,align=center},
+  process/.style={rectangle,rounded corners=2pt,draw=sqlborder,fill=sqlbg,text width=7.6cm,minimum height=8mm,inner sep=4pt},
+  terminal/.style={process,rounded corners=10pt,fill=flowbg},
+  decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
+  failure/.style={process,text width=2.8cm,fill=placeholderbg},
+  arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
+\node[terminal] (S) {Bắt đầu fn\_TinhTongGiamGiaDonHang};
+\node[decision,below=of S] (C1) {TongTien \textgreater{} 0?};
+\node[decision,below=of C1] (C2) {MaKH tồn tại trong KhachHang?};
+\node[process,below=of C2] (H1) {Tính GiamHang theo hạng cao nhất, cập nhật ConLai};
+\node[decision,below=of H1] (L1) {WHILE còn cặp MaVoucher:ID và ConLai \textgreater{} 0};
+\node[process,below=of L1] (P1) {Tách MaVoucher, ID và kiểm tra chưa trùng trong @DaXet};
+\node[decision,below=of P1] (C3) {ChuaSuDung, còn hạn, MaKH trùng chủ ví, đủ DieuKienApDung \& hợp lệ chiến dịch?};
+\node[process,below=of C3] (M1) {IF PhanTram tính \% (cắt trần SoTienGiamToiDa) ELSE lấy GiaTriUuDai};
+\node[process,below=of M1] (U1) {Cộng MIN(ConLai, MucGiam) vào GiamVoucher và trừ ConLai};
+\node[terminal,below=of U1] (RET) {RETURN GiamHang + GiamVoucher};
+
+\node[failure,right=9mm of C1] (R0) {RETURN 0};
+
+\coordinate (bypassL) at ([xshift=-12mm]current bounding box.west);
+\coordinate (bypassL2) at ([xshift=-7mm]current bounding box.west);
+\coordinate (loopR) at ([xshift=14mm]C3.east);
+
+\draw[arrow] (S.south) -- (C1.north);
+\draw[arrow] (C1.east) -- node[above,font=\scriptsize] {Sai} (R0.west);
+\draw[arrow] (C1.south) -- node[right,font=\scriptsize] {Đúng} (C2.north);
+\draw[arrow] (C2.south) -- node[right,font=\scriptsize] {Đúng} (H1.north);
+\draw[arrow] (C2.west) -- node[above,font=\scriptsize,pos=0.4] {Sai} (bypassL2 |- C2.west) |- (L1.west);
+\draw[arrow] (H1.south) -- (L1.north);
+\draw[arrow] (L1.south) -- node[right,font=\scriptsize] {Còn phần tử} (P1.north);
+\draw[arrow] (P1.south) -- (C3.north);
+\draw[arrow] (C3.east) -- node[above,font=\scriptsize,pos=0.35] {Sai} (loopR) |- (L1.east);
+\draw[arrow] (C3.south) -- node[right,font=\scriptsize] {Đúng} (M1.north);
+\draw[arrow] (M1.south) -- (U1.north);
+\draw[arrow] (U1.east) -| (loopR) |- (L1.east);
+\draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Hết lặp} (bypassL |- L1.west) |- (RET.west);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Flowchart xử lý Hàm 1 -- \texttt{fn\_TinhTongGiamGiaDonHang}}
+\end{figure}

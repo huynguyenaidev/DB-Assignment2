@@ -1,0 +1,48 @@
+% Native TikZ flowchart for dbo.fn_LayVoucherKhaDungChoDonHang (Section 2.4.b)
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth,max totalheight=0.82\textheight,center}
+\begin{tikzpicture}[node distance=4.5mm,
+  every node/.style={font=\small,align=center},
+  process/.style={rectangle,rounded corners=2pt,draw=sqlborder,fill=sqlbg,text width=7.6cm,minimum height=8mm,inner sep=4pt},
+  terminal/.style={process,rounded corners=10pt,fill=flowbg},
+  decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
+  failure/.style={process,text width=3.2cm,fill=placeholderbg},
+  arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
+\node[terminal] (S) {Bắt đầu fn\_LayVoucherKhaDungChoDonHang};
+\node[decision,below=of S] (C1) {DonHang tồn tại, MaKH $\ne$ NULL, TongTien \textgreater{} 0 và chưa chốt?};
+\node[process,below=of C1] (OP) {Mở CURSOR duyệt VoucherCaNhan (ChuaSuDung) của MaKH};
+\node[decision,below=of OP] (L1) {WHILE @@FETCH\_STATUS = 0};
+\node[decision,below=of L1] (C2) {Còn HSD, đúng chiến dịch và đúng hạng hội viên?};
+\node[decision,below=of C2] (C3) {Đúng ChiNhanhApDungDuocVoucher và SanPhamApDungDuocVoucher?};
+\node[decision,below=of C3] (C4) {TongTien $\ge$ DieuKienApDung?};
+\node[process,below=of C4] (I1) {CoTheApDung = 1, tính MucGiamDuKien, INSERT @KetQua};
+\node[process,below=of I1] (CL) {Đóng CURSOR và RETURN @KetQua};
+\node[terminal,below=of CL] (END) {Kết thúc};
+
+\node[failure,right=9mm of C1] (R0) {RETURN bảng rỗng};
+\node[failure,right=10mm of C3] (I0) {CoTheApDung = 0, gán LyDoKhongHopLe, INSERT @KetQua};
+
+\coordinate (bypassL) at ([xshift=-10mm]current bounding box.west);
+\coordinate (mergeI0) at ([xshift=-4mm]I0.west);
+\coordinate (loopR) at ([xshift=8mm]I0.east);
+
+\draw[arrow] (S.south) -- (C1.north);
+\draw[arrow] (C1.east) -- node[above,font=\scriptsize] {Sai} (R0.west);
+\draw[arrow] (C1.south) -- node[right,font=\scriptsize] {Đúng} (OP.north);
+\draw[arrow] (OP.south) -- (L1.north);
+\draw[arrow] (L1.south) -- node[right,font=\scriptsize] {Còn voucher} (C2.north);
+\draw[arrow] (C2.east) -- node[above,font=\scriptsize,pos=0.4] {Sai} (mergeI0 |- C2.east) |- (I0.west);
+\draw[arrow] (C2.south) -- node[right,font=\scriptsize] {Đúng} (C3.north);
+\draw[arrow] (C3.east) -- node[above,font=\scriptsize] {Sai} (I0.west);
+\draw[arrow] (C3.south) -- node[right,font=\scriptsize] {Đúng} (C4.north);
+\draw[arrow] (C4.east) -- node[below,font=\scriptsize,pos=0.4] {Sai} (mergeI0 |- C4.east) |- (I0.west);
+\draw[arrow] (C4.south) -- node[right,font=\scriptsize] {Đúng} (I1.north);
+\draw[arrow] (I0.east) -- (loopR) |- (L1.east);
+\draw[arrow] (I1.east) -| (loopR) |- (L1.east);
+\draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Hết dòng} (bypassL |- L1.west) |- (CL.west);
+\draw[arrow] (CL.south) -- (END.north);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Flowchart xử lý Hàm 2 -- \texttt{fn\_LayVoucherKhaDungChoDonHang}}
+\end{figure}

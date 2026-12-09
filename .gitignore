@@ -3,3 +3,4 @@ mssql_data/
 *.bak
 *.mdf
 *.ldf
+.vscode/

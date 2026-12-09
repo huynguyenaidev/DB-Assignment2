@@ -37,6 +37,10 @@ FROM dbo.VoucherCaNhan AS vcn
 INNER JOIN dbo.Voucher AS v ON vcn.MaVoucher = v.MaVoucher
 ORDER BY vcn.MaNguoiSoHuu, vcn.MaVoucher, vcn.ID;
 
+-- Cùng đơn 100.000đ, cùng voucher của KH01: khách vãng lai giảm 0đ, chủ ví giảm 25.000đ.
+SELECT dbo.fn_TinhTongGiamGiaDonHang(NULL, 100000, N'VC_GIAM20K:1') AS KhachVangLai,
+       dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K:1') AS ChuVoucher;
+
 -- Các trường hợp BIÊN / KHÔNG HỢP LỆ (trả về 0 hoặc tự bỏ qua voucher lỗi)
 SELECT
     N'1. Tổng tiền <= 0 (trả về 0)'                                                  AS TruongHop,

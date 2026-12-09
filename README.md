@@ -20,7 +20,7 @@ Dự án Bài tập lớn môn **Hệ Cơ Sở Dữ Liệu (HK261 - Nhóm 2)**: 
 │   │   ├── 04_queries.sql          # 5 câu truy vấn Phần 1.3
 │   │   ├── 05_procedures.sql       # 3 thủ tục CRUD SanPham (Phần 2.1)
 │   │   ├── 06_triggers.sql         # 2 trigger Phần 2.2 (PhanCongCa, DongDonHang -> DonHang)
-│   │   ├── 07_procedures.sql       # 2 thủ tục Phần 2.3 (sp_DoiDiemVaNangHang, sp_BaoCaoHoatDongHoiVien)
+│   │   ├── 07_procedures.sql       # 2 thủ tục Phần 2.3 (sp_DoiDiemLayVoucher, sp_BaoCaoHoatDongHoiVien)
 │   │   ├── 08_functions.sql        # 2 hàm Phần 2.4 (fn_TinhTongGiamGiaDonHang, fn_LayVoucherKhaDungChoDonHang)
 │   │   └── 09_app_triggers.sql     # Trigger bổ trợ Phần 3 (trg_KhachHang_DongBoHang)
 │   └── tests/                      # Bộ script kiểm thử (test_1_1..test_2_4, test_app_triggers.sql)
