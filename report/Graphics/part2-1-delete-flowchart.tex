@@ -1,0 +1,45 @@
+% Native TikZ rendering of the flowchart in docs/2.1.md.
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth,max totalheight=0.82\textheight,center}
+\begin{tikzpicture}[node distance=4.5mm,
+  every node/.style={font=\small,align=center},
+  process/.style={rectangle,rounded corners=2pt,draw=sqlborder,fill=sqlbg,text width=7.5cm,minimum height=8mm,inner sep=4pt},
+  terminal/.style={process,rounded corners=10pt,fill=flowbg},
+  decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
+  failure/.style={process,text width=2.6cm,fill=placeholderbg},
+  arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
+\node[terminal] (S) {Bắt đầu sp\_DeleteSanPham};
+\node[decision,below=of S] (C1) {(MaSanPham, size) tồn tại trong SanPham?};
+\node[decision,below=of C1] (C2) {Có trong DongDonHang?};
+\node[decision,below=of C2] (C3) {Là thành phần trong ComboBaoGomSP?};
+\node[decision,below=of C3] (C4) {Có trong SanPhamApDungDuocVoucher?};
+\node[decision,below=of C4] (C5) {Có trong DoAn\_Topping hoặc DoUong\_Topping?};
+\node[process,below=of C5] (T1) {BEGIN TRANSACTION: DELETE ComboBaoGomSP (nếu là vỏ Combo) + ChiNhanhBaoGomSP};
+\node[process,below=of T1] (T2) {DELETE SanPham (tự CASCADE bảng con, LichSuGia, HinhAnh\_SanPham)};
+\node[process,below=of T2] (T3) {COMMIT TRANSACTION và trả về thông báo thành công};
+\node[terminal,below=of T3] (END) {Kết thúc};
+\node[failure,right=9mm of C1] (E1) {THROW 50021};
+\node[failure,right=9mm of C2] (E2) {THROW 50022};
+\node[failure,right=9mm of C3] (E3) {THROW 50024};
+\node[failure,right=9mm of C4] (E4) {THROW 50025};
+\node[failure,right=9mm of C5] (E5) {THROW 50026};
+\coordinate (bypass) at ([xshift=-8mm]current bounding box.west);
+\draw[arrow] (S.south) -- (C1.north);
+\draw[arrow] (C1.east) -- node[above,font=\scriptsize] {Sai} (E1.west);
+\draw[arrow] (C1.south) -- node[right,font=\scriptsize] {Đúng} (C2.north);
+\draw[arrow] (C2.east) -- node[above,font=\scriptsize] {Đúng} (E2.west);
+\draw[arrow] (C2.south) -- node[right,font=\scriptsize] {Sai} (C3.north);
+\draw[arrow] (C3.east) -- node[above,font=\scriptsize] {Đúng} (E3.west);
+\draw[arrow] (C3.south) -- node[right,font=\scriptsize] {Sai} (C4.north);
+\draw[arrow] (C4.east) -- node[above,font=\scriptsize] {Đúng} (E4.west);
+\draw[arrow] (C4.south) -- node[right,font=\scriptsize] {Sai} (C5.north);
+\draw[arrow] (C5.east) -- node[above,font=\scriptsize] {Đúng} (E5.west);
+\draw[arrow] (C5.south) -- node[right,font=\scriptsize] {Sai} (T1.north);
+\draw[arrow] (T1.south) -- (T2.north);
+\draw[arrow] (T2.south) -- (T3.north);
+\draw[arrow] (T3.south) -- (END.north);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Flowchart xử lý thủ tục sp\_DeleteSanPham}
+\end{figure}

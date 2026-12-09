@@ -1,154 +1,446 @@
-% =====================================================================
-% 2.1 Thủ tục INSERT / UPDATE / DELETE dữ liệu vào 1 bảng dữ liệu (2đ)
-% Yêu cầu: Thủ tục cần kiểm tra điều kiện và các xử lý ngoại lệ.
-% =====================================================================
+% Imported from docs/2.1.md; prose retained except documented correctness fixes.
+\usetikzlibrary{arrows.meta,shapes.geometric,positioning}
+
 \subsection{Thủ tục INSERT / UPDATE / DELETE dữ liệu vào 1 bảng dữ liệu}
 
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Bảng dữ liệu chính liên quan:} \textit{<Tên bảng chính>}
-    \item \textbf{Bảng dữ liệu phụ liên quan nếu có:} \textit{<Tên bảng phụ (nếu có)>}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Bảng dữ liệu chính liên quan:} \texttt{SanPham}
+\item \textbf{Bảng dữ liệu phụ liên quan:} \texttt{DanhMuc}, \texttt{LichSuGia}, \texttt{DoUong}, \texttt{DoAn}, \texttt{Topping}, \texttt{Combo}, \texttt{DongDonHang}, \texttt{ComboBaoGomSP}, \texttt{SanPhamApDungDuocVoucher}, \texttt{DoAn\_\allowbreak{}Topping}, \texttt{DoUong\_\allowbreak{}Topping}, \texttt{ChiNhanhBaoGomSP}, \texttt{HinhAnh\_\allowbreak{}SanPham}
+\item \textbf{File cài đặt \& kiểm thử:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item Script tạo 3 thủ tục: \href{\detokenize{../database/sql/05_procedures.sql}}{\texttt{database/\allowbreak{}sql/\allowbreak{}05\_\allowbreak{}procedures.sql}}
+\item Script kiểm thử trường hợp báo lỗi \& trường hợp đúng: \href{\detokenize{../database/tests/test_2_1.sql}}{\texttt{database/\allowbreak{}tests/\allowbreak{}test\_\allowbreak{}2\_\allowbreak{}1.sql}}
+\end{itemize}
+\item \textbf{Màn hình ứng dụng liên quan (Phần 3 – Yêu cầu 1):} Màn hình \textbf{Quản lý Danh mục \& Sản phẩm} (\texttt{/\allowbreak{}quan-ly-san-pham}, BTL1 Mục \textbf{3.2.2}).
 \end{itemize}
 
 % ---------------------------------------------------------------------
-\reportitem{a. Thủ tục INSERT}
 
-\textbf{Mô tả thủ tục:} \textit{<Thủ tục này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào?>}
+\reportitem{a. Thủ tục INSERT — \texttt{dbo.sp\_\allowbreak{}InsertSanPham}}
 
-\flowchartplaceholder{Flowchart minh họa thao tác xử lý và kiểm tra các điều kiện liên quan của thủ tục INSERT.}{Flowchart xử lý thủ tục INSERT}
-
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Input:} \textit{<Các tham số nhập, kiểu dữ liệu và ý nghĩa (nếu có)>}
-    \item \textbf{Output:} \textit{<Kết quả trả về, mã lỗi / thông báo (nếu có)>}
+\paragraph{Mô tả thủ tục}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Mục đích:} Thêm mới một phiên bản sản phẩm \texttt{(MaSanPham, size)} vào bảng chính \texttt{SanPham}, đồng thời ghi nhận mức giá niêm yết ban đầu vào \texttt{LichSuGia} (ngày hiệu lực là ngày hiện tại) và khởi tạo đúng 1 bản ghi chuyên biệt ở bảng con (\texttt{DoUong}, \texttt{DoAn}, \texttt{Topping} hoặc \texttt{Combo}) trong cùng một giao tác (\texttt{TRANSACTION}) nhằm đảm bảo tính toàn vẹn phân hoạch (disjoint + total specialization của \texttt{SanPham} theo EERD BTL1).
+\item \textbf{Usecase / yêu cầu chức năng (BTL1):} Mục \textbf{2.2.3 – Phân hệ Quản lý Thực đơn, Sản phẩm và Giá bán} (\textit{Quản lý danh mục và thông tin món}; \textit{Thiết lập quy định món chuyên biệt}).
+\item \textbf{Màn hình sử dụng:} \texttt{/\allowbreak{}quan-ly-san-pham} – Modal \textbf{Thêm Sản phẩm mới} (khi bấm nút \texttt{+ Thêm món mới} ở chế độ \textit{Thực đơn chung Toàn chuỗi}).
 \end{itemize}
 
-\paragraph{Câu lệnh tạo thủ tục:}
+\paragraph{Flowchart minh họa}
+\input{Graphics/part2-1-insert-flowchart.tex}
+
+\paragraph{Input}
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{0.18\linewidth}p{0.14\linewidth}p{0.07\linewidth}p{0.53\linewidth}@{}}
+\toprule
+\textbf{Tham số} & \textbf{Kiểu dữ liệu} & \textbf{Bắt buộc} & \textbf{Mô tả} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tham số} & \textbf{Kiểu dữ liệu} & \textbf{Bắt buộc} & \textbf{Mô tả} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{@MaSanPham} & \texttt{VARCHAR(20)} & Có & Mã sản phẩm (được tự động chuẩn hóa in hoa) \\
+\texttt{@size} & \texttt{VARCHAR(20)} & Có & Kích cỡ: \texttt{'S'}, \texttt{'M'}, \texttt{'L'}, \texttt{'Standard'} \\
+\texttt{@TenSanPham} & \texttt{NVARCHAR(150)} & Có & Tên hiển thị của sản phẩm \\
+\texttt{@MoTa} & \texttt{NVARCHAR(500)} & Không & Mô tả thành phần / hương vị (mặc định \texttt{NULL}) \\
+\texttt{@GiaGiamThem} & \texttt{DECIMAL(18,2)} & Không & Mức giảm trực tiếp trên món (mặc định \texttt{0}) \\
+\texttt{@Nhan} & \texttt{NVARCHAR(50)} & Không & Nhãn nổi bật như \textit{Mới}, \textit{Bán chạy} (mặc định \texttt{NULL}) \\
+\texttt{@MaDanhMuc} & \texttt{VARCHAR(20)} & Có & Khóa ngoại tham chiếu \texttt{DanhMuc(MaDanhMuc)} \\
+\texttt{@MucGiaApDung} & \texttt{DECIMAL(18,2)} & Có & Giá niêm yết khởi tạo ghi vào \texttt{LichSuGia} \\
+\texttt{@LoaiSP} & \texttt{VARCHAR(20)} & Có & Phân loại chuyên biệt: \texttt{'DoUong'}, \texttt{'DoAn'}, \texttt{'Topping'}, \texttt{'Combo'} \\
+\texttt{@DungTich}, \texttt{@DinhLuong}, \texttt{@NgayNhap}, \texttt{@HanSuDung}, \texttt{@CachBaoQuan}, \texttt{@TrongLuong} & Tùy loại & Không & Các thông số chuyên biệt cho bảng con tương ứng (có giá trị mặc định hợp lệ) \\
+\end{longtable}
+\endgroup
+
+\paragraph{Output}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item Tập kết quả (\texttt{SELECT}) gồm thông tin sản phẩm vừa thêm (\texttt{MaSanPham}, \texttt{size}, \texttt{TenSanPham}, \texttt{MoTa}, \texttt{GiaGiamThem}, \texttt{Nhan}, \texttt{MaDanhMuc}, \texttt{MucGiaApDung}, \texttt{LoaiSP}). Nếu vi phạm điều kiện, ném ngoại lệ với mã lỗi \texttt{50001–50006}; nếu phát sinh lỗi trong giao tác, thực hiện \texttt{ROLLBACK} giao tác.
+\end{itemize}
+
+\paragraph{Câu lệnh tạo thủ tục}
 \begin{sqlcode}
-CREATE OR ALTER PROCEDURE dbo.sp_..._Insert
-    -- @Param1 ...
+CREATE OR ALTER PROCEDURE dbo.sp_InsertSanPham
+    @MaSanPham    VARCHAR(20),
+    @size         VARCHAR(20),
+    @TenSanPham   NVARCHAR(150),
+    @MoTa         NVARCHAR(500)  = NULL,
+    @GiaGiamThem  DECIMAL(18, 2) = 0,
+    @Nhan         NVARCHAR(50)   = NULL,
+    @MaDanhMuc    VARCHAR(20),
+    @MucGiaApDung DECIMAL(18, 2),
+    @LoaiSP       VARCHAR(20),
+    @DungTich     INT            = 350,
+    @DinhLuong    DECIMAL(10, 2) = 100.00,
+    @NgayNhap     DATE           = NULL,
+    @HanSuDung    DATE           = NULL,
+    @CachBaoQuan  NVARCHAR(255)  = NULL,
+    @TrongLuong   DECIMAL(10, 2) = 30.00
 AS
 BEGIN
     SET NOCOUNT ON;
-    -- Kiểm tra điều kiện & xử lý ngoại lệ (TRY...CATCH / THROW)
+    SET XACT_ABORT ON;
+
+    SET @MaSanPham  = UPPER(LTRIM(RTRIM(@MaSanPham)));
+    SET @size       = LTRIM(RTRIM(@size));
+    SET @TenSanPham = LTRIM(RTRIM(@TenSanPham));
+    SET @MaDanhMuc  = UPPER(LTRIM(RTRIM(@MaDanhMuc)));
+    SET @LoaiSP     = LTRIM(RTRIM(@LoaiSP));
+
+    IF @MaSanPham IS NULL OR @MaSanPham = '' OR @TenSanPham IS NULL OR @TenSanPham = N''
+        THROW 50001, N'Lỗi (50001): Mã sản phẩm và Tên sản phẩm không được để trống.', 1;
+
+    IF @size IS NULL OR @size NOT IN ('S', 'M', 'L', 'Standard')
+        THROW 50002, N'Lỗi (50002): Size sản phẩm không hợp lệ (chỉ chấp nhận S, M, L, Standard).', 1;
+
+    IF @MucGiaApDung IS NULL OR @MucGiaApDung <= 0
+       OR @GiaGiamThem IS NULL OR @GiaGiamThem < 0
+       OR @GiaGiamThem >= @MucGiaApDung
+        THROW 50003, N'Lỗi (50003): Giá niêm yết phải > 0, giá giảm thêm phải >= 0 và nhỏ hơn giá niêm yết.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.DanhMuc WHERE MaDanhMuc = @MaDanhMuc)
+        THROW 50004, N'Lỗi (50004): Mã danh mục không tồn tại trong bảng DanhMuc.', 1;
+
+    IF EXISTS (SELECT 1 FROM dbo.SanPham WHERE MaSanPham = @MaSanPham AND size = @size)
+        THROW 50005, N'Lỗi (50005): Phiên bản sản phẩm (MaSanPham, size) đã tồn tại trong hệ thống.', 1;
+
+    IF @LoaiSP IS NULL OR @LoaiSP NOT IN ('DoUong', 'DoAn', 'Topping', 'Combo')
+        THROW 50006, N'Lỗi (50006): Loại sản phẩm không hợp lệ (chỉ chấp nhận DoUong, DoAn, Topping, Combo).', 1;
+
+    IF @LoaiSP = 'DoUong' AND (@DungTich IS NULL OR @DungTich <= 0)
+        THROW 50006, N'Lỗi (50006): Thức uống phải có dung tích (DungTich) > 0 ml.', 1;
+
+    IF @LoaiSP = 'DoAn'
+    BEGIN
+        SET @NgayNhap  = ISNULL(@NgayNhap, CAST(GETDATE() AS DATE));
+        SET @HanSuDung = ISNULL(@HanSuDung, DATEADD(DAY, 7, @NgayNhap));
+        IF @DinhLuong IS NULL OR @DinhLuong <= 0 OR @HanSuDung < @NgayNhap
+            THROW 50006, N'Lỗi (50006): Đồ ăn phải có định lượng > 0 và hạn sử dụng >= ngày nhập.', 1;
+    END
+
+    IF @LoaiSP = 'Topping' AND (@TrongLuong IS NULL OR @TrongLuong <= 0)
+        THROW 50006, N'Lỗi (50006): Topping phải có trọng lượng (TrongLuong) > 0 gam.', 1;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        INSERT INTO dbo.SanPham (MaSanPham, size, TenSanPham, MoTa, GiaGiamThem, Nhan, MaDanhMuc)
+        VALUES (@MaSanPham, @size, @TenSanPham, @MoTa, @GiaGiamThem, @Nhan, @MaDanhMuc);
+
+        INSERT INTO dbo.LichSuGia (MaSanPham, size, NgayCoHieuLuc, MucGiaApDung)
+        VALUES (@MaSanPham, @size, CAST(GETDATE() AS DATE), @MucGiaApDung);
+
+        IF @LoaiSP = 'DoUong'
+            INSERT INTO dbo.DoUong (MaSanPham, size, DungTich) VALUES (@MaSanPham, @size, @DungTich);
+        ELSE IF @LoaiSP = 'DoAn'
+            INSERT INTO dbo.DoAn (MaSanPham, size, DinhLuong, NgayNhap, HanSuDung, CachBaoQuan)
+            VALUES (@MaSanPham, @size, @DinhLuong, @NgayNhap, @HanSuDung, @CachBaoQuan);
+        ELSE IF @LoaiSP = 'Topping'
+            INSERT INTO dbo.Topping (MaSanPham, size, TrongLuong) VALUES (@MaSanPham, @size, @TrongLuong);
+        ELSE IF @LoaiSP = 'Combo'
+            INSERT INTO dbo.Combo (MaCombo, size) VALUES (@MaSanPham, @size);
+
+        COMMIT TRANSACTION;
+
+        SELECT sp.MaSanPham, sp.size, sp.TenSanPham, sp.MoTa, sp.GiaGiamThem, sp.Nhan, sp.MaDanhMuc,
+               @MucGiaApDung AS MucGiaApDung, @LoaiSP AS LoaiSP
+        FROM dbo.SanPham AS sp
+        WHERE sp.MaSanPham = @MaSanPham AND sp.size = @size;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
 END;
 GO
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc tạo thủ tục:}
-\textit{<Mô tả, diễn giải kết quả biên dịch và tạo thành công thủ tục INSERT trên DBMS.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công thủ tục INSERT.}{Kết quả tạo thủ tục INSERT trên DBMS}
+SSMS thông báo thực thi thành công câu lệnh tạo thủ tục \texttt{sp\_\allowbreak{}InsertSanPham}.
 
-\paragraph{Các câu lệnh thực thi thủ tục trường hợp báo lỗi:}
+\reportscreenshot{Graphics/part2-1-1of9.png}{Tạo thành công thủ tục sp\_InsertSanPham trên DBMS.}
+
+\paragraph{Các câu lệnh thực thi trường hợp báo lỗi}
 \begin{sqlcode}
--- Các trường hợp kiểm thử báo lỗi (vi phạm điều kiện / ngoại lệ)
-EXEC dbo.sp_..._Insert ...;
+-- Lỗi 50001: Tên sản phẩm rỗng
+EXEC dbo.sp_InsertSanPham @MaSanPham='SP99', @size='M', @TenSanPham=N'   ', @MaDanhMuc='DM01', @MucGiaApDung=39000, @LoaiSP='DoUong';
+
+-- Lỗi 50002: Size không hợp lệ
+EXEC dbo.sp_InsertSanPham @MaSanPham='SP99', @size='XL', @TenSanPham=N'Bạc Xỉu Đá', @MaDanhMuc='DM01', @MucGiaApDung=39000, @LoaiSP='DoUong';
+
+-- Lỗi 50003: Giá giảm thêm >= giá niêm yết
+EXEC dbo.sp_InsertSanPham @MaSanPham='SP99', @size='M', @TenSanPham=N'Bạc Xỉu Đá', @GiaGiamThem=40000, @MaDanhMuc='DM01', @MucGiaApDung=39000, @LoaiSP='DoUong';
+
+-- Lỗi 50004: Danh mục không tồn tại
+EXEC dbo.sp_InsertSanPham @MaSanPham='SP99', @size='M', @TenSanPham=N'Bạc Xỉu Đá', @MaDanhMuc='DM99', @MucGiaApDung=39000, @LoaiSP='DoUong';
+
+-- Lỗi 50005: Trùng khóa chính (SP01, M)
+EXEC dbo.sp_InsertSanPham @MaSanPham='SP01', @size='M', @TenSanPham=N'Cà Phê Sữa Đá Trùng', @MaDanhMuc='DM01', @MucGiaApDung=35000, @LoaiSP='DoUong';
+
+-- Lỗi 50006: Loại sản phẩm không hợp lệ
+EXEC dbo.sp_InsertSanPham @MaSanPham='SP99', @size='M', @TenSanPham=N'Bạc Xỉu Đá', @MaDanhMuc='DM01', @MucGiaApDung=39000, @LoaiSP='Khac';
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc kiểm tra thủ tục (trường hợp báo lỗi), bao gồm bảng dữ liệu mẫu liên quan:}
-\textit{<Mô tả, diễn giải dữ liệu mẫu liên quan và thông báo lỗi trả về khi thực thi trường hợp không hợp lệ.>}
-\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa dữ liệu mẫu liên quan và kết quả kiểm tra thủ tục INSERT trường hợp báo lỗi.}{Kết quả kiểm tra thủ tục INSERT -- trường hợp báo lỗi}
+Các trường hợp dữ liệu không hợp lệ được bắt đúng mã lỗi \texttt{50001–50006}, như thông báo \texttt{PASS} trong tab Messages.
 
-\paragraph{Các câu lệnh thực thi thủ tục trường hợp đúng:}
+\reportscreenshot{Graphics/part2-1-2of9.png}{Kiểm thử sp\_InsertSanPham: các trường hợp báo lỗi 50001–50006.}
+
+\paragraph{Các câu lệnh thực thi trường hợp đúng}
 \begin{sqlcode}
--- Trường hợp kiểm thử hợp lệ
-EXEC dbo.sp_..._Insert ...;
+EXEC dbo.sp_InsertSanPham
+    @MaSanPham    = 'SP99',
+    @size         = 'M',
+    @TenSanPham   = N'Bạc Xỉu Kem Muối',
+    @MoTa         = N'Sữa tươi kết hợp cà phê phin và lớp kem muối mặn.',
+    @GiaGiamThem  = 3000,
+    @Nhan         = N'Mới',
+    @MaDanhMuc    = 'DM01',
+    @MucGiaApDung = 42000,
+    @LoaiSP       = 'DoUong',
+    @DungTich     = 350;
+
+SELECT * FROM dbo.SanPham   WHERE MaSanPham = 'SP99';
+SELECT * FROM dbo.LichSuGia WHERE MaSanPham = 'SP99';
+SELECT * FROM dbo.DoUong    WHERE MaSanPham = 'SP99';
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc thực hiện kiểm tra thủ tục (trường hợp đúng), bao gồm bảng dữ liệu mẫu liên quan:}
-\textit{<Mô tả, diễn giải dữ liệu mẫu trước và sau khi thực thi thành công thủ tục INSERT.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả kiểm tra thủ tục INSERT trường hợp đúng và dữ liệu bảng sau khi thêm.}{Kết quả kiểm tra thủ tục INSERT -- trường hợp đúng}
+Trước khi thêm, truy vấn sản phẩm \texttt{SP99} không trả về dòng nào. Sau khi thực thi, \texttt{SanPham}, \texttt{LichSuGia} và \texttt{DoUong} đều có bản ghi tương ứng; giá niêm yết là \texttt{42000.00}, mức giảm thêm là \texttt{3000.00} và dung tích là \texttt{350} ml.
+
+\reportscreenshot{Graphics/part2-1-3of9.png}{Dữ liệu trước và sau khi thêm SP99 (M) bằng sp\_InsertSanPham.}
 
 % ---------------------------------------------------------------------
-\reportitem{b. Thủ tục UPDATE}
 
-\textbf{Mô tả thủ tục:} \textit{<Thủ tục này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào?>}
+\reportitem{b. Thủ tục UPDATE — \texttt{dbo.sp\_\allowbreak{}UpdateSanPham}}
 
-\flowchartplaceholder{Flowchart minh họa thao tác xử lý và kiểm tra các điều kiện liên quan của thủ tục UPDATE.}{Flowchart xử lý thủ tục UPDATE}
-
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Input:} \textit{<Các tham số nhập, kiểu dữ liệu và ý nghĩa (nếu có)>}
-    \item \textbf{Output:} \textit{<Kết quả trả về, mã lỗi / thông báo (nếu có)>}
+\paragraph{Mô tả thủ tục}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Mục đích:} Cập nhật thông tin mô tả, tên món, mức giảm thêm, nhãn, danh mục cho một phiên bản sản phẩm \texttt{(MaSanPham, size)} đã tồn tại; nếu người quản lý có điều chỉnh mức giá niêm yết (\texttt{@MucGiaApDung}), thủ tục tự động cập nhật hoặc chèn mốc giá ngày hiện tại vào \texttt{LichSuGia} để bảo toàn lịch sử biến động giá bán.
+\item \textbf{Usecase / yêu cầu chức năng (BTL1):} Mục \textbf{2.2.3} (\textit{Quản lý danh mục và thông tin món}; \textit{Theo dõi biến động giá bán}).
+\item \textbf{Màn hình sử dụng:} \texttt{/\allowbreak{}quan-ly-san-pham} – Modal \textbf{Cập nhật Sản phẩm} (nút \texttt{Sửa} trên bảng danh sách sản phẩm).
 \end{itemize}
 
-\paragraph{Câu lệnh tạo thủ tục:}
+\paragraph{Flowchart minh họa}
+\input{Graphics/part2-1-update-flowchart.tex}
+
+\paragraph{Input \& Output}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Input:} \texttt{@MaSanPham}, \texttt{@size}, \texttt{@TenSanPham}, \texttt{@MoTa = NULL}, \texttt{@GiaGiamThem = 0}, \texttt{@Nhan = NULL}, \texttt{@MaDanhMuc}, \texttt{@MucGiaApDung = NULL}.
+\item \textbf{Output:} Trả về bản ghi sản phẩm sau khi cập nhật kèm \texttt{MucGiaHieuLuc}; nếu sai điều kiện ném mã lỗi \texttt{50011–50015}.
+\end{itemize}
+
+\paragraph{Câu lệnh tạo thủ tục}
 \begin{sqlcode}
-CREATE OR ALTER PROCEDURE dbo.sp_..._Update
-    -- @Param1 ...
+CREATE OR ALTER PROCEDURE dbo.sp_UpdateSanPham
+    @MaSanPham    VARCHAR(20),
+    @size         VARCHAR(20),
+    @TenSanPham   NVARCHAR(150),
+    @MoTa         NVARCHAR(500)  = NULL,
+    @GiaGiamThem  DECIMAL(18, 2) = 0,
+    @Nhan         NVARCHAR(50)   = NULL,
+    @MaDanhMuc    VARCHAR(20),
+    @MucGiaApDung DECIMAL(18, 2) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
-    -- Kiểm tra điều kiện & xử lý ngoại lệ (TRY...CATCH / THROW)
+    SET XACT_ABORT ON;
+
+    SET @MaSanPham  = UPPER(LTRIM(RTRIM(@MaSanPham)));
+    SET @size       = LTRIM(RTRIM(@size));
+    SET @TenSanPham = LTRIM(RTRIM(@TenSanPham));
+    SET @MaDanhMuc  = UPPER(LTRIM(RTRIM(@MaDanhMuc)));
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.SanPham WHERE MaSanPham = @MaSanPham AND size = @size)
+        THROW 50011, N'Lỗi (50011): Không tìm thấy phiên bản sản phẩm (MaSanPham, size) cần cập nhật.', 1;
+
+    IF @TenSanPham IS NULL OR @TenSanPham = N''
+        THROW 50012, N'Lỗi (50012): Tên sản phẩm không được để trống.', 1;
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.DanhMuc WHERE MaDanhMuc = @MaDanhMuc)
+        THROW 50013, N'Lỗi (50013): Mã danh mục mới không tồn tại trong bảng DanhMuc.', 1;
+
+    IF @GiaGiamThem IS NULL OR @GiaGiamThem < 0
+       OR (@MucGiaApDung IS NOT NULL AND @MucGiaApDung <= 0)
+        THROW 50014, N'Lỗi (50014): Giá giảm thêm phải >= 0 và giá niêm yết mới (nếu cập nhật) phải > 0.', 1;
+
+    DECLARE @GiaHieuLuc DECIMAL(18, 2);
+    DECLARE @Today DATE = CAST(GETDATE() AS DATE);
+
+    IF @MucGiaApDung IS NOT NULL
+        SET @GiaHieuLuc = @MucGiaApDung;
+    ELSE
+    BEGIN
+        SELECT TOP (1) @GiaHieuLuc = MucGiaApDung
+        FROM dbo.LichSuGia
+        WHERE MaSanPham = @MaSanPham AND size = @size AND NgayCoHieuLuc <= @Today
+        ORDER BY NgayCoHieuLuc DESC;
+
+        IF @GiaHieuLuc IS NULL
+            SELECT TOP (1) @GiaHieuLuc = MucGiaApDung
+            FROM dbo.LichSuGia
+            WHERE MaSanPham = @MaSanPham AND size = @size
+            ORDER BY NgayCoHieuLuc DESC;
+    END
+
+    IF @GiaHieuLuc IS NOT NULL AND @GiaGiamThem >= @GiaHieuLuc
+        THROW 50015, N'Lỗi (50015): Giá giảm thêm không được lớn hơn hoặc bằng mức giá niêm yết hiệu lực.', 1;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        UPDATE dbo.SanPham
+        SET TenSanPham = @TenSanPham, MoTa = @MoTa, GiaGiamThem = @GiaGiamThem,
+            Nhan = @Nhan, MaDanhMuc = @MaDanhMuc
+        WHERE MaSanPham = @MaSanPham AND size = @size;
+
+        IF @MucGiaApDung IS NOT NULL
+        BEGIN
+            IF EXISTS (SELECT 1 FROM dbo.LichSuGia WHERE MaSanPham = @MaSanPham AND size = @size AND NgayCoHieuLuc = @Today)
+                UPDATE dbo.LichSuGia SET MucGiaApDung = @MucGiaApDung
+                WHERE MaSanPham = @MaSanPham AND size = @size AND NgayCoHieuLuc = @Today;
+            ELSE
+                INSERT INTO dbo.LichSuGia (MaSanPham, size, NgayCoHieuLuc, MucGiaApDung)
+                VALUES (@MaSanPham, @size, @Today, @MucGiaApDung);
+        END
+
+        COMMIT TRANSACTION;
+
+        SELECT sp.MaSanPham, sp.size, sp.TenSanPham, sp.MoTa, sp.GiaGiamThem, sp.Nhan, sp.MaDanhMuc,
+               @GiaHieuLuc AS MucGiaHieuLuc
+        FROM dbo.SanPham AS sp
+        WHERE sp.MaSanPham = @MaSanPham AND sp.size = @size;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
 END;
 GO
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc tạo thủ tục:}
-\textit{<Mô tả, diễn giải kết quả tạo thành công thủ tục UPDATE trên DBMS.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công thủ tục UPDATE.}{Kết quả tạo thủ tục UPDATE trên DBMS}
+SSMS thông báo thực thi thành công câu lệnh tạo thủ tục \texttt{sp\_\allowbreak{}UpdateSanPham}.
 
-\paragraph{Các câu lệnh thực thi thủ tục trường hợp báo lỗi:}
+\reportscreenshot{Graphics/part2-1-4of9.png}{Tạo thành công thủ tục sp\_UpdateSanPham trên DBMS.}
+
+\paragraph{Các câu lệnh thực thi trường hợp báo lỗi \& trường hợp đúng}
 \begin{sqlcode}
--- Các trường hợp kiểm thử báo lỗi
-EXEC dbo.sp_..._Update ...;
+-- Báo lỗi 50011..50015
+EXEC dbo.sp_UpdateSanPham @MaSanPham='SP999', @size='M', @TenSanPham=N'Không tồn tại', @MaDanhMuc='DM01', @MucGiaApDung=45000;
+EXEC dbo.sp_UpdateSanPham @MaSanPham='SP99',  @size='M', @TenSanPham=N'',              @MaDanhMuc='DM01';
+EXEC dbo.sp_UpdateSanPham @MaSanPham='SP99',  @size='M', @TenSanPham=N'Bạc Xỉu',       @MaDanhMuc='DM99';
+EXEC dbo.sp_UpdateSanPham @MaSanPham='SP99',  @size='M', @TenSanPham=N'Bạc Xỉu',       @MaDanhMuc='DM01', @MucGiaApDung=0;
+EXEC dbo.sp_UpdateSanPham @MaSanPham='SP99',  @size='M', @TenSanPham=N'Bạc Xỉu',       @GiaGiamThem=45000, @MaDanhMuc='DM01';
+
+-- Trường hợp đúng: cập nhật SP99 (M) lên 45.000đ, giảm thêm 5.000đ
+EXEC dbo.sp_UpdateSanPham
+    @MaSanPham='SP99', @size='M', @TenSanPham=N'Bạc Xỉu Kem Muối (Đặc biệt)',
+    @MoTa=N'Phiên bản nâng cấp thêm lớp kem phô mai muối biển.',
+    @GiaGiamThem=5000, @Nhan=N'Bán chạy', @MaDanhMuc='DM01', @MucGiaApDung=45000;
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc kiểm tra thủ tục (trường hợp báo lỗi), bao gồm bảng dữ liệu mẫu liên quan:}
-\textit{<Mô tả, diễn giải dữ liệu mẫu liên quan và thông báo lỗi trả về.>}
-\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa dữ liệu mẫu liên quan và kết quả kiểm tra thủ tục UPDATE trường hợp báo lỗi.}{Kết quả kiểm tra thủ tục UPDATE -- trường hợp báo lỗi}
+Các trường hợp cập nhật không hợp lệ được bắt đúng mã lỗi \texttt{50011–50015}.
 
-\paragraph{Các câu lệnh thực thi thủ tục trường hợp đúng:}
-\begin{sqlcode}
--- Trường hợp kiểm thử hợp lệ
-EXEC dbo.sp_..._Update ...;
-\end{sqlcode}
+\reportscreenshot{Graphics/part2-1-5of9.png}{Kiểm thử sp\_UpdateSanPham: các trường hợp báo lỗi 50011–50015.}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc thực hiện kiểm tra thủ tục (trường hợp đúng), bao gồm bảng dữ liệu mẫu liên quan:}
-\textit{<Mô tả, diễn giải dữ liệu mẫu trước và sau khi cập nhật thành công.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả kiểm tra thủ tục UPDATE trường hợp đúng và dữ liệu bảng sau khi cập nhật.}{Kết quả kiểm tra thủ tục UPDATE -- trường hợp đúng}
+Sản phẩm \texttt{SP99} được cập nhật tên, mô tả và nhãn; mức giảm thêm là \texttt{5000.00}, giá niêm yết là \texttt{45000.00}. Mốc giá cùng ngày trong \texttt{LichSuGia} được cập nhật tương ứng.
+
+\reportscreenshot{Graphics/part2-1-6of9.png}{Cập nhật thành công SP99 (M) và đối chiếu SanPham, LichSuGia.}
 
 % ---------------------------------------------------------------------
-\reportitem{c. Thủ tục DELETE}
 
-\textbf{Mô tả thủ tục:} \textit{<Thủ tục này dùng để làm gì, sử dụng trong trường hợp -- usecase / yêu cầu chức năng nào, ở màn hình nào?>}
+\reportitem{c. Thủ tục DELETE — \texttt{dbo.sp\_\allowbreak{}DeleteSanPham}}
 
-\flowchartplaceholder{Flowchart minh họa thao tác xử lý và kiểm tra các điều kiện liên quan của thủ tục DELETE.}{Flowchart xử lý thủ tục DELETE}
-
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Input:} \textit{<Các tham số nhập, kiểu dữ liệu và ý nghĩa (nếu có)>}
-    \item \textbf{Output:} \textit{<Kết quả trả về, mã lỗi / thông báo (nếu có)>}
+\paragraph{Mô tả thủ tục}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Mục đích:} Xóa an toàn một phiên bản sản phẩm \texttt{(MaSanPham, size)} khi và chỉ khi sản phẩm chưa từng phát sinh trong hóa đơn (\texttt{DongDonHang}), không nằm trong thành phần Combo (\texttt{ComboBaoGomSP}), không thuộc danh sách áp dụng Voucher (\texttt{SanPhamApDungDuocVoucher}) và không đang có cấu hình đi kèm Topping (\texttt{DoAn\_\allowbreak{}Topping} / \texttt{DoUong\_\allowbreak{}Topping}). Bước kiểm tra trên \texttt{DongDonHang} tận dụng trực tiếp chỉ mục \texttt{IX\_\allowbreak{}DongDonHang\_\allowbreak{}SanPham} đã tạo ở Mục 1.2.
+\item \textbf{Màn hình sử dụng:} \texttt{/\allowbreak{}quan-ly-san-pham} – Nút \textbf{Xóa} trên từng dòng sản phẩm ở chế độ \textit{Thực đơn chung Toàn chuỗi}.
 \end{itemize}
 
-\paragraph{Câu lệnh tạo thủ tục:}
+\paragraph{Flowchart minh họa}
+\input{Graphics/part2-1-delete-flowchart.tex}
+
+\paragraph{Input \& Output}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Input:} \texttt{@MaSanPham VARCHAR(20)}, \texttt{@size VARCHAR(20)}.
+\item \textbf{Output:} Thông báo xóa thành công (\texttt{MaSanPhamDaXoa}, \texttt{SizeDaXoa}, \texttt{ThongBao}); nếu vi phạm ràng buộc ném mã lỗi \texttt{50021}, \texttt{50022}, \texttt{50024}, \texttt{50025}, \texttt{50026}.
+\end{itemize}
+
+\paragraph{Câu lệnh tạo thủ tục}
 \begin{sqlcode}
-CREATE OR ALTER PROCEDURE dbo.sp_..._Delete
-    -- @Param1 ...
+CREATE OR ALTER PROCEDURE dbo.sp_DeleteSanPham
+    @MaSanPham VARCHAR(20),
+    @size      VARCHAR(20)
 AS
 BEGIN
     SET NOCOUNT ON;
-    -- Kiểm tra điều kiện & xử lý ngoại lệ (TRY...CATCH / THROW)
+    SET XACT_ABORT ON;
+
+    SET @MaSanPham = UPPER(LTRIM(RTRIM(@MaSanPham)));
+    SET @size      = LTRIM(RTRIM(@size));
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.SanPham WHERE MaSanPham = @MaSanPham AND size = @size)
+        THROW 50021, N'Lỗi (50021): Không tìm thấy phiên bản sản phẩm (MaSanPham, size) cần xóa.', 1;
+
+    IF EXISTS (SELECT 1 FROM dbo.DongDonHang WHERE MaSanPham = @MaSanPham AND size = @size)
+        THROW 50022, N'Lỗi (50022): Không thể xóa sản phẩm vì đã phát sinh trong lịch sử đơn hàng (DongDonHang).', 1;
+
+    IF EXISTS (SELECT 1 FROM dbo.ComboBaoGomSP WHERE MaSanPham = @MaSanPham AND sizeSanPham = @size)
+        THROW 50024, N'Lỗi (50024): Không thể xóa sản phẩm vì đang là thành phần trong gói Combo (ComboBaoGomSP).', 1;
+
+    IF EXISTS (SELECT 1 FROM dbo.SanPhamApDungDuocVoucher WHERE MaSanPham = @MaSanPham AND size = @size)
+        THROW 50025, N'Lỗi (50025): Không thể xóa sản phẩm vì đang được gắn phạm vi áp dụng Voucher (SanPhamApDungDuocVoucher).', 1;
+
+    IF EXISTS (
+        SELECT 1 FROM dbo.DoAn_Topping
+        WHERE (MaDoAn = @MaSanPham AND SizeDoAn = @size) OR (MaTopping = @MaSanPham AND SizeTopping = @size)
+    )
+    OR EXISTS (
+        SELECT 1 FROM dbo.DoUong_Topping
+        WHERE (MaDoUong = @MaSanPham AND SizeDoUong = @size) OR (MaTopping = @MaSanPham AND SizeTopping = @size)
+    )
+        THROW 50026, N'Lỗi (50026): Không thể xóa sản phẩm vì đang có cấu hình đi kèm Topping (DoAn_Topping / DoUong_Topping).', 1;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DELETE FROM dbo.ComboBaoGomSP   WHERE MaCombo = @MaSanPham AND sizeCombo = @size;
+        DELETE FROM dbo.ChiNhanhBaoGomSP WHERE MaSanPham = @MaSanPham AND size = @size;
+        DELETE FROM dbo.SanPham          WHERE MaSanPham = @MaSanPham AND size = @size;
+
+        COMMIT TRANSACTION;
+
+        SELECT @MaSanPham AS MaSanPhamDaXoa, @size AS SizeDaXoa, N'Xóa phiên bản sản phẩm thành công.' AS ThongBao;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
 END;
 GO
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc tạo thủ tục:}
-\textit{<Mô tả, diễn giải kết quả tạo thành công thủ tục DELETE trên DBMS.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công thủ tục DELETE.}{Kết quả tạo thủ tục DELETE trên DBMS}
+SSMS thông báo thực thi thành công câu lệnh tạo thủ tục \texttt{sp\_\allowbreak{}DeleteSanPham}.
 
-\paragraph{Các câu lệnh thực thi thủ tục trường hợp báo lỗi:}
+\reportscreenshot{Graphics/part2-1-7of9.png}{Tạo thành công thủ tục sp\_DeleteSanPham trên DBMS.}
+
+\paragraph{Các câu lệnh thực thi trường hợp báo lỗi \& trường hợp đúng}
 \begin{sqlcode}
--- Các trường hợp kiểm thử báo lỗi
-EXEC dbo.sp_..._Delete ...;
+-- Trường hợp báo lỗi (phủ đủ 5 nhánh ngoại lệ trên dữ liệu mẫu 02_seed_data.sql)
+EXEC dbo.sp_DeleteSanPham @MaSanPham='SP999', @size='M';        -- Lỗi 50021: Không tồn tại
+EXEC dbo.sp_DeleteSanPham @MaSanPham='SP01',  @size='M';        -- Lỗi 50022: Đã có trong DongDonHang
+EXEC dbo.sp_DeleteSanPham @MaSanPham='SP08',  @size='M';        -- Lỗi 50024: Thành phần trong Combo CB03
+EXEC dbo.sp_DeleteSanPham @MaSanPham='SP07',  @size='Standard'; -- Lỗi 50025: Gắn với Voucher VC_GIAM20K
+EXEC dbo.sp_DeleteSanPham @MaSanPham='SP06',  @size='Standard'; -- Lỗi 50026: Gắn trong DoAn_Topping
+
+-- Trường hợp đúng: Xóa sản phẩm thử nghiệm SP99 (M)
+EXEC dbo.sp_DeleteSanPham @MaSanPham='SP99',  @size='M';
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc kiểm tra thủ tục (trường hợp báo lỗi), bao gồm bảng dữ liệu mẫu liên quan:}
-\textit{<Mô tả, diễn giải dữ liệu mẫu liên quan và thông báo lỗi trả về.>}
-\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa dữ liệu mẫu liên quan và kết quả kiểm tra thủ tục DELETE trường hợp báo lỗi.}{Kết quả kiểm tra thủ tục DELETE -- trường hợp báo lỗi}
+Năm nhánh ngoại lệ được bắt đúng mã lỗi \texttt{50021}, \texttt{50022}, \texttt{50024}, \texttt{50025} và \texttt{50026}; các sản phẩm bị ràng buộc không được xóa.
 
-\paragraph{Các câu lệnh thực thi thủ tục trường hợp đúng:}
-\begin{sqlcode}
--- Trường hợp kiểm thử hợp lệ
-EXEC dbo.sp_..._Delete ...;
-\end{sqlcode}
+\reportscreenshot{Graphics/part2-1-8of9.png}{Kiểm thử sp\_DeleteSanPham: các lỗi 50021, 50022, 50024, 50025 và 50026.}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc thực hiện kiểm tra thủ tục (trường hợp đúng), bao gồm bảng dữ liệu mẫu liên quan:}
-\textit{<Mô tả, diễn giải dữ liệu mẫu trước và sau khi xóa thành công.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả kiểm tra thủ tục DELETE trường hợp đúng và dữ liệu bảng sau khi xóa.}{Kết quả kiểm tra thủ tục DELETE -- trường hợp đúng}
+Thủ tục trả về thông báo xóa thành công \texttt{SP99} (M). Các truy vấn đếm trên \texttt{SanPham}, \texttt{LichSuGia} và \texttt{DoUong} đều trả về \texttt{0}.
+
+\reportscreenshot{Graphics/part2-1-9of9.png}{Xóa thành công SP99 (M) và kiểm tra các bảng liên quan.}

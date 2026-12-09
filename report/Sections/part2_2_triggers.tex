@@ -1,116 +1,273 @@
-% =====================================================================
-% 2.2 TRIGGER (3đ)
-% Yêu cầu: 2 yêu cầu sử dụng trigger:
-%   - Trigger 1: trên 1 bảng dữ liệu.
-%   - Trigger 2: có thao tác, ảnh hưởng tới hơn 1 bảng dữ liệu.
-% Lưu ý: Không dùng trigger cho các ràng buộc có thể định nghĩa trong CREATE TABLE
-% (UNIQUE, NOT NULL, CHECK đơn giản, định dạng email...).
-% Xét đầy đủ các thao tác INSERT, UPDATE, DELETE nếu hợp lý.
-% =====================================================================
+% Imported from docs/2.2.md; prose retained except documented correctness fixes.
+\usetikzlibrary{arrows.meta,shapes.geometric,positioning}
+
 \subsection{TRIGGER}
 
-% ---------------------------------------------------------------------
-\reportitem{a. Trigger 1 (hoặc Nhóm các Trigger 1)}
+Phần 2.2 xây dựng đúng \textbf{2 Trigger} theo yêu cầu đề bài: \textbf{1 Trigger trên 1 bảng dữ liệu} (\texttt{PhanCongCa}) và \textbf{1 Trigger có thao tác ảnh hưởng tới hơn 1 bảng dữ liệu} (\texttt{DongDonHang} \ensuremath{\rightarrow} \texttt{DonHang}). Cả hai Trigger đều xử lý đầy đủ 3 loại thao tác \textbf{\texttt{INSERT}, \texttt{UPDATE}, \texttt{DELETE}}, hỗ trợ thao tác nhiều dòng (set-based) và kiểm tra những ràng buộc \textbf{không thể định nghĩa bằng \texttt{CREATE TABLE} / \texttt{CHECK} constraint}.
 
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Bảng dữ liệu chính liên quan:} \textit{<Tên bảng (1 bảng dữ liệu)>}
-    \item \textbf{Bảng dữ liệu phụ liên quan nếu có:} \textit{<Không có / Tên bảng nếu tham chiếu>}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{File cài đặt:} \href{\detokenize{../database/sql/06_triggers.sql}}{\texttt{database/\allowbreak{}sql/\allowbreak{}06\_\allowbreak{}triggers.sql}}
+\item \textbf{File kiểm thử:} \href{\detokenize{../database/tests/test_2_2.sql}}{\texttt{database/\allowbreak{}tests/\allowbreak{}test\_\allowbreak{}2\_\allowbreak{}2.sql}}
 \end{itemize}
 
-\textbf{Mô tả trigger:} \textit{<Trigger này dùng để làm gì, sử dụng trong trường hợp -- usecase -- nào, được kích hoạt (fire) khi nào (INSERT/UPDATE/DELETE), bao gồm những thao tác chính và điều kiện xử lý nào?>}
+% ---------------------------------------------------------------------
 
-\flowchartplaceholder{Flowchart minh họa luồng xử lý và các điều kiện kiểm tra của Trigger 1.}{Flowchart xử lý Trigger 1}
+\reportitem{a. Trigger 1 (trên 1 bảng dữ liệu) — \texttt{dbo.trg\_\allowbreak{}PhanCongCa\_\allowbreak{}KiemTraLichTruc}}
 
-\paragraph{Câu lệnh tạo (các) trigger:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Bảng dữ liệu chính liên quan:} \texttt{PhanCongCa}
+\item \textbf{Bảng dữ liệu phụ liên quan:} Không có \textit{(chỉ đọc và kiểm tra trên chính bảng \texttt{PhanCongCa} cùng hai bảng ảo \texttt{inserted}, \texttt{deleted})}
+\end{itemize}
+
+\paragraph{Mô tả trigger}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Mục đích \& Usecase (BTL1):} Phục vụ Mục \textbf{2.2.5 – Phân hệ Chi nhánh, Nhân sự và Báo cáo đánh giá} (\textit{Điều phối và xếp lịch ca làm việc}, màn hình BTL1 Mục \textbf{3.2.3}), đảm bảo tính hợp lý của lịch trực và bảo toàn dữ liệu chấm công:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Bảo toàn lịch sử chấm công (\texttt{UPDATE} / \texttt{DELETE}):} Không cho phép sửa hoặc xóa bản ghi phân công ca đã hoàn thành (\texttt{deleted.TrangThai = 'DaHoanThanh'}).
+\item \textbf{Giới hạn số ca hoạt động/ngày (\texttt{INSERT} / \texttt{UPDATE}):} Mỗi nhân viên trong cùng một \texttt{NgayTruc} chỉ được phân công \textbf{tối đa 2 ca hoạt động} (không tính các ca có \texttt{TrangThai = 'DaHuy'}) để tránh quá tải lao động.
+\item \textbf{Đồng nhất địa điểm làm việc trong ngày (\texttt{INSERT} / \texttt{UPDATE}):} Trong cùng một \texttt{NgayTruc}, một nhân viên không thể được phân công làm việc tại \textbf{nhiều hơn 1 chi nhánh khác nhau} (với các ca \texttt{TrangThai \textless{}\textgreater{} 'DaHuy'}).
+\end{enumerate}
+\item \textbf{Lý do không thể dùng \texttt{CHECK} constraint:} Quy tắc (1) cần so sánh trạng thái trước khi sửa/xóa trong bảng ảo \texttt{deleted} và chặn \texttt{DELETE}; quy tắc (2) và (3) cần gom nhóm (\texttt{GROUP BY MaNV, NgayTruc}) kiểm tra \textbf{liên dòng (cross-row)} trên toàn bảng \texttt{PhanCongCa}.
+\item \textbf{Thời điểm kích hoạt (Fire):} \texttt{AFTER INSERT, UPDATE, DELETE} trên \texttt{dbo.PhanCongCa}.
+\end{itemize}
+
+\paragraph{Flowchart minh họa}
+\input{Graphics/part2-2-shifts-flowchart.tex}
+
+\paragraph{Câu lệnh tạo trigger}
 \begin{sqlcode}
-CREATE OR ALTER TRIGGER dbo.trg_...
-ON dbo.<TenBang>
+CREATE OR ALTER TRIGGER dbo.trg_PhanCongCa_KiemTraLichTruc
+ON dbo.PhanCongCa
 AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
-    -- Logic xử lý trigger
+
+    IF NOT EXISTS (SELECT 1 FROM inserted) AND NOT EXISTS (SELECT 1 FROM deleted)
+        RETURN;
+
+    -- 1. Chặn UPDATE / DELETE các ca đã hoàn thành
+    IF EXISTS (SELECT 1 FROM deleted WHERE TrangThai = 'DaHoanThanh')
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 50031, N'Lỗi (50031): Không được phép cập nhật hoặc xóa phân công ca đã ở trạng thái hoàn thành (DaHoanThanh).', 1;
+    END
+
+    -- 2. Kiểm tra quy tắc liên dòng khi INSERT / UPDATE
+    IF EXISTS (SELECT 1 FROM inserted)
+    BEGIN
+        -- 2a. Tối đa 2 ca hoạt động (TrangThai <> 'DaHuy') mỗi ngày cho 1 nhân viên
+        IF EXISTS (
+            SELECT p.MaNV, p.NgayTruc
+            FROM dbo.PhanCongCa AS p
+            INNER JOIN (SELECT DISTINCT MaNV, NgayTruc FROM inserted) AS i
+                ON p.MaNV = i.MaNV AND p.NgayTruc = i.NgayTruc
+            WHERE p.TrangThai <> 'DaHuy'
+            GROUP BY p.MaNV, p.NgayTruc
+            HAVING COUNT(*) > 2
+        )
+        BEGIN
+            IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+            THROW 50032, N'Lỗi (50032): Mỗi nhân viên chỉ được phân công tối đa 2 ca hoạt động (không tính ca DaHuy) trong cùng một ngày.', 1;
+        END
+
+        -- 2b. Trong cùng 1 ngày không được phân công ở > 1 chi nhánh khác nhau
+        IF EXISTS (
+            SELECT p.MaNV, p.NgayTruc
+            FROM dbo.PhanCongCa AS p
+            INNER JOIN (SELECT DISTINCT MaNV, NgayTruc FROM inserted) AS i
+                ON p.MaNV = i.MaNV AND p.NgayTruc = i.NgayTruc
+            WHERE p.TrangThai <> 'DaHuy'
+            GROUP BY p.MaNV, p.NgayTruc
+            HAVING COUNT(DISTINCT p.MaChiNhanh) > 1
+        )
+        BEGIN
+            IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+            THROW 50033, N'Lỗi (50033): Trong cùng một ngày trực, nhân viên không thể được phân công làm việc tại nhiều chi nhánh khác nhau.', 1;
+        END
+    END
 END;
 GO
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS tạo trigger:}
-\textit{<Mô tả, diễn giải việc biên dịch và tạo thành công Trigger 1 trên DBMS.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công Trigger 1.}{Kết quả tạo Trigger 1 trên DBMS}
+SSMS thông báo thực thi thành công câu lệnh tạo trigger \texttt{trg\_\allowbreak{}PhanCongCa\_\allowbreak{}KiemTraLichTruc}.
 
-\paragraph{Nhóm câu lệnh kiểm tra trigger:}
-\textit{(Minh họa đủ các trường hợp nêu ra trong trigger và các loại câu lệnh INSERT, UPDATE, DELETE)}
+\reportscreenshot{Graphics/part2-2-1of6.png}{Tạo thành công trigger trg\_PhanCongCa\_KiemTraLichTruc trên DBMS.}
+
+\paragraph{Nhóm câu lệnh kiểm tra trigger (đủ \texttt{INSERT}, \texttt{UPDATE}, \texttt{DELETE} – Đúng \& Lỗi)}
 \begin{sqlcode}
--- Xem dữ liệu mẫu trước khi thực thi
-SELECT * FROM dbo.<TenBang>;
+-- [INSERT - ĐÚNG] Phân công NV01 trực 2 ca (Sang, Chieu) ngày 2026-12-10 tại CN01
+INSERT INTO dbo.PhanCongCa (MaNV, NgayTruc, KhungGio, MaChiNhanh, TrangThai, GhiChu, VaiTroTrongCa)
+VALUES
+    ('NV01', '2026-12-10', 'Sang',  'CN01', 'DaPhanCong', N'Ca sáng CN01',  N'Quản lý ca'),
+    ('NV01', '2026-12-10', 'Chieu', 'CN01', 'DaPhanCong', N'Ca chiều CN01', N'Quản lý ca');
 
--- Trường hợp LỖI được validate (INSERT / UPDATE / DELETE)
--- ...
+-- [INSERT - LỖI 50032] Thêm ca thứ 3 (Toi) cùng ngày cho NV01 -> Bị chặn
+INSERT INTO dbo.PhanCongCa (MaNV, NgayTruc, KhungGio, MaChiNhanh, TrangThai, GhiChu, VaiTroTrongCa)
+VALUES ('NV01', '2026-12-10', 'Toi', 'CN01', 'DaPhanCong', N'Quá 2 ca/ngày', N'Thu ngân');
 
--- Trường hợp ĐÚNG (INSERT / UPDATE / DELETE)
--- ...
+-- [INSERT - ĐÚNG] Chèn ca Toi trạng thái 'DaHuy' hợp lệ (không tính vào giới hạn)
+INSERT INTO dbo.PhanCongCa (MaNV, NgayTruc, KhungGio, MaChiNhanh, TrangThai, GhiChu, VaiTroTrongCa)
+VALUES ('NV01', '2026-12-10', 'Toi', 'CN01', 'DaHuy', N'Báo hủy trước ca', N'Thu ngân');
 
--- Xem dữ liệu sau khi thực thi
-SELECT * FROM dbo.<TenBang>;
+-- [UPDATE - LỖI 50032] Đổi ca Toi từ DaHuy -> DaPhanCong (vượt 2 ca/ngày) -> Bị chặn
+UPDATE dbo.PhanCongCa SET TrangThai = 'DaPhanCong'
+WHERE MaNV = 'NV01' AND NgayTruc = '2026-12-10' AND KhungGio = 'Toi';
+
+-- [UPDATE - LỖI 50033] Đổi chi nhánh ca Chieu sang CN02 (2 chi nhánh khác nhau/ngày) -> Bị chặn
+UPDATE dbo.PhanCongCa SET MaChiNhanh = 'CN02'
+WHERE MaNV = 'NV01' AND NgayTruc = '2026-12-10' AND KhungGio = 'Chieu';
+
+-- [UPDATE & DELETE - LỖI 50031] Sửa và Xóa ca đã DaHoanThanh (NV02, 2026-12-09, Sang) -> Bị chặn
+UPDATE dbo.PhanCongCa SET GhiChu = N'Sửa trái phép'
+WHERE MaNV = 'NV02' AND NgayTruc = '2026-12-09' AND KhungGio = 'Sang';
+
+DELETE FROM dbo.PhanCongCa
+WHERE MaNV = 'NV02' AND NgayTruc = '2026-12-09' AND KhungGio = 'Sang';
+
+-- [UPDATE & DELETE - ĐÚNG] Sửa ghi chú và xóa các ca chưa hoàn thành của NV01
+UPDATE dbo.PhanCongCa SET GhiChu = N'Đã xác nhận'
+WHERE MaNV = 'NV01' AND NgayTruc = '2026-12-10' AND KhungGio = 'Sang';
+
+DELETE FROM dbo.PhanCongCa WHERE MaNV = 'NV01' AND NgayTruc = '2026-12-10';
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa kiểm tra trigger:}
-\textit{<Diễn giải chi tiết kết quả kiểm tra cho cả trường hợp ĐÚNG, trường hợp bị LỖI được VALIDATE và đối chiếu dữ liệu mẫu các bảng liên quan TRƯỚC và SAU khi thực thi các câu lệnh DML.>}
+Tab Messages xác nhận bắt đúng lỗi khi thêm ca thứ ba hoặc kích hoạt lại ca đã hủy (\texttt{50032}), đổi sang chi nhánh khác trong cùng ngày (\texttt{50033}), sửa hoặc xóa ca đã hoàn thành (\texttt{50031}).
 
-\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa kiểm tra Trigger 1 -- trường hợp bị LỖI được VALIDATE và dữ liệu không bị thay đổi.}{Kết quả kiểm tra Trigger 1 -- trường hợp lỗi}
+\reportscreenshot{Graphics/part2-2-2of6.png}{Kiểm thử Trigger 1: bắt lỗi 50031, 50032 và 50033.}
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kiểm tra Trigger 1 -- trường hợp ĐÚNG kèm dữ liệu các bảng liên quan trước và sau khi thực thi DML.}{Kết quả kiểm tra Trigger 1 -- trường hợp đúng (trước và sau DML)}
+Hai ca hợp lệ của \texttt{NV01} ngày \texttt{2026-12-10} được thêm tại \texttt{CN01}. Sau khi cập nhật hợp lệ và dọn dữ liệu thử nghiệm, bảng trở về bốn bản ghi mẫu ban đầu; ca đã hoàn thành của \texttt{NV02} vẫn được giữ nguyên.
+
+\reportscreenshot{Graphics/part2-2-3of6.png}{Đối chiếu dữ liệu PhanCongCa trước và sau kiểm thử Trigger 1.}
 
 % ---------------------------------------------------------------------
-\reportitem{b. Trigger 2 (hoặc Nhóm các Trigger 2)}
 
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Bảng dữ liệu chính liên quan:} \textit{<Tên bảng kích hoạt trigger>}
-    \item \textbf{Bảng dữ liệu phụ liên quan nếu có:} \textit{<Các bảng bị ảnh hưởng / cập nhật bởi trigger>}
+\reportitem{b. Trigger 2 (ảnh hưởng tới \textgreater{} 1 bảng dữ liệu) — \texttt{dbo.trg\_\allowbreak{}DongDonHang\_\allowbreak{}CapNhatTongTien}}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Bảng dữ liệu chính liên quan:} \texttt{DongDonHang} \textit{(bảng kích hoạt trigger)}
+\item \textbf{Bảng dữ liệu phụ liên quan:} \texttt{DonHang} \textit{(đọc trạng thái để kiểm tra và tự động cập nhật cột \texttt{TongTien})}
+\item \textbf{Màn hình ứng dụng liên quan (Phần 3 – Yêu cầu 2):} Màn hình \textbf{Thực đơn, Giỏ hàng \& Đặt hàng} (\texttt{/\allowbreak{}dat-hang}, BTL1 Mục \textbf{3.1.3}).
 \end{itemize}
 
-\textbf{Mô tả trigger:} \textit{<Trigger này dùng để làm gì, sử dụng trong trường hợp -- usecase -- nào, được kích hoạt (fire) khi nào (INSERT/UPDATE/DELETE), bao gồm những thao tác chính và điều kiện xử lý ảnh hưởng tới nhiều bảng như thế nào?>}
+\paragraph{Mô tả trigger}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Mục đích \& Usecase (BTL1):} Phục vụ Mục \textbf{2.2.1 – Phân hệ Khách hàng} (\textit{Quản lý giỏ hàng và áp dụng khuyến mãi}; \textit{Tạo đơn và theo dõi trạng thái đơn hàng}). Khi khách hàng thêm món vào giỏ (\texttt{INSERT DongDonHang}), tăng/giảm số lượng món (\texttt{UPDATE DongDonHang}) hoặc xóa món khỏi giỏ (\texttt{DELETE DongDonHang}) trên màn hình \texttt{/\allowbreak{}dat-hang}:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item Trigger kiểm tra chéo sang bảng \texttt{DonHang}: nếu đơn hàng đã hoàn thành (\texttt{TrangThaiDon = 'HoanThanh'}) hoặc đã thanh toán (\texttt{TrangThaiThanhToan = 'DaThanhToan'}) thì \textbf{từ chối thao tác và \texttt{ROLLBACK}} để bảo toàn tính bất biến của hóa đơn đã chốt.
+\item Tự động tính lại \texttt{SUM(SoLuong * DonGia)} từ bảng \texttt{DongDonHang} và cập nhật vào cột dẫn xuất \texttt{DonHang.TongTien} cho toàn bộ các đơn hàng bị ảnh hưởng (nếu xóa hết dòng trong đơn thì \texttt{TongTien} tự động về \texttt{0}).
+\end{enumerate}
+\item \textbf{Thời điểm kích hoạt (Fire):} \texttt{AFTER INSERT, UPDATE, DELETE} trên \texttt{dbo.DongDonHang}.
+\end{itemize}
 
-\flowchartplaceholder{Flowchart minh họa luồng xử lý và các điều kiện kiểm tra của Trigger 2.}{Flowchart xử lý Trigger 2}
+\paragraph{Flowchart minh họa}
+\input{Graphics/part2-2-orders-flowchart.tex}
 
-\paragraph{Câu lệnh tạo (các) trigger:}
+\paragraph{Câu lệnh tạo trigger}
 \begin{sqlcode}
-CREATE OR ALTER TRIGGER dbo.trg_...
-ON dbo.<TenBangChinh>
+CREATE OR ALTER TRIGGER dbo.trg_DongDonHang_CapNhatTongTien
+ON dbo.DongDonHang
 AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
-    -- Logic xử lý trigger ảnh hưởng nhiều bảng
+
+    IF NOT EXISTS (SELECT 1 FROM inserted) AND NOT EXISTS (SELECT 1 FROM deleted)
+        RETURN;
+
+    DECLARE @AffectedOrders TABLE (MaDonHang VARCHAR(20) PRIMARY KEY);
+
+    INSERT INTO @AffectedOrders (MaDonHang)
+    SELECT MaDonHang FROM inserted
+    UNION
+    SELECT MaDonHang FROM deleted;
+
+    -- 1. Chặn mọi thay đổi chi tiết trên đơn đã hoàn thành / đã thanh toán
+    IF EXISTS (
+        SELECT 1
+        FROM dbo.DonHang AS dh
+        INNER JOIN @AffectedOrders AS a ON dh.MaDonHang = a.MaDonHang
+        WHERE dh.TrangThaiDon = 'HoanThanh'
+           OR dh.TrangThaiThanhToan = 'DaThanhToan'
+    )
+    BEGIN
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW 50041, N'Lỗi (50041): Không thể thêm, sửa hoặc xóa dòng chi tiết của đơn hàng đã hoàn thành hoặc đã thanh toán.', 1;
+    END
+
+    -- 2. Tự động cập nhật DonHang.TongTien
+    UPDATE dh
+    SET dh.TongTien = ISNULL(calc.TongTienMoi, 0)
+    FROM dbo.DonHang AS dh
+    INNER JOIN @AffectedOrders AS a ON dh.MaDonHang = a.MaDonHang
+    OUTER APPLY (
+        SELECT SUM(CAST(ddh.SoLuong AS DECIMAL(18, 2)) * ddh.DonGia) AS TongTienMoi
+        FROM dbo.DongDonHang AS ddh
+        WHERE ddh.MaDonHang = dh.MaDonHang
+    ) AS calc;
 END;
 GO
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS tạo trigger:}
-\textit{<Mô tả, diễn giải việc tạo thành công Trigger 2 trên DBMS.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công Trigger 2.}{Kết quả tạo Trigger 2 trên DBMS}
+SSMS thông báo thực thi thành công câu lệnh tạo trigger \texttt{trg\_\allowbreak{}DongDonHang\_\allowbreak{}CapNhatTongTien}.
 
-\paragraph{Nhóm câu lệnh kiểm tra trigger:}
-\textit{(Minh họa đủ các trường hợp nêu ra trong trigger và các loại câu lệnh INSERT, UPDATE, DELETE)}
+\reportscreenshot{Graphics/part2-2-4of6.png}{Tạo thành công trigger trg\_DongDonHang\_CapNhatTongTien trên DBMS.}
+
+\paragraph{Nhóm câu lệnh kiểm tra trigger (đủ \texttt{INSERT}, \texttt{UPDATE}, \texttt{DELETE} – Đúng \& Lỗi)}
 \begin{sqlcode}
--- Xem dữ liệu mẫu các bảng liên quan trước khi thực thi
-SELECT * FROM dbo.<TenBangChinh>;
-SELECT * FROM dbo.<TenBangPhu>;
+-- [LỖI 50041 - INSERT / UPDATE / DELETE] Tác động vào đơn đã hoàn thành DH001 -> Đều bị chặn
+INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, GhiChu, MaSanPham, size)
+VALUES ('DH001', 99, 1, 35000, N'Thử chèn vào đơn đã chốt', 'SP01', 'M');
 
--- Trường hợp LỖI được validate (INSERT / UPDATE / DELETE)
--- ...
+UPDATE dbo.DongDonHang SET SoLuong = 5 WHERE MaDonHang = 'DH001' AND STTDong = 1;
+DELETE FROM dbo.DongDonHang WHERE MaDonHang = 'DH001' AND STTDong = 1;
 
--- Trường hợp ĐÚNG (INSERT / UPDATE / DELETE)
--- ...
+-- [ĐÚNG] Tạo đơn DangChon mới (DH_TEST) và theo dõi DonHang.TongTien tự biến đổi qua INSERT -> UPDATE -> DELETE
+INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, MaKH, MaNV, MaChiNhanh)
+VALUES ('DH_TEST', 'UngDung', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', 'KH01', 'NV01', 'CN01');
 
--- Xem dữ liệu các bảng liên quan sau khi thực thi
-SELECT * FROM dbo.<TenBangChinh>;
-SELECT * FROM dbo.<TenBangPhu>;
+-- Bước 1 (INSERT 2 dòng): 2*35.000 + 1*44.000 => TongTien = 114.000đ
+INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, GhiChu, MaSanPham, size)
+VALUES ('DH_TEST', 1, 2, 35000, N'Ít đá', 'SP01', 'M'),
+       ('DH_TEST', 2, 1, 44000, N'Ít ngọt', 'SP02', 'M');
+
+-- Bước 2 (UPDATE dòng 1: SoLuong 2 -> 3): 3*35.000 + 1*44.000 => TongTien = 149.000đ
+UPDATE dbo.DongDonHang SET SoLuong = 3 WHERE MaDonHang = 'DH_TEST' AND STTDong = 1;
+
+-- Bước 3 (DELETE dòng 2): còn 3*35.000 => TongTien = 105.000đ
+DELETE FROM dbo.DongDonHang WHERE MaDonHang = 'DH_TEST' AND STTDong = 2;
+
+-- Bước 4 (DELETE dòng cuối cùng): không còn dòng nào => TongTien = 0đ
+DELETE FROM dbo.DongDonHang WHERE MaDonHang = 'DH_TEST' AND STTDong = 1;
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa kiểm tra trigger:}
-\textit{<Diễn giải chi tiết kết quả kiểm tra cho trường hợp ĐÚNG, trường hợp bị LỖI được VALIDATE và đối chiếu dữ liệu mẫu của các bảng liên quan TRƯỚC và SAU khi thực thi DML.>}
+\paragraph{Bảng đối chiếu kết quả tự động đồng bộ \texttt{DonHang.TongTien} trên \texttt{DH\_\allowbreak{}TEST}}
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{0.40\linewidth}p{0.33\linewidth}p{0.21\linewidth}@{}}
+\toprule
+\textbf{Giai đoạn thao tác DML trên \texttt{DongDonHang}} & \textbf{Chi tiết các dòng của \texttt{DH\_\allowbreak{}TEST}} & \textbf{Giá trị \texttt{DonHang.TongTien} tự động cập nhật} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Giai đoạn thao tác DML trên \texttt{DongDonHang}} & \textbf{Chi tiết các dòng của \texttt{DH\_\allowbreak{}TEST}} & \textbf{Giá trị \texttt{DonHang.TongTien} tự động cập nhật} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Khởi tạo đơn mới (\texttt{DangChon}) & \textit{(chưa có dòng nào)} & \texttt{0.00} \\
+Sau \texttt{INSERT} 2 dòng (\texttt{SP01/\allowbreak{}M x 2}, \texttt{SP02/\allowbreak{}M x 1}) & \texttt{(2 \ensuremath{\times} 35.000) + (1 \ensuremath{\times} 44.000)} & \texttt{114,000.00} \\
+Sau \texttt{UPDATE} dòng 1 (\texttt{SoLuong = 3}) & \texttt{(3 \ensuremath{\times} 35.000) + (1 \ensuremath{\times} 44.000)} & \texttt{149,000.00} \\
+Sau \texttt{DELETE} dòng 2 & \texttt{(3 \ensuremath{\times} 35.000)} & \texttt{105,000.00} \\
+Sau \texttt{DELETE} dòng 1 (rỗng giỏ hàng) & \textit{(0 dòng)} & \texttt{0.00} \\
+\end{longtable}
+\endgroup
 
-\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa kiểm tra Trigger 2 -- trường hợp bị LỖI được VALIDATE.}{Kết quả kiểm tra Trigger 2 -- trường hợp lỗi}
+Ba thao tác \texttt{INSERT}, \texttt{UPDATE} và \texttt{DELETE} trên dòng chi tiết của đơn \texttt{DH001} đều bị chặn với mã lỗi \texttt{50041}.
 
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kiểm tra Trigger 2 -- trường hợp ĐÚNG kèm dữ liệu các bảng liên quan trước và sau khi thực thi DML.}{Kết quả kiểm tra Trigger 2 -- trường hợp đúng (trước và sau DML)}
+\reportscreenshot{Graphics/part2-2-5of6.png}{Kiểm thử Trigger 2: chặn INSERT, UPDATE và DELETE trên đơn đã chốt.}
+
+Kết quả thực tế của \texttt{DH\_\allowbreak{}TEST} khớp bảng đối chiếu: \texttt{0.00} \ensuremath{\rightarrow} \texttt{114000.00} \ensuremath{\rightarrow} \texttt{149000.00} \ensuremath{\rightarrow} \texttt{105000.00} \ensuremath{\rightarrow} \texttt{0.00}. Tổng tiền được đồng bộ sau từng thao tác, kể cả khi xóa dòng cuối cùng.
+
+\reportscreenshot{Graphics/part2-2-6of6.png}{Đối chiếu TongTien của DH\_TEST sau INSERT, UPDATE và DELETE.}

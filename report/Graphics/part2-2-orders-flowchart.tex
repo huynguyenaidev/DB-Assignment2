@@ -1,0 +1,31 @@
+% Native TikZ rendering of the flowchart in docs/2.2.md.
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth,max totalheight=0.82\textheight,center}
+\begin{tikzpicture}[node distance=4.5mm,
+  every node/.style={font=\small,align=center},
+  process/.style={rectangle,rounded corners=2pt,draw=sqlborder,fill=sqlbg,text width=7.5cm,minimum height=8mm,inner sep=4pt},
+  terminal/.style={process,rounded corners=10pt,fill=flowbg},
+  decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
+  failure/.style={process,text width=2.6cm,fill=placeholderbg},
+  arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
+\node[terminal] (S) {Fire AFTER INSERT, UPDATE, DELETE trên DongDonHang};
+\node[decision,below=of S] (C0) {inserted và deleted đều rỗng?};
+\node[process,below=of C0] (A) {Gom tập mã đơn bị tác động: inserted UNION deleted -\textgreater{} @AffectedOrders};
+\node[decision,below=of A] (C1) {Có đơn nào trong DonHang có TrangThaiDon = HoanThanh hoặc TrangThaiThanhToan = DaThanhToan?};
+\node[process,below=of C1] (U) {UPDATE DonHang.TongTien = ISNULL(SUM(SoLuong * DonGia), 0) cho toàn bộ @AffectedOrders};
+\node[terminal,below=of U] (OK) {Hoàn tất đồng bộ TongTien};
+\node[failure,right=9mm of C0] (R0) {RETURN};
+\node[failure,right=9mm of C1] (E1) {ROLLBACK và THROW 50041};
+\coordinate (bypass) at ([xshift=-8mm]current bounding box.west);
+\draw[arrow] (S.south) -- (C0.north);
+\draw[arrow] (C0.east) -- node[above,font=\scriptsize] {Đúng} (R0.west);
+\draw[arrow] (C0.south) -- node[right,font=\scriptsize] {Sai} (A.north);
+\draw[arrow] (A.south) -- (C1.north);
+\draw[arrow] (C1.east) -- node[above,font=\scriptsize] {Đúng} (E1.west);
+\draw[arrow] (C1.south) -- node[right,font=\scriptsize] {Sai} (U.north);
+\draw[arrow] (U.south) -- (OK.north);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Flowchart xử lý Trigger 2: bảo vệ đơn hàng và đồng bộ tổng tiền}
+\end{figure}

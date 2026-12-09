@@ -1,0 +1,50 @@
+% Native TikZ rendering of the flowchart in docs/2.1.md.
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth,max totalheight=0.82\textheight,center}
+\begin{tikzpicture}[node distance=4.5mm,
+  every node/.style={font=\small,align=center},
+  process/.style={rectangle,rounded corners=2pt,draw=sqlborder,fill=sqlbg,text width=7.5cm,minimum height=8mm,inner sep=4pt},
+  terminal/.style={process,rounded corners=10pt,fill=flowbg},
+  decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
+  failure/.style={process,text width=2.6cm,fill=placeholderbg},
+  arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
+\node[terminal] (S) {Bắt đầu sp\_UpdateSanPham};
+\node[decision,below=of S] (C1) {(MaSanPham, size) tồn tại trong SanPham?};
+\node[decision,below=of C1] (C2) {TenSanPham khác rỗng?};
+\node[decision,below=of C2] (C3) {MaDanhMuc tồn tại trong DanhMuc?};
+\node[decision,below=of C3] (C4) {GiaGiamThem \textgreater{}= 0 và (MucGiaApDung NULL hoặc \textgreater{} 0)?};
+\node[process,below=of C4] (G) {Xác định GiaHieuLuc (từ tham số hoặc LichSuGia gần nhất)};
+\node[decision,below=of G] (C5) {GiaHieuLuc IS NULL hoặc GiaGiamThem \textless{} GiaHieuLuc?};
+\node[process,below=of C5] (T1) {BEGIN TRANSACTION: UPDATE SanPham};
+\node[decision,below=of T1] (C6) {Có truyền MucGiaApDung mới?};
+\node[process,below=of C6] (T2) {Upsert mốc giá ngày hôm nay vào LichSuGia};
+\node[process,below=of T2] (T3) {COMMIT TRANSACTION và SELECT kết quả};
+\node[terminal,below=of T3] (END) {Kết thúc};
+\node[failure,right=9mm of C1] (E1) {THROW 50011};
+\node[failure,right=9mm of C2] (E2) {THROW 50012};
+\node[failure,right=9mm of C3] (E3) {THROW 50013};
+\node[failure,right=9mm of C4] (E4) {THROW 50014};
+\node[failure,right=9mm of C5] (E5) {THROW 50015};
+\coordinate (bypass) at ([xshift=-8mm]current bounding box.west);
+\draw[arrow] (S.south) -- (C1.north);
+\draw[arrow] (C1.east) -- node[above,font=\scriptsize] {Sai} (E1.west);
+\draw[arrow] (C1.south) -- node[right,font=\scriptsize] {Đúng} (C2.north);
+\draw[arrow] (C2.east) -- node[above,font=\scriptsize] {Sai} (E2.west);
+\draw[arrow] (C2.south) -- node[right,font=\scriptsize] {Đúng} (C3.north);
+\draw[arrow] (C3.east) -- node[above,font=\scriptsize] {Sai} (E3.west);
+\draw[arrow] (C3.south) -- node[right,font=\scriptsize] {Đúng} (C4.north);
+\draw[arrow] (C4.east) -- node[above,font=\scriptsize] {Sai} (E4.west);
+\draw[arrow] (C4.south) -- node[right,font=\scriptsize] {Đúng} (G.north);
+\draw[arrow] (G.south) -- (C5.north);
+\draw[arrow] (C5.east) -- node[above,font=\scriptsize] {Sai} (E5.west);
+\draw[arrow] (C5.south) -- node[right,font=\scriptsize] {Đúng} (T1.north);
+\draw[arrow] (T1.south) -- (C6.north);
+\draw[arrow] (C6.south) -- node[right,font=\scriptsize] {Có} (T2.north);
+\draw[arrow] (C6.west) -- node[above,font=\scriptsize,text width=2.2cm] {Không} (bypass |- C6.west) |- (T3.west);
+\draw[arrow] (T2.south) -- (T3.north);
+\draw[arrow] (T3.south) -- (END.north);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Flowchart xử lý thủ tục sp\_UpdateSanPham}
+\end{figure}

@@ -1,0 +1,53 @@
+% Native TikZ rendering of the flowchart in docs/2.1.md.
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth,max totalheight=0.82\textheight,center}
+\begin{tikzpicture}[node distance=4.5mm,
+  every node/.style={font=\small,align=center},
+  process/.style={rectangle,rounded corners=2pt,draw=sqlborder,fill=sqlbg,text width=7.5cm,minimum height=8mm,inner sep=4pt},
+  terminal/.style={process,rounded corners=10pt,fill=flowbg},
+  decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
+  failure/.style={process,text width=2.6cm,fill=placeholderbg},
+  arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
+\node[terminal] (S) {Bắt đầu sp\_InsertSanPham};
+\node[process,below=of S] (N) {Chuẩn hóa chuỗi đầu vào};
+\node[decision,below=of N] (C1) {MaSanPham hoặc TenSanPham rỗng?};
+\node[decision,below=of C1] (C2) {size thuộc S/M/L/Standard?};
+\node[decision,below=of C2] (C3) {MucGiaApDung \textgreater{} 0  và GiaGiamThem IS NOT NULL và 0 \textless{}= GiaGiamThem  \textless{} MucGiaApDung?};
+\node[decision,below=of C3] (C4) {MaDanhMuc tồn tại trong DanhMuc?};
+\node[decision,below=of C4] (C5) {Cặp (MaSanPham, size) đã tồn tại?};
+\node[decision,below=of C5] (C6) {LoaiSP và thông số bảng con hợp lệ?};
+\node[process,below=of C6] (T1) {BEGIN TRANSACTION};
+\node[process,below=of T1] (T2) {INSERT SanPham + INSERT LichSuGia};
+\node[process,below=of T2] (T3) {INSERT bảng con (DoUong / DoAn / Topping / Combo)};
+\node[process,below=of T3] (T4) {COMMIT TRANSACTION và SELECT trả về sản phẩm mới};
+\node[terminal,below=of T4] (END) {Kết thúc};
+\node[failure,right=9mm of C1] (E1) {THROW 50001};
+\node[failure,right=9mm of C2] (E2) {THROW 50002};
+\node[failure,right=9mm of C3] (E3) {THROW 50003};
+\node[failure,right=9mm of C4] (E4) {THROW 50004};
+\node[failure,right=9mm of C5] (E5) {THROW 50005};
+\node[failure,right=9mm of C6] (E6) {THROW 50006};
+\coordinate (bypass) at ([xshift=-8mm]current bounding box.west);
+\draw[arrow] (S.south) -- (N.north);
+\draw[arrow] (N.south) -- (C1.north);
+\draw[arrow] (C1.east) -- node[above,font=\scriptsize] {Đúng} (E1.west);
+\draw[arrow] (C1.south) -- node[right,font=\scriptsize] {Sai} (C2.north);
+\draw[arrow] (C2.east) -- node[above,font=\scriptsize] {Sai} (E2.west);
+\draw[arrow] (C2.south) -- node[right,font=\scriptsize] {Đúng} (C3.north);
+\draw[arrow] (C3.east) -- node[above,font=\scriptsize] {Sai} (E3.west);
+\draw[arrow] (C3.south) -- node[right,font=\scriptsize] {Đúng} (C4.north);
+\draw[arrow] (C4.east) -- node[above,font=\scriptsize] {Sai} (E4.west);
+\draw[arrow] (C4.south) -- node[right,font=\scriptsize] {Đúng} (C5.north);
+\draw[arrow] (C5.east) -- node[above,font=\scriptsize] {Đúng} (E5.west);
+\draw[arrow] (C5.south) -- node[right,font=\scriptsize] {Sai} (C6.north);
+\draw[arrow] (C6.east) -- node[above,font=\scriptsize] {Sai} (E6.west);
+\draw[arrow] (C6.south) -- node[right,font=\scriptsize] {Đúng} (T1.north);
+\draw[arrow] (T1.south) -- (T2.north);
+\draw[arrow] (T2.south) -- (T3.north);
+\draw[arrow] (T3.south) -- (T4.north);
+\draw[arrow] (T4.south) -- (END.north);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Flowchart xử lý thủ tục sp\_InsertSanPham}
+\end{figure}
