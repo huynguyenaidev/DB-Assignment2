@@ -1,13 +1,3 @@
--- ============================================================================
--- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
--- PHẦN 2.1: THỦ TỤC INSERT / UPDATE / DELETE DỮ LIỆU VÀO 1 BẢNG (SanPham)
--- Màn hình ứng dụng (Phần 3 - Yêu cầu 1): /quan-ly-san-pham
--- Quy ước mã lỗi THROW:
---   - 50001..50006: sp_InsertSanPham
---   - 50011..50015: sp_UpdateSanPham
---   - 50021..50026: sp_DeleteSanPham
--- ============================================================================
-
 USE AssignmentDB;
 GO
 
@@ -15,14 +5,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- ============================================================================
--- 2.1.a THỦ TỤC INSERT: sp_InsertSanPham
--- Mục đích: Thêm mới 1 phiên bản sản phẩm (MaSanPham, size) vào bảng SanPham,
---           đồng thời khởi tạo mức giá hiệu lực ban đầu trong LichSuGia và bản
---           ghi chuyên biệt tại đúng 1 trong 4 bảng con (DoUong / DoAn /
---           Topping / Combo) trong cùng một giao tác (TRANSACTION).
--- ============================================================================
-CREATE OR ALTER PROCEDURE dbo.sp_InsertSanPham
+CREATE OR ALTER PROCEDURE dbo.sp_InsertSanPham -- 2.1.a
     @MaSanPham    VARCHAR(20),
     @size         VARCHAR(20),
     @TenSanPham   NVARCHAR(150),
@@ -31,19 +14,18 @@ CREATE OR ALTER PROCEDURE dbo.sp_InsertSanPham
     @Nhan         NVARCHAR(50)   = NULL,
     @MaDanhMuc    VARCHAR(20),
     @MucGiaApDung DECIMAL(18, 2),
-    @LoaiSP       VARCHAR(20),                 -- 'DoUong' | 'DoAn' | 'Topping' | 'Combo'
-    @DungTich     INT            = 350,        -- Dùng khi @LoaiSP = 'DoUong'
-    @DinhLuong    DECIMAL(10, 2) = 100.00,     -- Dùng khi @LoaiSP = 'DoAn'
-    @NgayNhap     DATE           = NULL,       -- Dùng khi @LoaiSP = 'DoAn'
-    @HanSuDung    DATE           = NULL,       -- Dùng khi @LoaiSP = 'DoAn'
-    @CachBaoQuan  NVARCHAR(255)  = NULL,       -- Dùng khi @LoaiSP = 'DoAn'
-    @TrongLuong   DECIMAL(10, 2) = 30.00       -- Dùng khi @LoaiSP = 'Topping'
+    @LoaiSP       VARCHAR(20),
+    @DungTich     INT            = 350,
+    @DinhLuong    DECIMAL(10, 2) = 100.00,
+    @NgayNhap     DATE           = NULL,
+    @HanSuDung    DATE           = NULL,
+    @CachBaoQuan  NVARCHAR(255)  = NULL,
+    @TrongLuong   DECIMAL(10, 2) = 30.00
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    -- Chuẩn hóa chuỗi đầu vào
     SET @MaSanPham  = UPPER(LTRIM(RTRIM(@MaSanPham)));
     SET @size       = LTRIM(RTRIM(@size));
     SET @TenSanPham = LTRIM(RTRIM(@TenSanPham));
@@ -169,13 +151,7 @@ BEGIN
 END;
 GO
 
--- ============================================================================
--- 2.1.b THỦ TỤC UPDATE: sp_UpdateSanPham
--- Mục đích: Cập nhật thông tin phiên bản sản phẩm (MaSanPham, size) trong bảng
---           SanPham và tùy chọn điều chỉnh giá niêm yết hiện hành vào bảng
---           LichSuGia tại ngày hiện tại.
--- ============================================================================
-CREATE OR ALTER PROCEDURE dbo.sp_UpdateSanPham
+CREATE OR ALTER PROCEDURE dbo.sp_UpdateSanPham -- 2.1.b
     @MaSanPham    VARCHAR(20),
     @size         VARCHAR(20),
     @TenSanPham   NVARCHAR(150),
@@ -313,14 +289,7 @@ BEGIN
 END;
 GO
 
--- ============================================================================
--- 2.1.c THỦ TỤC DELETE: sp_DeleteSanPham
--- Mục đích: Xóa an toàn một phiên bản sản phẩm (MaSanPham, size) khỏi bảng
---           SanPham sau khi kiểm tra đầy đủ ràng buộc nghiệp vụ & lịch sử
---           giao dịch (DongDonHang, ComboBaoGomSP, SanPhamApDungDuocVoucher,
---           DoAn_Topping, DoUong_Topping).
--- ============================================================================
-CREATE OR ALTER PROCEDURE dbo.sp_DeleteSanPham
+CREATE OR ALTER PROCEDURE dbo.sp_DeleteSanPham -- 2.1.c
     @MaSanPham VARCHAR(20),
     @size      VARCHAR(20)
 AS
@@ -388,7 +357,7 @@ BEGIN
         THROW 50026, N'Lỗi (50026): Không thể xóa sản phẩm vì đang có cấu hình đi kèm Topping (DoAn_Topping / DoUong_Topping).', 1;
     END
 
-    -- 6. Xóa an toàn trong giao dịch
+    -- 6. Thực hiện giao dịch
     BEGIN TRY
         BEGIN TRANSACTION;
 

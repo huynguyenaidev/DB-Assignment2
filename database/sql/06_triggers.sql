@@ -1,12 +1,3 @@
--- ============================================================================
--- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
--- PHẦN 2.2: TRIGGER (1 TRIGGER TRÊN 1 BẢNG & 1 TRIGGER ẢNH HƯỞNG > 1 BẢNG)
--- Quy ước mã lỗi THROW:
---   - 50031..50033: trg_PhanCongCa_KiemTraLichTruc (1 bảng: PhanCongCa)
---   - 50041       : trg_DongDonHang_CapNhatTongTien (>1 bảng: DongDonHang -> DonHang)
--- Màn hình ứng dụng (Phần 3 - Yêu cầu 2): /dat-hang (gắn Trigger 2.2.b)
--- ============================================================================
-
 USE AssignmentDB;
 GO
 
@@ -14,29 +5,14 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- ============================================================================
--- 2.2.a TRIGGER 1 (TRÊN 1 BẢNG DỮ LIỆU: PhanCongCa)
--- Tên: trg_PhanCongCa_KiemTraLichTruc
--- Sự kiện: AFTER INSERT, UPDATE, DELETE ON dbo.PhanCongCa
--- Mục đích:
---   1. Bảo toàn dữ liệu chấm công: cấm sửa hoặc xóa các lượt phân công ca đã
---      hoàn thành (TrangThai = 'DaHoanThanh').
---   2. Kiểm soát lịch trực liên dòng (cross-row) của từng nhân viên trong cùng
---      1 ngày (chỉ tính các ca chưa hủy TrangThai <> 'DaHuy'):
---        - Mỗi nhân viên chỉ được trực tối đa 2 ca hoạt động / ngày.
---        - Trong cùng 1 ngày, một nhân viên không được phân công làm việc tại
---          2 chi nhánh khác nhau.
--- Ghi chú: Các quy tắc trên phụ thuộc nhiều dòng hoặc so sánh trạng thái cũ/mới
---          (deleted vs inserted) nên KHÔNG thể định nghĩa bằng CHECK constraint.
--- ============================================================================
-CREATE OR ALTER TRIGGER dbo.trg_PhanCongCa_KiemTraLichTruc
+CREATE OR ALTER TRIGGER dbo.trg_PhanCongCa_KiemTraLichTruc -- 2.2.a
 ON dbo.PhanCongCa
 AFTER INSERT, UPDATE, DELETE
 AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Bỏ qua nếu thao tác DML không tác động tới dòng nào
+    -- Bỏ qua nếu thao tác DML không sửa dòng nào
     IF NOT EXISTS (SELECT 1 FROM inserted) AND NOT EXISTS (SELECT 1 FROM deleted)
         RETURN;
 
@@ -63,6 +39,7 @@ BEGIN
                 SELECT DISTINCT MaNV, NgayTruc
                 FROM inserted
             ) AS i
+                -- Nối lại để đếm mọi ca hiện có của các cặp đó.
                 ON p.MaNV = i.MaNV
                AND p.NgayTruc = i.NgayTruc
             WHERE p.TrangThai <> 'DaHuy'
@@ -87,6 +64,7 @@ BEGIN
                AND p.NgayTruc = i.NgayTruc
             WHERE p.TrangThai <> 'DaHuy'
             GROUP BY p.MaNV, p.NgayTruc
+            -- Đếm số lượng chi nhánh khác nhau
             HAVING COUNT(DISTINCT p.MaChiNhanh) > 1
         )
         BEGIN
@@ -98,19 +76,6 @@ BEGIN
 END;
 GO
 
--- ============================================================================
--- 2.2.b TRIGGER 2 (ẢNH HƯỞNG TỚI > 1 BẢNG DỮ LIỆU: DongDonHang -> DonHang)
--- Tên: trg_DongDonHang_CapNhatTongTien
--- Sự kiện: AFTER INSERT, UPDATE, DELETE ON dbo.DongDonHang
--- Màn hình ứng dụng (Phần 3 - Yêu cầu 2): /dat-hang (Giỏ hàng & Đặt hàng)
--- Mục đích:
---   1. Kiểm tra chéo sang bảng DonHang: chặn mọi thao tác thêm, sửa, xóa dòng
---      chi tiết trên đơn hàng đã hoàn thành (TrangThaiDon = 'HoanThanh') hoặc
---      đã thanh toán (TrangThaiThanhToan = 'DaThanhToan').
---   2. Tự động tính lại và đồng bộ cột dẫn xuất DonHang.TongTien từ tổng
---      SUM(SoLuong * DonGia) của các dòng thuộc đơn hàng bị tác động (hỗ trợ
---      đầy đủ cả DML nhiều dòng / xóa sạch dòng trong đơn -> TongTien = 0).
--- ============================================================================
 CREATE OR ALTER TRIGGER dbo.trg_DongDonHang_CapNhatTongTien
 ON dbo.DongDonHang
 AFTER INSERT, UPDATE, DELETE
@@ -153,6 +118,7 @@ BEGIN
     FROM dbo.DonHang AS dh
     INNER JOIN @AffectedOrders AS a
         ON dh.MaDonHang = a.MaDonHang
+    -- OUTER APPLY tính tổng riêng cho từng đơn bị ảnh hưởng.
     OUTER APPLY (
         SELECT SUM(CAST(ddh.SoLuong AS DECIMAL(18, 2)) * ddh.DonGia) AS TongTienMoi
         FROM dbo.DongDonHang AS ddh
