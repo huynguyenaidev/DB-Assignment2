@@ -53,13 +53,16 @@ ORDER BY HanSuDung ASC;
 
 \begin{table}[H]
     \centering
-    \small
+    \footnotesize
+    \setstretch{1.08}
+    \setlength{\tabcolsep}{3.5pt}
+    \renewcommand{\arraystretch}{1.15}
     \caption{So sánh hiệu năng truy vấn trên \texttt{VoucherCaNhan} (100.008 dòng) trước và sau Chỉ mục 1}
-    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.8cm}}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{3.7cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}X@{}}
         \toprule
         \textbf{Tiêu chí đo} & \textbf{Trước khi đánh chỉ mục} & \textbf{Sau khi đánh chỉ mục} & \textbf{Nhận xét cải thiện} \\
         \midrule
-        Toán tử chính (Execution Plan) & \texttt{Clustered Index Scan} (85\%) + \texttt{Sort} (15\%) & \texttt{Index Seek (NonClustered)} (100\%) & Loại bỏ hoàn toàn Scan, Sort và Key Lookup \\
+        Toán tử chính (Exec.\ Plan) & \texttt{Clustered Index Scan} (85\%) + \texttt{Sort} (15\%) & \texttt{Index Seek (NonClustered)} (100\%) & Loại bỏ hoàn toàn Scan, Sort và Key Lookup \\
         \texttt{logical reads} (trang 8\,KB) & 848 & 3 & Giảm \textbf{99,65\%} số trang đọc \\
         \texttt{CPU time} / \texttt{elapsed time} & 15\,ms / 56\,ms & 0\,ms / 54\,ms & Giảm CPU về 0\,ms (elapsed chịu chi phí hiển thị SSMS) \\
         \bottomrule
@@ -120,9 +123,12 @@ GROUP BY MaSanPham, size;
 
 \begin{table}[H]
     \centering
-    \small
+    \footnotesize
+    \setstretch{1.08}
+    \setlength{\tabcolsep}{3.5pt}
+    \renewcommand{\arraystretch}{1.15}
     \caption{So sánh hiệu năng truy vấn trên \texttt{DongDonHang} (160.017 dòng) trước và sau Chỉ mục 2}
-    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.8cm}}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.45cm} >{\raggedright\arraybackslash}p{3.7cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}X@{}}
         \toprule
         \textbf{Tiêu chí đo} & \textbf{Trước khi đánh chỉ mục} & \textbf{Sau khi đánh chỉ mục} & \textbf{Nhận xét cải thiện} \\
         \midrule
@@ -192,13 +198,16 @@ ORDER BY ThoiGianDat DESC;
 
 \begin{table}[H]
     \centering
-    \small
+    \footnotesize
+    \setstretch{1.08}
+    \setlength{\tabcolsep}{3.5pt}
+    \renewcommand{\arraystretch}{1.15}
     \caption{So sánh hiệu năng truy vấn trên \texttt{DonHang} (80.008 dòng) trước và sau Chỉ mục 3}
-    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{3.8cm}}
+    \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{3.7cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}X@{}}
         \toprule
         \textbf{Tiêu chí đo} & \textbf{Trước khi đánh chỉ mục} & \textbf{Sau khi đánh chỉ mục} & \textbf{Nhận xét cải thiện} \\
         \midrule
-        Toán tử chính (Execution Plan) & \texttt{Clustered Index Scan} (93\%) + \texttt{Top N Sort} (7\%) & \texttt{Index Seek (NonClustered)} (100\%) + \texttt{Top} & Loại bỏ Scan, Sort \& Key Lookup; chỉ lập chỉ mục 64.007/80.008 dòng \\
+        Toán tử chính (Exec.\ Plan) & \texttt{Clustered Index Scan} (93\%) + \texttt{Top N Sort} (7\%) & \texttt{Index Seek (NonClustered)} (100\%) + \texttt{Top} & Loại bỏ Scan, Sort \& Key Lookup; chỉ lập chỉ mục 64.007/80.008 dòng \\
         \texttt{logical reads} (trang 8\,KB) & 1.281 & 3 & Giảm \textbf{99,77\%} số trang đọc \\
         \texttt{CPU time} / \texttt{elapsed time} & 16\,ms / 83\,ms & 0\,ms / 37\,ms & Giảm CPU về 0\,ms, giảm 55\% elapsed \\
         \bottomrule

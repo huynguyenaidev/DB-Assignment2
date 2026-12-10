@@ -29,7 +29,7 @@
     framesep=6pt,
     xleftmargin=12pt,
     xrightmargin=6pt,
-    basicstyle=\color{sqlbasic}\ttfamily\small\linespread{1.05}\selectfont,
+    basicstyle=\color{sqlbasic}\ttfamily\fontsize{7.5pt}{8.8pt}\selectfont,
     commentstyle=\color{sqlcomment},
     stringstyle=\color{sqlstring},
     keywordstyle=\color{sqlkeyword}\bfseries,
@@ -37,7 +37,8 @@
     numbersep=8pt,
     numberstyle=\tiny\color{gray},
     breaklines=true,
-    breakatwhitespace=false,
+    breakatwhitespace=true,
+    breakautoindent=true,
     showstringspaces=false,
     tabsize=4,
     columns=flexible,
@@ -103,7 +104,7 @@
 \newcommand{\reportscreenshot}[2]{%
     \begin{figure}[H]
         \centering
-        \includegraphics[width=0.99\textwidth,cfbox=sqlborder 0.5pt 0pt]{#1}
+        \includegraphics[width=0.9\textwidth,cfbox=sqlborder 0.5pt 0pt]{#1}
         \caption{#2}
     \end{figure}
 }
