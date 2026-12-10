@@ -29,7 +29,7 @@ export default function Navbar() {
               <div className="text-sm font-bold text-stone-900 leading-tight">
                 Cafe Nhóm 2 — BTL2
               </div>
-              <div className="text-xs text-stone-500">Mock Prototype</div>
+              <div className="text-xs text-stone-500">SQL Server 2022</div>
             </div>
           </Link>
 
@@ -50,6 +50,17 @@ export default function Navbar() {
                 </Link>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setShowLogs((v) => !v)}
+              className={`ml-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                showLogs
+                  ? 'border-amber-700 bg-amber-50 text-amber-900'
+                  : 'border-stone-200 text-stone-600 hover:bg-stone-50'
+              }`}
+            >
+              SQL Log ({sqlLogs.length})
+            </button>
           </nav>
         </div>
       </header>
@@ -58,7 +69,7 @@ export default function Navbar() {
         <div className="fixed bottom-4 right-4 z-50 w-[92vw] max-w-lg rounded-2xl border border-stone-200 bg-stone-900 p-4 text-stone-100 shadow-2xl">
           <div className="mb-2 flex items-center justify-between border-b border-stone-700 pb-2">
             <div className="text-xs font-bold uppercase tracking-wider text-amber-400">
-              Mô phỏng SQL Server Execution Log
+              SQL Server Execution Log
             </div>
             <div className="flex items-center gap-2">
               <button

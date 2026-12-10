@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CakeSlice,
@@ -16,11 +16,10 @@ import {
   Search,
   ShoppingBag,
   Sparkles,
-  Trash2,
   X,
 } from 'lucide-react';
 import { useDb } from '../lib/DbContext';
-import { SanPham } from '../lib/types';
+import { DonHang, EligibleVoucher, OrderDiscountResult, SanPham } from '../lib/types';
 
 function CategoryIcon({ maDanhMuc, className = 'h-6 w-6' }: { maDanhMuc: string; className?: string }) {
   switch (maDanhMuc) {
@@ -47,6 +46,8 @@ const QUICK_NOTES = ['Ít đá', 'Không đá', 'Ít ngọt', 'Nhiều sữa'];
 
 export default function DatHangPage() {
   const {
+    loading,
+    dbError,
     chiNhanhs,
     chiNhanhSanPhams,
     danhMucs,
@@ -54,19 +55,19 @@ export default function DatHangPage() {
     khachHangs,
     donHangs,
     dongDonHangs,
-    vouchers,
-    voucherCaNhans,
     createNewOrder,
     addDongDonHang,
     updateDongDonHang,
     deleteDongDonHang,
     completeDonHang,
-    fnTinhTongGiamGiaDonHang,
+    fetchEligibleVouchers,
+    fetchOrderDiscount,
+    fetchRecentOrdersByCustomer,
     getCurrentRank,
   } = useDb();
 
-  const [selectedKh, setSelectedKh] = useState(khachHangs[0]?.MaKH ?? 'KH01');
-  const [selectedCn, setSelectedCn] = useState(chiNhanhs[0]?.MaChiNhanh ?? 'CN01');
+  const [selectedKh, setSelectedKh] = useState('KH01');
+  const [selectedCn, setSelectedCn] = useState('CN01');
   const [filterDm, setFilterDm] = useState('ALL');
   const [showSearch, setShowSearch] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -81,8 +82,17 @@ export default function DatHangPage() {
 
   // Đơn hàng & giỏ hàng
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
+  const [recentOrders, setRecentOrders] = useState<DonHang[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [selectedVouchers, setSelectedVouchers] = useState<{ MaVoucher: string; ID: number }[]>([]);
+  const [eligibleVouchers, setEligibleVouchers] = useState<EligibleVoucher[]>([]);
+  const [discountSummary, setDiscountSummary] = useState<OrderDiscountResult>({
+    giamHang: 0,
+    giamVoucher: 0,
+    tongGiam: 0,
+    thanhToan: 0,
+  });
+  const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const activeOrder = useMemo(
@@ -101,46 +111,75 @@ export default function DatHangPage() {
   );
 
   const orderKh = activeOrder?.MaKH ?? selectedKh;
-  const today = new Date().toISOString().slice(0, 10);
+  const currentRank = getCurrentRank(orderKh);
 
-  const ownedAvailableVouchers = useMemo(
-    () =>
-      voucherCaNhans.filter(
-        (vc) => vc.MaNguoiSoHuu === orderKh && vc.TrangThai === 'ChuaSuDung'
-      ),
-    [voucherCaNhans, orderKh]
+  // Chỉ mục 3 (IX_DonHang_MaKH_ThoiGianDat): tải lịch sử đơn gần nhất của khách đang chọn
+  useEffect(() => {
+    if (!selectedKh || loading) return;
+    let cancelled = false;
+    void fetchRecentOrdersByCustomer(selectedKh).then((rows) => {
+      if (!cancelled) setRecentOrders(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedKh, donHangs, loading, fetchRecentOrdersByCustomer]);
+
+  const canQueryVouchers = Boolean(
+    activeOrder &&
+      activeOrder.TrangThaiDon !== 'HoanThanh' &&
+      activeOrder.TrangThaiThanhToan !== 'DaThanhToan' &&
+      activeOrder.TongTien > 0
   );
 
-  const currentRank = getCurrentRank(orderKh);
+  // Hàm 2.4.b (dbo.fn_LayVoucherKhaDungChoDonHang): lọc voucher từ ví theo đơn hàng đang mở
+  useEffect(() => {
+    if (!canQueryVouchers || !activeOrder) return;
+    let cancelled = false;
+    void fetchEligibleVouchers(activeOrder.MaDonHang).then((rows) => {
+      if (!cancelled) setEligibleVouchers(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [canQueryVouchers, activeOrder, activeLines.length, fetchEligibleVouchers]);
+
+  const displayedEligibleVouchers = useMemo(
+    () => (canQueryVouchers ? eligibleVouchers : []),
+    [canQueryVouchers, eligibleVouchers]
+  );
 
   const effectiveSelectedVouchers = useMemo(() => {
     if (!activeOrder) return [];
-    return selectedVouchers.filter((sel) => {
-      const owned = ownedAvailableVouchers.find(
-        (v) => v.MaVoucher === sel.MaVoucher && v.ID === sel.ID
-      );
-      const info = vouchers.find((v) => v.MaVoucher === sel.MaVoucher);
-      if (!owned || !info) return false;
-      return owned.HanSuDung >= today && activeOrder.TongTien >= info.DieuKienApDung;
-    });
-  }, [activeOrder, selectedVouchers, ownedAvailableVouchers, vouchers, today]);
+    return selectedVouchers.filter((sel) =>
+      displayedEligibleVouchers.some(
+        (v) => v.MaVoucher === sel.MaVoucher && v.ID === sel.ID && v.CoTheApDung
+      )
+    );
+  }, [activeOrder, selectedVouchers, displayedEligibleVouchers]);
 
-  const discountSummary = useMemo(() => {
-    if (!activeOrder) {
-      return {
-        giamHang: 0,
-        giamVoucher: 0,
-        tongGiam: 0,
-        chiTiet: [] as string[],
-        voucherDiscounts: [] as { MaVoucher: string; ID: number; soTienThucGiam: number }[],
-      };
-    }
-    return fnTinhTongGiamGiaDonHang(
+  // Hàm 2.4.a (dbo.fn_TinhTongGiamGiaDonHang): tính tổng giảm giá trực tiếp từ SQL Server
+  useEffect(() => {
+    if (!activeOrder || activeOrder.TongTien <= 0) return;
+    let cancelled = false;
+    void fetchOrderDiscount(
       activeOrder.MaKH,
       activeOrder.TongTien,
       effectiveSelectedVouchers
-    );
-  }, [activeOrder, effectiveSelectedVouchers, fnTinhTongGiamGiaDonHang]);
+    ).then((summary) => {
+      if (!cancelled) setDiscountSummary(summary);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeOrder, effectiveSelectedVouchers, fetchOrderDiscount]);
+
+  const displayedDiscount = useMemo<OrderDiscountResult>(() => {
+    if (!activeOrder || activeOrder.TongTien <= 0) {
+      return { giamHang: 0, giamVoucher: 0, tongGiam: 0, thanhToan: 0 };
+    }
+    return discountSummary;
+  }, [activeOrder, discountSummary]);
 
   // Gom sản phẩm theo MaSanPham & lọc theo ChiNhanhBaoGomSP của chi nhánh đang chọn
   const groupedProducts = useMemo(() => {
@@ -206,25 +245,35 @@ export default function DatHangPage() {
     setChosenNote('');
   };
 
-  const handleConfirmAdd = () => {
-    if (!selectedVariant) return;
-    let orderId = activeOrderId;
-    const existing = donHangs.find((d) => d.MaDonHang === orderId);
-    if (!orderId || !existing || existing.TrangThaiDon === 'HoanThanh') {
-      orderId = createNewOrder(selectedKh, selectedCn, 'UngDung');
-      setActiveOrderId(orderId);
-      setSelectedVouchers([]);
-    }
-    const res = addDongDonHang(
-      orderId,
-      selectedVariant.MaSanPham,
-      selectedVariant.size,
-      chosenQty,
-      chosenNote.trim()
-    );
-    setFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      setCustomizingMaSp(null);
+  const handleConfirmAdd = async () => {
+    if (!selectedVariant || busy) return;
+    setBusy(true);
+    try {
+      let orderId = activeOrderId;
+      const existing = donHangs.find((d) => d.MaDonHang === orderId);
+      if (!orderId || !existing || existing.TrangThaiDon === 'HoanThanh') {
+        const created = await createNewOrder(selectedKh, selectedCn, 'UngDung');
+        if (!created.ok || !created.data) {
+          setFeedback({ ok: false, text: created.message });
+          return;
+        }
+        orderId = created.data.MaDonHang;
+        setActiveOrderId(orderId);
+        setSelectedVouchers([]);
+      }
+      const res = await addDongDonHang(
+        orderId,
+        selectedVariant.MaSanPham,
+        selectedVariant.size,
+        chosenQty,
+        chosenNote.trim()
+      );
+      setFeedback({ ok: res.ok, text: res.message });
+      if (res.ok) {
+        setCustomizingMaSp(null);
+      }
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -242,12 +291,44 @@ export default function DatHangPage() {
     });
   };
 
-  const handleComplete = () => {
-    if (!activeOrder || activeOrder.TrangThaiDon === 'HoanThanh') return;
-    const res = completeDonHang(activeOrder.MaDonHang, effectiveSelectedVouchers);
-    setFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) {
-      setSelectedVouchers([]);
+  const handleUpdateLine = async (
+    MaDonHang: string,
+    STTDong: number,
+    SoLuong: number,
+    GhiChu: string
+  ) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await updateDongDonHang(MaDonHang, STTDong, SoLuong, GhiChu);
+      setFeedback({ ok: res.ok, text: res.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteLine = async (MaDonHang: string, STTDong: number) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await deleteDongDonHang(MaDonHang, STTDong);
+      setFeedback({ ok: res.ok, text: res.message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleComplete = async () => {
+    if (!activeOrder || activeOrder.TrangThaiDon === 'HoanThanh' || busy) return;
+    setBusy(true);
+    try {
+      const res = await completeDonHang(activeOrder.MaDonHang, effectiveSelectedVouchers);
+      setFeedback({ ok: res.ok, text: res.message });
+      if (res.ok) {
+        setSelectedVouchers([]);
+      }
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -305,7 +386,37 @@ export default function DatHangPage() {
             ))}
           </select>
         </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold text-amber-900">Đơn hàng:</span>
+          <select
+            value={activeOrderId ?? ''}
+            onChange={(e) => {
+              const nextId = e.target.value || null;
+              setActiveOrderId(nextId);
+              setSelectedVouchers([]);
+              if (nextId) {
+                const found = donHangs.find((d) => d.MaDonHang === nextId);
+                if (found) setSelectedCn(found.MaChiNhanh);
+              }
+            }}
+            className="rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 font-medium text-stone-800"
+          >
+            <option value="">+ Đơn mới (tự tạo khi thêm món)</option>
+            {recentOrders.map((dh) => (
+              <option key={dh.MaDonHang} value={dh.MaDonHang}>
+                {dh.MaDonHang} • {dh.TrangThaiDon} • {Number(dh.TongTien).toLocaleString('vi-VN')}đ
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
+
+      {dbError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+          Lỗi kết nối SQL Server: {dbError}
+        </div>
+      )}
 
       {/* Header giống app: Danh mục v | Search + Heart */}
       <div className="rounded-2xl border border-stone-200 bg-white p-4 shadow-2xs sm:p-5">
@@ -570,7 +681,7 @@ export default function DatHangPage() {
 
           {filteredGroups.length === 0 && (
             <div className="py-10 text-center text-sm text-stone-500">
-              Không tìm thấy món nào phù hợp.
+              {loading ? 'Đang tải thực đơn từ SQL Server...' : 'Không tìm thấy món nào phù hợp.'}
             </div>
           )}
         </div>
@@ -715,15 +826,22 @@ export default function DatHangPage() {
 
               <button
                 type="button"
-                onClick={handleConfirmAdd}
-                className="flex-1 rounded-xl bg-amber-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-700"
+                disabled={busy}
+                onClick={() => void handleConfirmAdd()}
+                className="flex-1 rounded-xl bg-amber-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-700 disabled:opacity-60"
               >
-                Thêm vào giỏ •{' '}
-                {(
-                  Math.max(0, selectedVariant.MucGiaApDung - selectedVariant.GiaGiamThem) *
-                  chosenQty
-                ).toLocaleString('vi-VN')}
-                đ
+                {busy ? (
+                  'Đang thêm vào SQL Server...'
+                ) : (
+                  <>
+                    Thêm vào giỏ •{' '}
+                    {(
+                      Math.max(0, selectedVariant.MucGiaApDung - selectedVariant.GiaGiamThem) *
+                      chosenQty
+                    ).toLocaleString('vi-VN')}
+                    đ
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -791,35 +909,38 @@ export default function DatHangPage() {
                   {activeOrder.TrangThaiDon !== 'HoanThanh' ? (
                     <div className="flex items-center gap-1.5">
                       <button
+                        disabled={busy}
                         onClick={() =>
-                          updateDongDonHang(
+                          void handleUpdateLine(
                             line.MaDonHang,
                             line.STTDong,
                             line.SoLuong - 1,
                             line.GhiChu
                           )
                         }
-                        className="h-7 w-7 rounded-lg border border-stone-300 bg-white text-sm font-bold hover:bg-stone-100"
+                        className="h-7 w-7 rounded-lg border border-stone-300 bg-white text-sm font-bold hover:bg-stone-100 disabled:opacity-50"
                       >
                         -
                       </button>
                       <span className="w-6 text-center text-sm font-semibold">{line.SoLuong}</span>
                       <button
+                        disabled={busy}
                         onClick={() =>
-                          updateDongDonHang(
+                          void handleUpdateLine(
                             line.MaDonHang,
                             line.STTDong,
                             line.SoLuong + 1,
                             line.GhiChu
                           )
                         }
-                        className="h-7 w-7 rounded-lg border border-stone-300 bg-white text-sm font-bold hover:bg-stone-100"
+                        className="h-7 w-7 rounded-lg border border-stone-300 bg-white text-sm font-bold hover:bg-stone-100 disabled:opacity-50"
                       >
                         +
                       </button>
                       <button
-                        onClick={() => deleteDongDonHang(line.MaDonHang, line.STTDong)}
-                        className="ml-1 rounded-lg px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50"
+                        disabled={busy}
+                        onClick={() => void handleDeleteLine(line.MaDonHang, line.STTDong)}
+                        className="ml-1 rounded-lg px-2 py-1 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
                       >
                         Xóa
                       </button>
@@ -834,22 +955,22 @@ export default function DatHangPage() {
             {activeOrder.TrangThaiDon !== 'HoanThanh' && (
               <div className="mt-4 space-y-2 border-t border-stone-100 pt-3">
                 <div className="text-xs font-bold text-stone-700">
-                  Áp dụng Voucher từ ví ({ownedAvailableVouchers.length} khả dụng):
+                  Áp dụng Voucher từ ví — Hàm fn_LayVoucherKhaDungChoDonHang (
+                  {displayedEligibleVouchers.filter((v) => v.CoTheApDung).length}/
+                  {displayedEligibleVouchers.length} khả dụng):
                 </div>
-                {ownedAvailableVouchers.length === 0 ? (
+                {displayedEligibleVouchers.length === 0 ? (
                   <div className="text-xs text-stone-400">
-                    Chưa có voucher khả dụng. Sang màn hình Hội viên để đổi điểm!
+                    Chưa có voucher chưa sử dụng trong ví. Sang màn hình Hội viên để đổi điểm!
                   </div>
                 ) : (
                   <div className="space-y-1.5">
-                    {ownedAvailableVouchers.map((vc) => {
-                      const info = vouchers.find((v) => v.MaVoucher === vc.MaVoucher);
-                      const minRequired = info?.DieuKienApDung ?? 0;
-                      const isExpired = vc.HanSuDung < today;
-                      const isEligible = activeOrder.TongTien >= minRequired && !isExpired;
+                    {displayedEligibleVouchers.map((vc) => {
+                      const isEligible = vc.CoTheApDung;
                       const checked = effectiveSelectedVouchers.some(
                         (s) => s.MaVoucher === vc.MaVoucher && s.ID === vc.ID
                       );
+                      const hsdText = String(vc.HanSuDung ?? '').slice(0, 10);
                       return (
                         <label
                           key={`${vc.MaVoucher}-${vc.ID}`}
@@ -868,18 +989,20 @@ export default function DatHangPage() {
                             />
                             <div>
                               <span className="font-medium text-stone-800">
-                                {info?.TenVoucher ?? vc.MaVoucher} (#{vc.ID})
+                                {vc.TenVoucher} (#{vc.ID})
                               </span>
-                              {!isEligible && (
+                              {isEligible ? (
+                                <div className="text-[11px] text-emerald-700">
+                                  Dự kiến giảm: -{vc.MucGiamDuKien.toLocaleString('vi-VN')}đ
+                                </div>
+                              ) : (
                                 <div className="text-[11px] text-rose-600">
-                                  {isExpired
-                                    ? 'Voucher đã hết hạn'
-                                    : `Cần đơn tối thiểu ${minRequired.toLocaleString('vi-VN')}đ`}
+                                  {vc.LyDoKhongHopLe ?? 'Không đủ điều kiện áp dụng'}
                                 </div>
                               )}
                             </div>
                           </div>
-                          <span className="text-stone-400">HSD: {vc.HanSuDung}</span>
+                          <span className="text-stone-400">HSD: {hsdText}</span>
                         </label>
                       );
                     })}
@@ -895,29 +1018,32 @@ export default function DatHangPage() {
                   {activeOrder.TongTien.toLocaleString('vi-VN')}đ
                 </span>
               </div>
-              {discountSummary.chiTiet.map((line, i) => (
-                <div key={i} className="text-xs text-emerald-700">
-                  • {line}
+              {displayedDiscount.giamHang > 0 && (
+                <div className="flex justify-between text-xs text-emerald-700">
+                  <span>• Ưu đãi hạng {currentRank.TenHang} ({currentRank.TiLeChietKhau}%):</span>
+                  <span>-{displayedDiscount.giamHang.toLocaleString('vi-VN')}đ</span>
                 </div>
-              ))}
+              )}
+              {displayedDiscount.giamVoucher > 0 && (
+                <div className="flex justify-between text-xs text-emerald-700">
+                  <span>• Giảm từ Voucher (fn_TinhTongGiamGiaDonHang):</span>
+                  <span>-{displayedDiscount.giamVoucher.toLocaleString('vi-VN')}đ</span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-dashed border-stone-200 pt-2 text-base font-bold text-amber-900">
                 <span>Thành tiền thanh toán:</span>
-                <span>
-                  {Math.max(0, activeOrder.TongTien - discountSummary.tongGiam).toLocaleString(
-                    'vi-VN'
-                  )}
-                  đ
-                </span>
+                <span>{displayedDiscount.thanhToan.toLocaleString('vi-VN')}đ</span>
               </div>
             </div>
 
             <div className="mt-5">
               {activeOrder.TrangThaiDon !== 'HoanThanh' ? (
                 <button
-                  onClick={handleComplete}
-                  className="w-full rounded-xl bg-amber-800 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-900"
+                  disabled={busy}
+                  onClick={() => void handleComplete()}
+                  className="w-full rounded-xl bg-amber-800 py-3 text-sm font-bold text-white shadow-sm hover:bg-amber-900 disabled:opacity-60"
                 >
-                  Xác nhận Đặt hàng & Thanh toán
+                  {busy ? 'Đang thanh toán...' : 'Xác nhận Đặt hàng & Thanh toán'}
                 </button>
               ) : (
                 <button

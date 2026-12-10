@@ -13,7 +13,7 @@ const beVietnamPro = Be_Vietnam_Pro({
 
 export const metadata: Metadata = {
   title: 'Hệ thống Quản lý Quán Cafe — BTL2 DB Nhóm 2',
-  description: 'Prototype 3 màn hình kết nối Mock DB chuẩn bị cho SQL Server',
+  description: 'Ứng dụng quản lý đặt đồ ăn thức uống quán cafe kết nối Microsoft SQL Server 2022',
 };
 
 export default function RootLayout({

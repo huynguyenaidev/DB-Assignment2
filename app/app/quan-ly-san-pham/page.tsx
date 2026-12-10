@@ -18,6 +18,8 @@ const EMPTY_FORM: SanPham = {
 
 export default function QuanLySanPhamPage() {
   const {
+    loading,
+    dbError,
     sanPhams,
     danhMucs,
     chiNhanhs,
@@ -34,6 +36,7 @@ export default function QuanLySanPhamPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingKey, setEditingKey] = useState<{ MaSanPham: string; size: string } | null>(null);
   const [form, setForm] = useState<SanPham>(EMPTY_FORM);
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
   const filtered = sanPhams.filter((sp) => {
@@ -59,16 +62,28 @@ export default function QuanLySanPhamPage() {
     setModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = editingKey ? spUpdateSanPham(form) : spInsertSanPham(form);
-    setFeedback({ ok: res.ok, text: res.message });
-    if (res.ok) setModalOpen(false);
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const res = editingKey ? await spUpdateSanPham(form) : await spInsertSanPham(form);
+      setFeedback({ ok: res.ok, text: res.message });
+      if (res.ok) setModalOpen(false);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleDelete = (MaSanPham: string, size: string) => {
-    const res = spDeleteSanPham(MaSanPham, size);
-    setFeedback({ ok: res.ok, text: res.message });
+  const handleDelete = async (MaSanPham: string, size: string) => {
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      const res = await spDeleteSanPham(MaSanPham, size);
+      setFeedback({ ok: res.ok, text: res.message });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const getDanhMucName = (ma: string) =>
@@ -114,6 +129,12 @@ export default function QuanLySanPhamPage() {
           )}
         </div>
       </div>
+
+      {dbError && (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
+          Lỗi kết nối SQL Server: {dbError}
+        </div>
+      )}
 
       {feedback && (
         <div
@@ -224,8 +245,8 @@ export default function QuanLySanPhamPage() {
                         return (
                           <select
                             value={st}
-                            onChange={(e) => {
-                              const res = setBranchProductStatus(
+                            onChange={async (e) => {
+                              const res = await setBranchProductStatus(
                                 scope,
                                 sp.MaSanPham,
                                 sp.size,
@@ -254,7 +275,7 @@ export default function QuanLySanPhamPage() {
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={9} className="px-4 py-8 text-center text-stone-500">
-                    Không tìm thấy sản phẩm nào phù hợp.
+                    {loading ? 'Đang tải dữ liệu từ SQL Server...' : 'Không tìm thấy sản phẩm nào phù hợp.'}
                   </td>
                 </tr>
               )}
@@ -340,11 +361,12 @@ export default function QuanLySanPhamPage() {
                     Loại sản phẩm
                   </label>
                   <select
+                    disabled={!!editingKey}
                     value={form.LoaiSP}
                     onChange={(e) =>
                       setForm({ ...form, LoaiSP: e.target.value as LoaiSanPham })
                     }
-                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 disabled:bg-stone-100"
                   >
                     <option value="DoUong">Thức uống (DoUong)</option>
                     <option value="DoAn">Đồ ăn (DoAn)</option>
@@ -413,9 +435,10 @@ export default function QuanLySanPhamPage() {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900"
+                  disabled={submitting}
+                  className="rounded-xl bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 disabled:opacity-60"
                 >
-                  {editingKey ? 'Lưu cập nhật' : 'Thêm sản phẩm'}
+                  {submitting ? 'Đang xử lý...' : editingKey ? 'Lưu cập nhật' : 'Thêm sản phẩm'}
                 </button>
               </div>
             </form>

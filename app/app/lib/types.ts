@@ -107,6 +107,73 @@ export interface VoucherCaNhan {
   SoTienThucGiam: number;
 }
 
+// Kết quả Hàm 2.4.b: dbo.fn_LayVoucherKhaDungChoDonHang
+export interface EligibleVoucher {
+  MaVoucher: string;
+  ID: number;
+  TenVoucher: string;
+  LoaiUuDai: 'PhanTram' | 'TienCoDinh';
+  GiaTriUuDai: number;
+  SoTienGiamToiDa: number;
+  DieuKienApDung: number;
+  HanSuDung: string;
+  CoTheApDung: boolean;
+  MucGiamDuKien: number;
+  LyDoKhongHopLe: string | null;
+}
+
+// Kết quả Hàm 2.4.a: dbo.fn_TinhTongGiamGiaDonHang
+export interface OrderDiscountResult {
+  giamHang: number;
+  giamVoucher: number;
+  tongGiam: number;
+  thanhToan: number;
+}
+
+// Kết quả Thủ tục 2.3.b: dbo.sp_BaoCaoHoatDongHoiVien
+export interface BaoCaoTongHopKy {
+  MaKH: string;
+  HoTen: string;
+  TuNgay: string;
+  DenNgay: string;
+  TongSoDonDaThanhToan: number;
+  TongSoLuongMon: number;
+  TongTienHang: number;
+  TongTienGiamVoucher: number;
+  TongTienThucTra: number;
+  TongDiemTichLuyTrongKy: number;
+  XepLoaiHoatDong: string;
+}
+
+export interface BaoCaoChiTietDon {
+  MaDonHang: string;
+  ThoiGianDat: string;
+  TenChiNhanh: string;
+  SoLuongMon: number;
+  TongTienHang: number;
+  TienGiamVoucher: number;
+  TienThucTra: number;
+  DiemNhanDuoc: number;
+  PhanLoaiDon: string;
+}
+
+export interface BaoCaoHoatDongResult {
+  tongHopKy: BaoCaoTongHopKy | null;
+  chiTietDon: BaoCaoChiTietDon[];
+}
+
+// Kết quả Câu truy vấn 5 (04_queries.sql)
+export interface MemberRankSummary {
+  MaKH: string;
+  HoTen: string;
+  Email: string;
+  DiemThuong: number;
+  DiemTichLuy: number;
+  HangHienTai: string;
+  TiLeChietKhau: number;
+  MocDiemHangKeTiep: number | null;
+}
+
 export interface SqlLogEntry {
   id: string;
   timestamp: string;
