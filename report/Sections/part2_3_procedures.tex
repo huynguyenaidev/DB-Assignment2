@@ -269,8 +269,6 @@ Hội viên chọn khoảng ngày để xem mình đã mua bao nhiêu món, đã
     \item Sau mỗi đơn, thủ tục cộng số món, tiền và điểm vào tổng kỳ. Mức hoạt động của hội viên được xếp theo tổng tiền hàng trước giảm. Vì vậy, cột tiền thực trả cho biết số tiền khách chi, còn tổng tiền hàng là số dùng để xếp loại.
 \end{enumerate}
 
-\input{Graphics/part2-3-report-flowchart.tex}
-
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
     \item \textbf{Input:} \texttt{@MaKH VARCHAR(20)}, \texttt{@TuNgay DATE}, \texttt{@DenNgay DATE}.
     \item \textbf{Output:} Trả về 2 tập kết quả:
@@ -279,6 +277,8 @@ Hội viên chọn khoảng ngày để xem mình đã mua bao nhiêu món, đã
         \item \textbf{Tập kết quả 2 (Chi tiết từng đơn):} \texttt{MaDonHang}, \texttt{ThoiGianDat}, \texttt{TenChiNhanh}, \texttt{SoLuongMon}, \texttt{TongTienHang}, \texttt{TienGiamVoucher}, \texttt{TienThucTra}, \texttt{DiemNhanDuoc}, \texttt{PhanLoaiDon}.
     \end{itemize}
 \end{itemize}
+
+\input{Graphics/part2-3-report-flowchart.tex}
 
 \paragraph{Câu lệnh tạo thủ tục:}
 \begin{sqlcode}

@@ -1,9 +1,92 @@
-% =====================================================================
-% PHẦN 4. PHẦN THÊM (nếu có)
-% Các nội dung thêm được tính điểm cần được trình bày chi tiết
-% như nội dung bắt buộc quy định trên.
-% =====================================================================
+\subsection{Trigger đồng bộ hạng hội viên}
+\textbf{Người thực hiện:} Võ Văn Gia Khánh -- 2411549.
 
-\textbf{Người thực hiện:} \textit{<Họ tên -- MSSV>}
+\paragraph{Mô tả trigger}
+Khi khách được cộng điểm sau khi thanh toán, ứng dụng cập nhật \texttt{KhachHang.DiemTichLuy}. Trigger \texttt{trg\_KhachHang\_DongBoHang} chạy sau lệnh \texttt{UPDATE} trên bảng \texttt{KhachHang}. Với mỗi khách có điểm tích lũy thực sự thay đổi, trigger tra ngưỡng trong \texttt{HangHoiVien}, rồi thêm vào \texttt{ThuocHang} từng hạng khách đủ điểm nhưng chưa có. Mỗi dòng mới ghi thời điểm đạt hạng bằng \texttt{GETDATE()}. Các hạng đã ghi vẫn được giữ lại, kể cả khi điểm giảm.
 
-\textit{<Nếu nhóm có thực hiện thêm nội dung mở rộng (ví dụ: thêm thủ tục, hàm, trigger, truy vấn hoặc tính năng ứng dụng ngoài phạm vi bắt buộc), trình bày chi tiết theo đầy đủ quy cách tương ứng với các phần trên (mô tả, flowchart, câu lệnh SQL dạng TEXT, kịch bản kiểm thử và ảnh chụp màn hình DBMS/ứng dụng có diễn giải). Nếu không có, ghi ``Không có'' hoặc lược bỏ nội dung mẫu này.>}
+Ví dụ, KH03 có 150 điểm và đã có hạng Thành viên. Khi điểm tăng lên 1.050, khách vượt cả ba mốc 200, 500 và 1.000. Cùng một lần cập nhật, trigger ghi thêm ba dòng tương ứng với hạng Bạc, Vàng và Kim Cương. Nếu khách chỉ dùng \texttt{DiemThuong} để đổi voucher, điểm tích lũy giữ nguyên nên thao tác trừ điểm thưởng không làm trigger thêm hạng.
+
+\paragraph{Flowchart}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5mm,every node/.style={font=\small,align=center},
+  process/.style={rectangle,rounded corners=2pt,draw=sqlborder,fill=sqlbg,text width=8.1cm,inner sep=4pt},
+  terminal/.style={rounded corners=8pt,draw=sqlborder,fill=flowbg,inner sep=4pt},
+  decision/.style={diamond,aspect=4,draw=flowborder,fill=flowbg,inner sep=1pt},
+  arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
+\node[terminal] (start) {AFTER UPDATE trên KhachHang};
+\node[decision,below=of start] (guard) {inserted có dòng và\\UPDATE(DiemTichLuy)?};
+\node[process,below=of guard] (diff) {JOIN inserted và deleted theo MaKH.\\Giữ các dòng có điểm mới khác điểm cũ.};
+\node[process,below=of diff] (tiers) {JOIN HangHoiVien với ngưỡng điểm $\leq$ điểm mới.\\NOT EXISTS loại các cặp (MaKH, MaHang) đã có.};
+\node[process,below=of tiers] (write) {INSERT các cặp còn lại vào ThuocHang\\với ThoiDiemLenHang = GETDATE().};
+\node[terminal,below=of write] (end) {Kết thúc};
+\node[terminal,right=7mm of guard] (skip) {RETURN};
+\draw[arrow] (start) -- (guard);
+\draw[arrow] (guard.east) -- node[above,font=\scriptsize] {Sai} (skip);
+\draw[arrow] (guard.south) -- node[right,font=\scriptsize] {Đúng} (diff.north);
+\draw[arrow] (diff) -- (tiers);
+\draw[arrow] (tiers) -- (write);
+\draw[arrow] (write) -- (end);
+\end{tikzpicture}
+\caption{Đồng bộ hạng sau khi cập nhật điểm tích lũy}
+\end{figure}
+
+\paragraph{Câu lệnh tạo trigger}
+Trong cơ sở dữ liệu \texttt{AssignmentDB}, chạy \texttt{09\_app\_triggers.sql} sau khi đã tạo bảng.
+\begin{sqlcode}
+CREATE OR ALTER TRIGGER dbo.trg_KhachHang_DongBoHang
+ON dbo.KhachHang
+AFTER UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM inserted) OR NOT UPDATE(DiemTichLuy)
+        RETURN;
+
+    INSERT INTO dbo.ThuocHang (MaKH, MaHang, ThoiDiemLenHang)
+    SELECT
+        i.MaKH,
+        h.MaHang,
+        GETDATE()
+    FROM inserted AS i
+    INNER JOIN deleted AS d
+        ON i.MaKH = d.MaKH
+    INNER JOIN dbo.HangHoiVien AS h
+        ON h.DiemTichLuyToiThieu <= i.DiemTichLuy
+    WHERE i.DiemTichLuy <> d.DiemTichLuy
+      AND NOT EXISTS (
+          SELECT 1
+          FROM dbo.ThuocHang AS th
+          WHERE th.MaKH = i.MaKH
+            AND th.MaHang = h.MaHang
+      );
+END;
+GO
+\end{sqlcode}
+
+\paragraph{Kiểm thử trên SQL Server Management Studio}
+Năm ca trong \texttt{database/tests/test\_app\_triggers.sql} chạy trên cơ sở dữ liệu \texttt{AssignmentDB}. Mỗi ca cập nhật điểm trong một giao tác, đọc các hạng từ bảng \texttt{ThuocHang}, rồi thực hiện \texttt{ROLLBACK TRAN}. Vì vậy, mỗi bảng trong tab \textit{Results} cho thấy các hạng của khách ngay sau lệnh cập nhật. Khi sang ca tiếp theo, khách lại có số điểm và các hạng như trong dữ liệu mẫu.
+
+\reportscreenshot{Graphics/part4-ssms-cases-1-2.png}{Ca 1 và 2 trên SSMS. Cả hai bảng kết quả đều có một dòng KH04 thuộc hạng H01.}
+
+\noindent\textbf{Ca 1 (bảng trên) -- Chỉ trừ điểm thưởng.}
+KH04 có 220 điểm tích lũy và một dòng H01 trong \texttt{ThuocHang}. Lệnh \texttt{SET DiemThuong = DiemThuong - 50} chỉ thay đổi số điểm có thể dùng để đổi thưởng. Khi trigger chạy, điều kiện \texttt{UPDATE(DiemTichLuy)} trả về sai nên trigger kết thúc ngay. Bảng trên vẫn chỉ có H01 với thời điểm lên hạng ban đầu là ngày 01/10/2026.
+
+\medskip
+\noindent\textbf{Ca 2 (bảng dưới) -- Gán lại đúng số điểm tích lũy hiện có.}
+Lệnh \texttt{SET DiemTichLuy = 220} có cập nhật cột xét hạng nên trigger đi tiếp đến bước so sánh. Với KH04, cả giá trị trước khi sửa trong \texttt{deleted} và giá trị sau khi sửa trong \texttt{inserted} đều bằng 220. Điều kiện điểm mới khác điểm cũ loại dòng này. Vì vậy, dù 220 đã vượt mốc Bạc (200 điểm), bảng dưới vẫn chỉ có H01, với cùng thời điểm như bảng trên.
+
+\clearpage
+\reportscreenshot{Graphics/part4-ssms-cases-3-5.png}{Ca 3, 4 và 5 trên SSMS. Ba bảng kết quả lần lượt có 2, 4 và 5 dòng.}
+
+\noindent\textbf{Ca 3 (bảng trên) -- KH03 vượt một mốc.}
+Ban đầu KH03 có 150 điểm và hạng H01 (Thành viên). Sau khi cộng 100 điểm, khách đạt 250 điểm, đủ mốc 200 của hạng Bạc. Bảng trên có hai dòng: H01 giữ ngày 01/09/2026 và H02 (Bạc) có thời điểm mới. Như vậy, lệnh cập nhật đã thêm đúng một hạng.
+
+\medskip
+\noindent\textbf{Ca 4 (bảng giữa) -- KH03 vượt ba mốc trong một lần cập nhật.}
+Do ca 3 đã hoàn tác, KH03 bắt đầu lại từ 150 điểm. Cộng 900 điểm đưa khách lên 1.050 điểm, vượt các mốc Bạc (200), Vàng (500) và Kim Cương (1.000). Bảng giữa có bốn dòng. H01 giữ ngày cũ, còn H02, H03 và H04 đều ghi thời điểm 15:47:46 ngày 10/12/2026. Ba dòng mới cho thấy trigger ghi đủ cả những hạng khách đi qua trong lần cộng điểm này.
+
+\medskip
+\noindent\textbf{Ca 5 (bảng dưới) -- Một lệnh cập nhật hai khách.}
+Cùng một lệnh \texttt{UPDATE} cộng 200 điểm cho KH01 và KH03. KH01 từ 340 lên 540 điểm, đã có H01 và H02 nên chỉ được thêm H03 (Vàng). KH03 từ 150 lên 350 điểm, đã có H01 nên được thêm H02 (Bạc). Đọc theo cột \texttt{MaKH}, ba dòng đầu là các hạng của KH01 và hai dòng cuối là các hạng của KH03. Năm dòng kết quả gồm ba dòng có sẵn và hai dòng mới, mỗi khách được thêm đúng hạng theo điểm của mình.

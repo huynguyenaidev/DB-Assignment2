@@ -278,12 +278,12 @@ Khi khách mở ví voucher trong giỏ hàng, hàm nhận mã đơn và trả v
     \item Đọc cột \texttt{CoTheApDung} trước. Giá trị 1 nghĩa là khách có thể chọn phiếu và xem số tiền giảm ở \texttt{MucGiamDuKien}. Giá trị 0 nghĩa là phiếu vẫn hiện trong ví, với mức giảm 0đ và lý do đầu tiên khiến phiếu chưa dùng được.
 \end{enumerate}
 
-\input{Graphics/part2-4-available-vouchers-flowchart.tex}
-
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
     \item \textbf{Input:} \texttt{@MaDonHang VARCHAR(20)} -- Mã đơn hàng đang chọn món trên giỏ hàng.
     \item \textbf{Output:} Bảng \texttt{@KetQua} (\textit{Multi-statement Table-Valued Function}) gồm các cột: \texttt{MaVoucher}, \texttt{ID}, \texttt{TenVoucher}, \texttt{LoaiUuDai}, \texttt{GiaTriUuDai}, \texttt{SoTienGiamToiDa}, \texttt{DieuKienApDung}, \texttt{HanSuDung}, \texttt{CoTheApDung} (\texttt{BIT}), \texttt{MucGiamDuKien} (\texttt{DECIMAL}), \texttt{LyDoKhongHopLe} (\texttt{NVARCHAR}). Trả về bảng rỗng nếu đơn không tồn tại, là khách vãng lai, chưa có món hoặc đã chốt.
 \end{itemize}
+
+\input{Graphics/part2-4-available-vouchers-flowchart.tex}
 
 \paragraph{Câu lệnh tạo hàm:}
 \begin{sqlcode}
