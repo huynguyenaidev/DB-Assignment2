@@ -5,7 +5,7 @@
 --   - 2.3.b: sp_BaoCaoHoatDongHoiVien (/hoi-vien)
 -- ============================================================================
 -- Yêu cầu tiên quyết: Đã chạy 01_create_table.sql, 02_seed_data.sql, 07_procedures_2_3.sql.
--- Lưu ý: Cuối phần 2.3.a có khối khôi phục lại trạng thái điểm/hạng/ví ban đầu
+-- Lưu ý: Cuối phần 2.3.a có khối khôi phục lại trạng thái điểm/ví ban đầu
 --        của KH04 để không làm biến đổi dữ liệu mẫu gốc của 02_seed_data.sql.
 -- ============================================================================
 
@@ -86,8 +86,9 @@ SELECT * FROM dbo.ThuocHang     WHERE MaKH = 'KH04';
 SELECT * FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04';
 
 -- Thực thi đổi 2 voucher VC_GIAM20K (tốn 2 x 50 = 100 điểm) cho KH04
--- Kỳ vọng: Vòng lặp WHILE cấp 2 voucher (ID 4 và ID 5), trừ 100 điểm (còn 100),
---          và vòng lặp CURSOR tự động nâng hạng KH04 từ H01 lên H02 (Bạc) vì DiemTichLuy = 220 >= 200.
+-- Kỳ vọng: Vòng lặp WHILE cấp 2 voucher (ID 4 và ID 5), trừ 100 điểm (còn 100).
+--          (SoHangMoiDuocNang = 0; phần đồng bộ nâng hạng tự động đã chuyển sang trigger
+--           dbo.trg_KhachHang_DongBoHang trong 09_app_triggers.sql khi DiemTichLuy thay đổi).
 EXEC dbo.sp_DoiDiemVaNangHang
     @MaKH          = 'KH04',
     @MaVoucher     = 'VC_GIAM20K',
@@ -101,7 +102,6 @@ SELECT * FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04';
 
 -- Khôi phục lại dữ liệu mẫu ban đầu của KH04 để DB sạch như 02_seed_data.sql
 DELETE FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04' AND MaVoucher = 'VC_GIAM20K';
-DELETE FROM dbo.ThuocHang     WHERE MaKH = 'KH04' AND MaHang = 'H02';
 UPDATE dbo.KhachHang          SET DiemThuong = 200 WHERE MaKH = 'KH04';
 GO
 

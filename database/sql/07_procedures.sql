@@ -182,7 +182,9 @@ BEGIN
         SET DiemThuong = DiemThuong - @TongDiemCan
         WHERE MaKH = @MaKH;
 
+        /*
         -- 10. Vòng lặp CURSOR + WHILE tự động đồng bộ nâng hạng hội viên nếu DiemTichLuy đạt mốc mới
+        -- (Đã tạm comment vì việc đồng bộ hạng tự động đã chuyển sang trigger dbo.trg_KhachHang_DongBoHang ở 09_app_triggers.sql)
         DECLARE @MaHangMoi VARCHAR(20);
 
         DECLARE cur_HangMoi CURSOR LOCAL FAST_FORWARD FOR
@@ -210,6 +212,7 @@ BEGIN
 
         CLOSE cur_HangMoi;
         DEALLOCATE cur_HangMoi;
+        */
 
         COMMIT TRANSACTION;
 
