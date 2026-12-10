@@ -21,7 +21,8 @@ export default function HoiVienPage() {
 
   const [selectedKh, setSelectedKh] = useState('KH01');
   const [qtyMap, setQtyMap] = useState<Record<string, number>>({});
-  const [tab, setTab] = useState<'ChuaSuDung' | 'DaSuDung'>('ChuaSuDung');
+  const [tab, setTab] = useState<'ChuaSuDung' | 'DaSuDung' | 'HetHan'>('ChuaSuDung');
+  const [availableVoucherCount, setAvailableVoucherCount] = useState<number | null>(null);
   const [redeeming, setRedeeming] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -35,8 +36,16 @@ export default function HoiVienPage() {
   // Gọi API /api/hoi-vien?maKH=... (Câu 5, Câu 2 & Chỉ mục 1)
   useEffect(() => {
     if (!selectedKh || loading) return;
-    void fetchMemberDetails(selectedKh);
-  }, [selectedKh, loading, fetchMemberDetails]);
+    let cancelled = false;
+    void fetchMemberDetails(selectedKh).then((res) => {
+      if (!cancelled) {
+        setAvailableVoucherCount(res ? res.availableCount : null);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedKh, voucherCaNhans, loading, fetchMemberDetails]);
 
   const kh = khachHangs.find((k) => k.MaKH === selectedKh) ?? khachHangs[0] ?? null;
 
@@ -269,7 +278,14 @@ export default function HoiVienPage() {
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-50 text-amber-600">
               <Ticket className="h-4 w-4" />
             </span>
-            <h2 className="text-base font-bold text-stone-900">Ví Voucher của tôi</h2>
+            <h2 className="text-base font-bold text-stone-900">
+              Ví Voucher của tôi
+              {availableVoucherCount !== null && (
+                <span className="ml-2 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                  {availableVoucherCount} khả dụng còn hạn
+                </span>
+              )}
+            </h2>
           </div>
 
           <div className="flex gap-1.5 rounded-xl bg-stone-100 p-1">
@@ -288,6 +304,14 @@ export default function HoiVienPage() {
               }`}
             >
               Đã sử dụng
+            </button>
+            <button
+              onClick={() => setTab('HetHan')}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                tab === 'HetHan' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-600'
+              }`}
+            >
+              Hết hạn
             </button>
           </div>
         </div>
@@ -408,37 +432,49 @@ export default function HoiVienPage() {
                       <th className="px-3 py-2">Chi nhánh</th>
                       <th className="px-3 py-2 text-right">SL món</th>
                       <th className="px-3 py-2 text-right">Tiền hàng</th>
+                      <th className="px-3 py-2 text-right">Giảm hạng</th>
                       <th className="px-3 py-2 text-right">Giảm VC</th>
                       <th className="px-3 py-2 text-right">Thực trả</th>
                       <th className="px-3 py-2">Phân loại</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-stone-100">
-                    {report.chiTietDon.map((d) => (
-                      <tr key={d.MaDonHang}>
-                        <td className="px-3 py-2 font-mono font-semibold text-stone-800">
-                          {d.MaDonHang}
-                        </td>
-                        <td className="px-3 py-2 text-stone-700">{d.TenChiNhanh}</td>
-                        <td className="px-3 py-2 text-right">{d.SoLuongMon}</td>
-                        <td className="px-3 py-2 text-right">
-                          {Number(d.TongTienHang).toLocaleString('vi-VN')}đ
-                        </td>
-                        <td className="px-3 py-2 text-right text-rose-600">
-                          {Number(d.TienGiamVoucher) > 0
-                            ? `-${Number(d.TienGiamVoucher).toLocaleString('vi-VN')}đ`
-                            : '—'}
-                        </td>
-                        <td className="px-3 py-2 text-right font-semibold text-emerald-700">
-                          {Number(d.TienThucTra).toLocaleString('vi-VN')}đ
-                        </td>
-                        <td className="px-3 py-2">
-                          <span className="rounded-full bg-stone-100 px-2 py-0.5 font-medium text-stone-700">
-                            {d.PhanLoaiDon}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
+                    {report.chiTietDon.map((d) => {
+                      const tienGiamHang = Math.max(
+                        0,
+                        Number(d.TongTienHang) - Number(d.TienGiamVoucher) - Number(d.TienThucTra)
+                      );
+                      return (
+                        <tr key={d.MaDonHang}>
+                          <td className="px-3 py-2 font-mono font-semibold text-stone-800">
+                            {d.MaDonHang}
+                          </td>
+                          <td className="px-3 py-2 text-stone-700">{d.TenChiNhanh}</td>
+                          <td className="px-3 py-2 text-right">{d.SoLuongMon}</td>
+                          <td className="px-3 py-2 text-right">
+                            {Number(d.TongTienHang).toLocaleString('vi-VN')}đ
+                          </td>
+                          <td className="px-3 py-2 text-right text-amber-700">
+                            {tienGiamHang > 0
+                              ? `-${tienGiamHang.toLocaleString('vi-VN')}đ`
+                              : '—'}
+                          </td>
+                          <td className="px-3 py-2 text-right text-rose-600">
+                            {Number(d.TienGiamVoucher) > 0
+                              ? `-${Number(d.TienGiamVoucher).toLocaleString('vi-VN')}đ`
+                              : '—'}
+                          </td>
+                          <td className="px-3 py-2 text-right font-semibold text-emerald-700">
+                            {Number(d.TienThucTra).toLocaleString('vi-VN')}đ
+                          </td>
+                          <td className="px-3 py-2">
+                            <span className="rounded-full bg-stone-100 px-2 py-0.5 font-medium text-stone-700">
+                              {d.PhanLoaiDon}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

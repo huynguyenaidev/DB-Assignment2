@@ -14,9 +14,31 @@ export interface SanPham {
   GiaGiamThem: number;
   Nhan: string;
   MaDanhMuc: string;
-  // Thuộc tính mở rộng phục vụ hiển thị từ LichSuGia & bảng con
+  // Thuộc tính mở rộng phục vụ hiển thị từ LichSuGia, bảng con & HinhAnh_SanPham
   MucGiaApDung: number;
   LoaiSP: LoaiSanPham;
+  DungTich?: number | null;
+  DinhLuong?: number | null;
+  NgayNhap?: string | null;
+  HanSuDung?: string | null;
+  CachBaoQuan?: string | null;
+  TrongLuong?: number | null;
+  HinhAnh?: string | null;
+}
+
+export interface ComboBaoGomSP {
+  MaCombo: string;
+  sizeCombo: string;
+  MaSanPham: string;
+  sizeSanPham: string;
+  SoLuong: number;
+}
+
+export interface SanPhamTopping {
+  MaSanPham: string;
+  size: string;
+  MaTopping: string;
+  SizeTopping: string;
 }
 
 export interface ChiNhanh {

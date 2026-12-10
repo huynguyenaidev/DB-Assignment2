@@ -90,12 +90,64 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const soLuong = Number(body.SoLuong ?? 1);
     const ghiChu = body.GhiChu ? String(body.GhiChu).trim() : null;
 
+    if (!Number.isInteger(soLuong)) {
+      return NextResponse.json(
+        { ok: false, message: 'Số lượng món (SoLuong) phải là số nguyên hợp lệ.' },
+        { status: 400 }
+      );
+    }
+
     const pool = await getPool();
+
+    // Kiểm tra sản phẩm đang mở bán ('ConMon') tại chi nhánh của đơn hàng (nếu đơn chưa chốt;
+    // đơn đã HoanThanh/DaThanhToan vẫn đi tới INSERT để Trigger 2.2.b trả mã lỗi 50041)
+    const orderInfoRes = await pool
+      .request()
+      .input('MaDonHang', sql.VarChar(20), maDonHang)
+      .query(`
+        SELECT MaChiNhanh, TrangThaiDon, TrangThaiThanhToan
+        FROM dbo.DonHang
+        WHERE MaDonHang = @MaDonHang;
+      `);
+    const orderInfo = orderInfoRes.recordset[0];
+    if (
+      orderInfo &&
+      orderInfo.TrangThaiDon !== 'HoanThanh' &&
+      orderInfo.TrangThaiThanhToan !== 'DaThanhToan'
+    ) {
+      const branchSpRes = await pool
+        .request()
+        .input('MaChiNhanh', sql.VarChar(20), orderInfo.MaChiNhanh)
+        .input('MaSanPham', sql.VarChar(20), maSanPham)
+        .input('size', sql.VarChar(20), size)
+        .query(`
+          SELECT TrangThai
+          FROM dbo.ChiNhanhBaoGomSP
+          WHERE MaChiNhanh = @MaChiNhanh
+            AND MaSanPham = @MaSanPham
+            AND size = @size;
+        `);
+      if (branchSpRes.recordset.length === 0 || branchSpRes.recordset[0].TrangThai !== 'ConMon') {
+        return NextResponse.json(
+          {
+            ok: false,
+            message: `Sản phẩm (${maSanPham} - ${size}) hiện không mở bán hoặc đã tạm hết tại chi nhánh ${orderInfo.MaChiNhanh}.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
 
     // Lấy đơn giá hiệu lực hiện tại từ LichSuGia & SanPham (nếu client không truyền DonGia)
     let donGia: number;
     if (body.DonGia !== undefined && body.DonGia !== null) {
       donGia = Number(body.DonGia);
+      if (!Number.isFinite(donGia)) {
+        return NextResponse.json(
+          { ok: false, message: 'Đơn giá (DonGia) không hợp lệ.' },
+          { status: 400 }
+        );
+      }
     } else {
       const priceRes = await pool
         .request()
@@ -169,7 +221,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const soLuong = Number(body.SoLuong);
     const ghiChu = body.GhiChu !== undefined ? (body.GhiChu ? String(body.GhiChu) : null) : null;
 
-    if (!sttDong || Number.isNaN(soLuong)) {
+    if (!Number.isInteger(sttDong) || sttDong <= 0 || !Number.isInteger(soLuong)) {
       return NextResponse.json(
         { ok: false, message: 'Thiếu STTDong hoặc SoLuong hợp lệ.' },
         { status: 400 }

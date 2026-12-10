@@ -1,23 +1,51 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import sql, { ConnectionPool, config as SqlConfig } from 'mssql';
 import { NextResponse } from 'next/server';
 
-const sqlConfig: SqlConfig = {
-  server: process.env.DB_HOST ?? '127.0.0.1',
-  port: Number(process.env.DB_PORT ?? 1435),
-  user: process.env.DB_USER ?? 'sa',
-  password: process.env.DB_PASSWORD ?? process.env.SA_PASSWORD ?? '',
-  database: process.env.DB_NAME ?? 'AssignmentDB',
-  options: {
-    encrypt: false,
-    trustServerCertificate: true,
-    enableArithAbort: true,
-  },
-  pool: {
-    max: 10,
-    min: 0,
-    idleTimeoutMillis: 30000,
-  },
-};
+function readRootEnv(): Record<string, string> {
+  const result: Record<string, string> = {};
+  try {
+    const rootEnvPath = path.resolve(process.cwd(), '..', '.env');
+    if (!fs.existsSync(rootEnvPath)) return result;
+    const raw = fs.readFileSync(rootEnvPath, 'utf8');
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx <= 0) continue;
+      const key = trimmed.slice(0, eqIdx).trim();
+      const val = trimmed.slice(eqIdx + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
+      result[key] = val;
+    }
+  } catch {
+    // Bỏ qua nếu không thể đọc ../.env (ví dụ chạy trong container đã có sẵn env)
+  }
+  return result;
+}
+
+function getSqlConfig(): SqlConfig {
+  const needsFallback = !process.env.DB_PASSWORD && !process.env.SA_PASSWORD;
+  const rootEnv = needsFallback ? readRootEnv() : {};
+
+  return {
+    server: process.env.DB_HOST ?? '127.0.0.1',
+    port: Number(process.env.DB_PORT ?? 1435),
+    user: process.env.DB_USER ?? 'sa',
+    password: process.env.DB_PASSWORD ?? process.env.SA_PASSWORD ?? rootEnv.SA_PASSWORD ?? '',
+    database: process.env.DB_NAME ?? rootEnv.DB_NAME ?? 'AssignmentDB',
+    options: {
+      encrypt: false,
+      trustServerCertificate: true,
+      enableArithAbort: true,
+    },
+    pool: {
+      max: 10,
+      min: 0,
+      idleTimeoutMillis: 30000,
+    },
+  };
+}
 
 declare global {
   var __mssqlPoolPromise: Promise<ConnectionPool> | undefined;
@@ -25,7 +53,7 @@ declare global {
 
 export async function getPool(): Promise<ConnectionPool> {
   if (!globalThis.__mssqlPoolPromise) {
-    globalThis.__mssqlPoolPromise = new sql.ConnectionPool(sqlConfig)
+    globalThis.__mssqlPoolPromise = new sql.ConnectionPool(getSqlConfig())
       .connect()
       .catch((err) => {
         globalThis.__mssqlPoolPromise = undefined;
