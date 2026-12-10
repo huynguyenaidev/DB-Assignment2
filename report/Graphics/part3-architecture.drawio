@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="drawio" version="24.0.0">
+  <diagram id="d1" name="Kien truc he thong">
+    <mxGraphModel dx="1280" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1040" pageHeight="720" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Tầng Giao diện (Frontend — Next.js 16 App Router, React 19, TypeScript, Tailwind CSS)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;verticalAlign=top;align=left;spacingTop=8;spacingLeft=12;fontSize=13;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="30" width="960" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="&lt;b&gt;/quan-ly-san-pham&lt;/b&gt;&lt;br&gt;Quản lý Sản phẩm&lt;br&gt;(Yêu cầu 1 — Phần 2.1)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="65" y="80" width="215" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="&lt;b&gt;/dat-hang&lt;/b&gt;&lt;br&gt;Thực đơn &amp; Giỏ hàng&lt;br&gt;(Yêu cầu 2 — 2.2b, 2.4)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="297" y="80" width="215" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="&lt;b&gt;/hoi-vien&lt;/b&gt;&lt;br&gt;Hội viên &amp; Đổi Voucher&lt;br&gt;(Yêu cầu 3 — Phần 2.3)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="529" y="80" width="215" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="&lt;b&gt;DbContext + Navbar&lt;/b&gt;&lt;br&gt;Đồng bộ State toàn cục&lt;br&gt;&amp; SQL Execution Log" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="761" y="80" width="215" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="Tầng Xử lý Nghiệp vụ (Backend — Next.js Route Handlers, Node.js, Container btl_app:3000)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;verticalAlign=top;align=left;spacingTop=8;spacingLeft=12;fontSize=13;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="245" width="960" height="210" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="&lt;b&gt;/api/san-pham&lt;/b&gt;&lt;br&gt;/api/chi-nhanh-san-pham&lt;br&gt;CRUD Sản phẩm" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="65" y="292" width="185" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="&lt;b&gt;/api/don-hang&lt;/b&gt;&lt;br&gt;/[id]/dong&lt;br&gt;/[id]/thanh-toan" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="265" y="292" width="175" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="&lt;b&gt;/api/voucher&lt;/b&gt;&lt;br&gt;/kha-dung&lt;br&gt;/tinh-giam-gia" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="455" y="292" width="170" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="&lt;b&gt;/api/hoi-vien&lt;/b&gt;&lt;br&gt;/doi-voucher&lt;br&gt;/bao-cao" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="640" y="292" width="170" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="&lt;b&gt;/api/bootstrap&lt;/b&gt;&lt;br&gt;/api/health&lt;br&gt;Khởi tạo &amp; Kiểm tra" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="825" y="292" width="151" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="&lt;b&gt;Data Access Layer:&lt;/b&gt; db.ts (mssql Connection Pool, extractSqlError() bắt mã 50001..50099 / 547 / 2627) &amp; sqlQueries.ts" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;verticalAlign=middle;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="65" y="382" width="911" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="Tầng Dữ liệu (DBMS — Microsoft SQL Server 2022, btl_mssql:1433 / Host:1435, AssignmentDB)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;verticalAlign=top;align=left;spacingTop=8;spacingLeft=12;fontSize=13;fontStyle=1;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="40" y="520" width="960" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="&lt;b&gt;31 Bảng &amp; 28 CHECK&lt;/b&gt;&lt;br&gt;3 Chỉ mục (1.2)&lt;br&gt;5 Truy vấn (1.3)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="65" y="570" width="215" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="&lt;b&gt;Thủ tục 2.1 (3 SP)&lt;/b&gt;&lt;br&gt;sp_InsertSanPham&lt;br&gt;sp_Update / Delete" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="297" y="570" width="215" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="&lt;b&gt;Trigger 2.2 &amp; Bổ trợ&lt;/b&gt;&lt;br&gt;trg_DongDonHang_...&lt;br&gt;trg_KhachHang_..." style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="529" y="570" width="215" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="&lt;b&gt;Thủ tục 2.3 &amp; Hàm 2.4&lt;/b&gt;&lt;br&gt;sp_DoiDiem / BaoCao&lt;br&gt;fn_TinhGiam / KhaDung" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;align=center;strokeWidth=1;" vertex="1" parent="1">
+          <mxGeometry x="761" y="570" width="215" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="  HTTP / JSON REST API (fetch, cache: 'no-store')" style="endArrow=block;endFill=1;startArrow=block;startFill=1;html=1;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;fontSize=11;labelBackgroundColor=#ffffff;align=left;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="520" y="180" as="sourcePoint" />
+            <mxPoint x="520" y="245" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="20" value="  TDS Protocol / TCP (mssql Connection Pool, Parameterized Queries &amp; EXEC)" style="endArrow=block;endFill=1;startArrow=block;startFill=1;html=1;strokeColor=#000000;fontColor=#000000;strokeWidth=1.2;fontSize=11;labelBackgroundColor=#ffffff;align=left;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="520" y="455" as="sourcePoint" />
+            <mxPoint x="520" y="520" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

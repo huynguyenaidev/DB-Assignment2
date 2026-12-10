@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<title>Sequence Diagram Tutorial</title>
+<meta name="description" content="#1 Sequence Diagram Tutorial that helps you learn about What is a Sequence Diagram, How to create Sequence Diagram and When. Sequence Diagram examples, Sequence Diagram notations are provided.">
+<meta name="keywords" content="uml,uml sequence diagram,sequence diagram,lifeline,activation,sequence diagram notations,sequence diagram examples">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png"> -->
+<link rel="icon" type="image/png" sizes="32x32" href="https://online.visual-paradigm.com/favicon-32x32.png">
+				<link rel="icon" type="image/png" sizes="16x16" href="https://online.visual-paradigm.com/favicon-16x16.png">
+			<meta charset="utf-8">
+<meta name="theme-color" content="#ffffff">   
+<link rel="alternate" hreflang="en" href="https://online.visual-paradigm.com/diagrams/tutorials/sequence-diagram-tutorial/">
+<link rel="alternate" hreflang="fr" href="https://online.visual-paradigm.com/fr/diagrams/tutorials/sequence-diagram-tutorial/">
+
+<link href="Sequence%20Diagram%20Tutorial_files/css_yTb-.css" rel="preload" as="style">
+<link href="Sequence%20Diagram%20Tutorial_files/bootstrap.min_yTb-.css" rel="preload" as="style">
+<link href="Sequence%20Diagram%20Tutorial_files/style_yTb-.css" rel="preload" as="style">
+<link href="Sequence%20Diagram%20Tutorial_files/all.min_yTb-.css" rel="preload" as="style">
+<link href="Sequence%20Diagram%20Tutorial_files/crownIndicator_yTb-.css" rel="preload" as="style">
+<link href="Sequence%20Diagram%20Tutorial_files/jquery-3.5.1.min_yTb-.js" rel="preload" as="script">
+<link href="Sequence%20Diagram%20Tutorial_files/jquery.easing.min_yTb-.js" rel="preload" as="script">
+<link href="Sequence%20Diagram%20Tutorial_files/bootstrap.min_yTb-.js" rel="preload" as="script">
+<link href="Sequence%20Diagram%20Tutorial_files/custom_yTb-.js" rel="preload" as="script">
+
+<link rel="stylesheet" type="text/css" href="Sequence%20Diagram%20Tutorial_files/css_yTb-.css">
+<link rel="stylesheet" type="text/css" href="Sequence%20Diagram%20Tutorial_files/bootstrap.min_yTb-.css">
+<link rel="stylesheet" type="text/css" href="Sequence%20Diagram%20Tutorial_files/style_yTb-.css">
+<link rel="stylesheet" type="text/css" href="Sequence%20Diagram%20Tutorial_files/all.min_yTb-.css">
+<link rel="stylesheet" type="text/css" href="Sequence%20Diagram%20Tutorial_files/crownIndicator_yTb-.css">
+<script type="text/javascript" src="Sequence%20Diagram%20Tutorial_files/jquery-3.5.1.min_yTb-.js"></script>
+<script type="text/javascript" src="Sequence%20Diagram%20Tutorial_files/jquery.easing.min_yTb-.js"></script>
+<script type="text/javascript" src="Sequence%20Diagram%20Tutorial_files/bootstrap.min_yTb-.js"></script>
+<script type="text/javascript" src="Sequence%20Diagram%20Tutorial_files/custom_yTb-.js"></script>
+<script>
+	var lastErrorMessage; 
+	window.addEventListener('error', function (e) {
+		var result = '';
+		result += 'Page URL: ' + window.location.href + '\n';
+		result += 'Message: ' + e.message + '\n';
+		if (e.filename) {
+			result += 'File: ' + e.filename + ' (' + e.lineno + ', ' + e.colno + ')\n';
+		}
+		if (e.error && e.error.stack) {
+			result += 'Stack: ' + e.error.stack + '\n';
+		}
+		if (e.detail) {
+			result += e.detail.error_msg + ": " + e.detail.error_code + '\n';
+		}
+		if (lastErrorMessage == result) {
+			return;
+		}
+		lastErrorMessage = result;
+		fetch('/rest/log', {
+			method: 'POST',
+			headers: {
+				'content-type': 'application/json'
+			},
+			body: JSON.stringify({
+				type: 'error',
+				message: result
+			})
+		});
+	});
+</script></head>
+<body class="lang-en">
+	<link rel="stylesheet" href="Sequence%20Diagram%20Tutorial_files/jquery-simple-mobilemenu-slide_yTb-.css">
+<script src="Sequence%20Diagram%20Tutorial_files/jquery-simple-mobilemenu.min_yTb-.js"></script>
+<style>
+</style>
+
+
+<div class="topbar-container" id="main-index-header">
+<!-- Top bar using Bootstrap 5 -->
+
+	<nav id="mainNav" class="navbar fixed-top-bar navbar-fixed-top affix-top" data-spy="affix" data-offset-top="70">
+		<!-- Global top nav -->
+		<nav id="stickymainNav" class="navbar navbar-default navbar-doublerow  navbar-trans navbar-fixed-top">
+
+<div class="bg-black-padding">
+	<div class="container-fluid controlled-header-width">
+        <span class="text-white-font">Visual Paradigm Online</span>
+        <a href="https://www.visual-paradigm.com/" target="_blank" class="vp-desktop-link">
+          Visual Paradigm Desktop
+          <svg class="bi" width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+            <path fill-rule="evenodd" d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5z"></path>
+            <path fill-rule="evenodd" d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0v-5z"></path>
+          </svg>
+        </a>
+      </div>	</div><!-- down nav -->
+			<div class="container-fluid controlled-header-width">
+				<div class="navbar-header">
+					<div class="sub-features-wrapper">
+						<a class="navbar-brand hidden-sm hidden-md " href="https://online.visual-paradigm.com/"> <img class="main-header-index-logo" src="Sequence%20Diagram%20Tutorial_files/vp-online-with-name_yTb-.svg" alt="Logo of Visual Paradigm Online">
+								</a>
+								<a class="navbar-brand hidden-lg hidden-xs" href="https://online.visual-paradigm.com/"><img src="Sequence%20Diagram%20Tutorial_files/vp-online-logo-1_yTb-.png"></a>
+							</div>
+				</div>
+				<div class="collapse navbar-collapse" id="navbar-collapse-1">
+					<ul class="nav navbar-nav navbar-right">
+						<li id="product-megamenu" class="dropdown megamenu-fw"><a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false">Product<span class="caret"></span></a>
+
+
+	<ul class="product-megamenu-item dropdown-menu megamenu-content product-menu-dropdown-v1" role="menu">
+
+		<li class="col-sm-3 col-lg-2 col-xs-12" id="product-menu-column-style">
+<span class="product-item-title">Create</span>
+<ul class="product-create-menu-list">
+<li><img src="Sequence%20Diagram%20Tutorial_files/diagram-logo_yTb-.png"><a href="https://online.visual-paradigm.com/diagrams/">Diagram</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/chart-logo_yTb-.png"><a href="https://online.visual-paradigm.com/charts/">Chart</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/smartboard-logo_yTb-.png"><a href="https://online.visual-paradigm.com/board/">Smart Board</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/form-logo_yTb-.png"><a href="https://online.visual-paradigm.com/forms/">Form Builder</a></li>
+
+</ul>
+
+		</li>
+		<li class="col-sm-3 col-lg-2 col-xs-12" id="product-menu-column-style">
+
+
+
+			<span class="product-item-title">Compose</span>
+<ul class="product-compose-menu-list">
+<li><img src="Sequence%20Diagram%20Tutorial_files/designer-logo_yTb-.png"><a href="https://online.visual-paradigm.com/infoart/">Graphic Design</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/flipbooks-logo_yTb-.png"><a href="https://online.visual-paradigm.com/flipbook-maker/">Flipbook</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/anifuzion-logo_yTb-.png"><a href="https://explainer.visual-paradigm.com/">Animation</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/photobook-logo_yTb-.png"><a href="https://online.visual-paradigm.com/photo-book-maker/">Photobook</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/pdf-logo_yTb-.png"><a href="https://online.visual-paradigm.com/online-pdf-editor/">PDF Editor</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/collages-logo_yTb-.png"><a href="https://online.visual-paradigm.com/photo-collage-maker/">Collage</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/word-office-logo_yTb-.png"><a href="https://online.visual-paradigm.com/document-editor/">Document</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/excel-office-logo_yTb-.png"><a href="https://online.visual-paradigm.com/spreadsheet-editor/">Spreadsheet</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/ppt-office-logo_yTb-.png"><a href="https://online.visual-paradigm.com/presentation-software/">Presentation</a></li>
+
+</ul>
+		</li>
+		
+		<li class="col-sm-3 col-lg-3 col-xs-12" id="product-menu-column-style">
+
+
+<span class="product-item-title">Tools</span>
+			<ul class="product-utilities-menu-list">
+<li><img src="Sequence%20Diagram%20Tutorial_files/ppt-logo_yTb-.png"><a href="https://online.visual-paradigm.com/powerpoint-web-viewer/">PowerPoint Web Viewer</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/ai-image-translator-logo_yTb-.png"><a href="https://ai.visual-paradigm.com/ai-image-translator">AI Image Translator</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/pdf-logo_yTb-.png"><a href="https://online.visual-paradigm.com/online-pdf-editor/pdf-editing-tools/">PDF Tools</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/files-logo_yTb-.png"><a href="https://online.visual-paradigm.com/file-converters/file-conversion-tools/">File Converters</a></li>
+<li><img src="Sequence%20Diagram%20Tutorial_files/photo-effects-logo_yTb-.png"><a href="https://online.visual-paradigm.com/photo-effects-studio/">Photo Effect Tools</a></li>
+
+
+
+</ul>
+		</li>
+		
+		<li class="col-sm-3 col-lg-5 col-xs-12 product-essential-border" id="">
+
+
+
+		<span class="product-item-title">	Essential</span>
+						<ul class="product-essential-menu-list">
+
+<li><span>Publishing</span>
+<div class="">
+<p>Turn your results into flipbooks, slideshows, or videos, and display them on a virtual bookshelf.</p>
+<a href="https://online.visual-paradigm.com/features/publishing/" class="product-learn-more-button">Learn More</a>
+</div>
+</li>
+<li><span>AI Tools</span>
+<div class="">
+<p>Unlock AI-powered tools that simplify tasks and boost productivity.</p>
+<a href="https://ai.visual-paradigm.com/" class="product-learn-more-button">Learn More</a>
+</div>
+</li>
+
+</ul>
+
+		</li>
+		
+
+	</ul></li>
+
+<script>
+	$(document).ready(function() {
+		$("#top-product-explore-productTab a").click(function(e) {
+			e.preventDefault();
+			var targetTab = $(this).attr("href");
+			$("#top-product-explore-productTab li").removeClass("selected-tab");
+			$("#top-product-explore-productTab li").removeClass("active");
+			$(this).parent("li").addClass("selected-tab");
+			$(".tab-pane-p").removeClass("active-tab");
+			$(".tab-pane-p").removeClass("active");
+			$(targetTab).addClass("active-tab");
+		});
+	});
+</script><li class="features-multi-level-menu"><a href="https://online.visual-paradigm.com/features/" class="dropdown-toggle" role="button" aria-haspopup="true" aria-expanded="false"> <span style="border: unset; background: unset; padding: 0px">Features</span> <span class="caret" style="margin-left: 4px;"></span>
+</a>
+
+	<ul id="dropdown-features-menu" class="dropdown-menu feature-dropdown">
+		<li><a href="https://online.visual-paradigm.com/features/pdf-editing/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Online PDF Tool Suite</span>
+				</div>
+		</a></li>
+
+		<li><a href="https://online.visual-paradigm.com/features/online-office-tool-suite/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Online Office Tool Suite</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/features/presentation-maker/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Presentation Maker</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/features/visual-design-editor/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Visual Design Editor</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/features/graphic-design-resources/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Graphic Design Resources</span>
+				</div>
+		</a></li>
+		<li><a href="https://agilien.visual-paradigm.com/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Agilien</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/features/publish-as-flipbooks/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Free Flipbook Maker</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/features/online-chart-maker/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Chart Maker</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/features/photo-editing/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Photo Editing</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/features/publishing/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Publishing</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/features/publish-and-share/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Export &amp; Output</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/features/real-time-collaboration/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Real-Time Collaboration</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/forms/features/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Form Builder</span>
+				</div>
+		</a></li>
+
+	</ul></li>
+<li><a class="ai-image-translator-header-btn" href="https://ai.visual-paradigm.com/">
+AI Tools<span class="badge badge-new-v1">New</span></a></li>
+								<li class="resources-multi-level-menu">
+<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"> 
+	<span style="border: unset; background: unset; padding: 0px">Resources</span> 
+	<span class="caret" style="margin-left: 4px;"></span>
+</a>
+
+	<ul id="dropdown-resources-menu" class="dropdown-menu feature-dropdown">
+<li class="dropdown-submenu">
+			<div class="nested-second-level">
+				<a href="#" class="logo-product-title">Community Creations<span class="caret" style="margin-left: 4px;"></span></a>
+
+			</div>
+			<ul class="dropdown-menu">
+				<li><a href="https://online.visual-paradigm.com/flipbook-maker/library/" data-locale="en">
+						<div class="feature-dropdown-menu">
+							<span class="logo-product-title">Book / Slideshow</span>
+						</div>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/community/" data-locale="en">
+						<div class="feature-dropdown-menu">
+							<span class="logo-product-title">Design / Diagram</span>
+						</div>
+				</a></li>
+			</ul>
+		</li>
+		<li><a href="https://updates.visual-paradigm.com/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">What's New</span>
+				</div>
+		</a></li>
+	<li><a href="https://online.visual-paradigm.com/learn/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Feature Videos</span>
+				</div>
+		</a></li>
+		<li><a href="https://skills.visual-paradigm.com/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Skills</span>
+				</div>
+		</a></li>
+		<li><a href="https://blog.visual-paradigm.com/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Blog</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/knowledge/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Knowledge</span>
+				</div>
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/diagrams/partner/academic/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Academic Partner</span>
+				</div>
+		</a></li>
+	</ul></li><li class="dropdown"><a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+Solutions<span class="caret"></span></a>
+							<ul id="menu-solutions" class="dropdown-menu">
+							<li>
+					<a href="https://online.visual-paradigm.com/solutions/education/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Education</span>
+				</div>
+			</a>
+				</li>
+								<li>
+					<a href="https://online.visual-paradigm.com/solutions/entertainment/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Entertainment</span>
+				</div>
+			</a>
+				</li>
+        		<li>
+					<a href="https://online.visual-paradigm.com/solutions/finance/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Finance</span>
+				</div>
+			</a>
+				</li>
+			<li>
+			<a href="https://online.visual-paradigm.com/solutions/marketing/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Marketing</span>
+				</div>
+			</a>
+		</li>
+	<li>
+			<a href="https://online.visual-paradigm.com/solutions/medical/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Medical</span>
+				</div>
+			</a>
+		</li>
+		<li>
+			<a href="https://online.visual-paradigm.com/solutions/real-estate/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Real Estate</span>
+				</div>
+			</a>
+		</li>
+		<li>
+			<a href="https://online.visual-paradigm.com/solutions/retail/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Retail</span>
+				</div>
+			</a>
+		</li>
+		<li>
+			<a href="https://online.visual-paradigm.com/solutions/startups/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Startups</span>
+				</div>
+			</a>
+		</li>
+		<li>
+			<a href="https://online.visual-paradigm.com/solutions/travel/" data-locale="en">
+				<div class="feature-dropdown-menu">
+					<span class="logo-product-title">Travel</span>
+				</div>
+			</a>
+		</li>
+							</ul> </li>
+							
+							<li class="dropdown dropdown-templates dropdown-large"><a class="dropdown-toggle template-link" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+		Templates<span class="caret" style="margin-left: 4px;"></span> </a>
+	<ul class="dropdown-templates-menu" style="width: 864px; transform: translate(-708.683px);">
+		<li class="templates-menu-category subOpen"><a href="https://online.visual-paradigm.com/infoart/templates" class="template-cateogry-link">
+					<div class="img-container items">
+					<img src="Sequence%20Diagram%20Tutorial_files/visuals-icon_yTb-.png">
+				</div>
+				<div class="headerContainer">
+					<h4 class="templates-menu-category-header items">Visuals</h4>
+					<span class="caret" style="margin-left: 4px;"></span>
+				</div> </a>
+					<ul class="subTemplateItems">
+					<a href="https://online.visual-paradigm.com/infoart/templates/brochures/">
+									<li><span class="items">Brochures</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/infoart/templates/greeting-cards/">
+									<li><span class="items">Greeting Cards</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/infoart/templates/infographics/">
+									<li><span class="items">Infographic</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/infoart/templates/instagram-posts/">
+									<li><span class="items">Instagram Posts</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/infoart/templates/invitations/">
+									<li><span class="items">Invitations</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/infoart/templates/posters/">
+									<li><span class="items">Posters</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/infoart/templates">
+									<li class="template-seeAll"><span class="items">See all</span></li>
+								</a>
+							</ul>
+			</li>
+			<li class="templates-menu-category subOpen"><a href="https://online.visual-paradigm.com/diagrams/templates" class="template-cateogry-link">
+					<div class="img-container items">
+					<img src="Sequence%20Diagram%20Tutorial_files/diagrams-icon_yTb-.png">
+				</div>
+				<div class="headerContainer">
+					<h4 class="templates-menu-category-header items">Diagrams</h4>
+					<span class="caret" style="margin-left: 4px;"></span>
+				</div> </a>
+					<ul class="subTemplateItems">
+					<a href="https://online.visual-paradigm.com/diagrams/templates/archimate-diagram/">
+									<li><span class="items">ArchiMate</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/diagrams/templates/?category=floor-plan">
+									<li><span class="items">Floor Plan</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/diagrams/templates/?category=flowchart">
+									<li><span class="items">Flowchart</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/diagrams/templates/genogram/">
+									<li><span class="items">Genogram</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/diagrams/templates/mind-map-diagram/">
+									<li><span class="items">Mind Map</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/diagrams/templates/class-diagram/">
+									<li><span class="items">UML Class Diagrams</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/diagrams/templates">
+									<li class="template-seeAll"><span class="items">See all</span></li>
+								</a>
+							</ul>
+			</li>
+			<li class="templates-menu-category subOpen"><a href="https://online.visual-paradigm.com/charts/templates" class="template-cateogry-link">
+					<div class="img-container items">
+					<img src="Sequence%20Diagram%20Tutorial_files/charts-icon_yTb-.png">
+				</div>
+				<div class="headerContainer">
+					<h4 class="templates-menu-category-header items">Charts</h4>
+					<span class="caret" style="margin-left: 4px;"></span>
+				</div> </a>
+					<ul class="subTemplateItems">
+					<a href="https://online.visual-paradigm.com/charts/templates/?category=bar">
+									<li><span class="items">Bar Charts</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/charts/templates/candlestick/">
+									<li><span class="items">Candlestick</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/charts/templates/doughnut-charts/">
+									<li><span class="items">Doughnut Charts</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/charts/templates/?category=line">
+									<li><span class="items">Line Charts</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/charts/templates/?category=pie">
+									<li><span class="items">Pie Charts</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/charts/templates/?category=radar">
+									<li><span class="items">Radar Charts</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/charts/templates">
+									<li class="template-seeAll"><span class="items">See all</span></li>
+								</a>
+							</ul>
+			</li>
+			<li class="templates-menu-category subOpen"><a href="https://online.visual-paradigm.com/flipbook-maker/templates" class="template-cateogry-link">
+					<div class="img-container items">
+					<img src="Sequence%20Diagram%20Tutorial_files/flipbooks-icon_yTb-.png">
+				</div>
+				<div class="headerContainer">
+					<h4 class="templates-menu-category-header items">Flipbooks</h4>
+					<span class="caret" style="margin-left: 4px;"></span>
+				</div> </a>
+					<ul class="subTemplateItems">
+					<a href="https://online.visual-paradigm.com/flipbook-maker/templates/booklets/">
+									<li><span class="items">Booklets</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/flipbook-maker/templates/business-portfolios/">
+									<li><span class="items">Business Portfolios</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/flipbook-maker/templates/catalogs/">
+									<li><span class="items">Catalogs</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/flipbook-maker/templates/lookbooks/">
+									<li><span class="items">Lookbooks</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/flipbook-maker/templates/prospectuses/">
+									<li><span class="items">Prospectuses</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/flipbook-maker/templates/personal-portfolios/">
+									<li><span class="items">Personal Portfolios</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/flipbook-maker/templates">
+									<li class="template-seeAll"><span class="items">See all</span></li>
+								</a>
+							</ul>
+			</li>
+			<li class="templates-menu-category subOpen"><a href="https://online.visual-paradigm.com/photo-book-maker/templates" class="template-cateogry-link">
+					<div class="img-container items">
+					<img src="Sequence%20Diagram%20Tutorial_files/photobooks-icon_yTb-.png">
+				</div>
+				<div class="headerContainer">
+					<h4 class="templates-menu-category-header items">Photo Books</h4>
+					<span class="caret" style="margin-left: 4px;"></span>
+				</div> </a>
+					<ul class="subTemplateItems">
+					<a href="https://online.visual-paradigm.com/photo-book-maker/templates/baby-photo-books/">
+									<li><span class="items">Baby Photo Bks.</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/photo-book-maker/templates/everyday-photo-books/">
+									<li><span class="items">Everyday Photo Bks.</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/photo-book-maker/templates/family-photo-books/">
+									<li><span class="items">Family Photo Bks.</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/photo-book-maker/templates/pet-photo-books/">
+									<li><span class="items">Pet Photo Bks.</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/photo-book-maker/templates/travel-photo-books/">
+									<li><span class="items">Travel Photo Bks.</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/photo-book-maker/templates/wedding-photo-books/">
+									<li><span class="items">Wedding Photo Bks.</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/photo-book-maker/templates">
+									<li class="template-seeAll"><span class="items">See all</span></li>
+								</a>
+							</ul>
+			</li>
+			<div class="two-row ">
+			<li class="templates-menu-category subOpen"><a href="https://explainer.visual-paradigm.com/templates/" class="template-cateogry-link">
+					<div class="img-container items">
+					<img src="Sequence%20Diagram%20Tutorial_files/animations-icon_yTb-.png">
+				</div>
+				<div class="headerContainer">
+					<h4 class="templates-menu-category-header ">Animations</h4>
+					<span class="caret" style="margin-left: 4px;"></span>
+				</div> </a>
+					<ul class="subTemplateItems">
+					<a href="https://explainer.visual-paradigm.com/templates/category/explainer-video/">
+									<li><span class="items">Explainer Videos</span></li>
+								</a>
+							<a href="https://explainer.visual-paradigm.com/templates/category/marketing-and-e-commerce/">
+									<li><span class="items">Marketing Videos</span></li>
+								</a>
+							<a href="https://explainer.visual-paradigm.com/templates/category/storytelling-scenes/">
+									<li><span class="items">Storytelling Videos</span></li>
+								</a>
+							<a href="https://explainer.visual-paradigm.com/templates/">
+									<li class="template-seeAll"><span class="items">See all</span></li>
+								</a>
+							</ul>
+			</li>
+			<li class="templates-menu-category subOpen"><span class="template-cateogry-link">
+					<div class="img-container items">
+					<img src="Sequence%20Diagram%20Tutorial_files/productivity-icon_yTb-.png">
+				</div>
+				<div class="headerContainer">
+					<h4 class="templates-menu-category-header ">Office</h4>
+					<span class="caret" style="margin-left: 4px;"></span>
+				</div> </span>
+					<ul class="subTemplateItems">
+					<a href="https://online.visual-paradigm.com/document-editor/templates/">
+									<li><span class="items">Documents</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/presentation-software/templates/">
+									<li><span class="items">Presentations</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/spreadsheet-editor/templates/">
+									<li><span class="items">Spreadsheets</span></li>
+								</a>
+							<a href="https://online.visual-paradigm.com/forms/templates/">
+									<li><span class="items">Form</span></li>
+								</a>
+							</ul>
+			</li>
+			</div>
+			</ul></li>
+
+<script>
+	//$('.dropdown-templates-menu').hide();
+
+	$('.subOpen').on(
+			{
+				mouseenter : function() {
+					if ($(window).width() < 767) {
+						$(this).find('.subTemplateItems').stop(true, true)
+								.delay(100).fadeIn(200);
+					}
+				},
+				mouseleave : function() {
+					if ($(window).width() < 767) {
+						$(this).find('.subTemplateItems').stop(true, true)
+								.delay(100).fadeOut(200);
+					}
+				}
+			});
+
+	$('.subOpen').click(
+			function() {
+				if ($(window).width() < 767) {
+					if ($(this).find('.subTemplateItems').is(':visible')) {
+						$(this).find('.subTemplateItems').stop(true, true)
+								.delay(100).fadeOut(200);
+					} else {
+						$(this).find('.subTemplateItems').stop(true, true)
+								.delay(100).fadeIn(200);
+					}
+				}
+			});
+
+	window.addEventListener('resize', checkLink);
+	window.addEventListener('resize', resizeTemplateList);
+	var path = window.location.pathname;
+	var hyper = true;
+	$(document).ready(function() {
+		checkLink();
+		resizeTemplateList();
+	});
+
+	function resizeTemplateList() {
+		if (window.innerWidth > 1800) {
+			var width = window.innerWidth * 0.5;
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.width = width
+					+ 'px';
+		} else if (window.innerWidth > 1600) {
+			var width = window.innerWidth * 0.55;
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.width = width
+					+ 'px';
+		} else if (window.innerWidth > 1380) {
+			var width = window.innerWidth * 0.6;
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.width = width
+					+ 'px';
+		} else if (window.innerWidth > 1300) {
+			var width = window.innerWidth * 0.65;
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.width = width
+					+ 'px';
+		} else if (window.innerWidth > 1240) {
+			var width = window.innerWidth * 0.7;
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.width = width
+					+ 'px';
+		} else if (window.innerWidth > 1140) {
+			var width = window.innerWidth * 0.75;
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.width = width
+					+ 'px';
+		} else if (window.innerWidth > 767) {
+			var width = window.innerWidth * 0.8;
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.width = width
+					+ 'px';
+			hyper = true;
+		} else {
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.width = '100%';
+			hyper = false;
+		}
+		if (window.innerWidth > 767) {
+			transformCal(width);
+		} else {
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.transform = null;
+		}
+	}
+
+	function transformCal(width) {
+		var menuWidth = width;
+		var rect = document.getElementsByClassName('dropdown-templates')[0]
+				.getBoundingClientRect().left;
+		var listWidth = document.getElementsByClassName('dropdown-templates')[0].offsetWidth;
+		var half = window.innerWidth / 2;
+		var checkMain = document.getElementById('main-index-header');
+		if (window.innerWidth > 1300) {
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.transform = "translate(-70%)";
+		} else {
+			if (half < rect) {
+				var distance = half - (rect + (listWidth / 2));
+			} else {
+				var distance = half - rect;
+			}
+			var halfMenu = menuWidth / 2;
+			if (checkMain != null) {
+				var width = distance - halfMenu;
+			} else {
+				var width = distance - halfMenu + (listWidth / 2);
+			}
+			document.getElementsByClassName('dropdown-templates-menu')[0].style.transform = "translate("
+					+ width + "px)";
+		}
+	}
+
+	function checkLink() {
+		if (window.innerWidth > 767 && hyper == false) {
+			enableLink();
+			var subItems = document.getElementsByClassName('subTemplateItems');
+			for (var i = 0; i < subItems.length; i++) {
+				subItems[i].style.display = 'block';
+			}
+			var header = document
+					.getElementsByClassName('templates-menu-category-header');
+			for (var i = 0; i < header.length; i++) {
+				if (header[i].textContent == 'Productivity'
+						|| header[i].textContent == 'Collage') {
+					if (header[i].classList.contains('items')) {
+						header[i].classList.remove('items');
+					}
+				}
+			}
+		} else if (window.innerWidth < 767 && hyper == true) {
+			disableLink();
+			var subItems = document.getElementsByClassName('subTemplateItems');
+			for (var i = 0; i < subItems.length; i++) {
+				subItems[i].style.display = 'none';
+			}
+			var header = document
+					.getElementsByClassName('templates-menu-category-header');
+			for (var i = 0; i < header.length; i++) {
+				if (header[i].classList.contains('items') == false) {
+					header[i].classList.add('items');
+				}
+			}
+		}
+	}
+
+	function disableLink() {
+		var hyper = document.getElementsByClassName('template-cateogry-link');
+		for (var i = 0; i < hyper.length; i++) {
+			var link = hyper[i].getAttribute('href');
+			if (link != null) {
+				hyper[i].setAttribute('data-href', link);
+				hyper[i].setAttribute('href', '#');
+			}
+		}
+	}
+
+	function enableLink() {
+		var hyper = document.getElementsByClassName('template-cateogry-link');
+		for (var i = 0; i < hyper.length; i++) {
+			var link = hyper[i].getAttribute('data-href');
+			if (link != null) {
+				hyper[i].removeAttribute('data-href');
+				hyper[i].setAttribute('href', link);
+			}
+		}
+	}
+</script><li><a href="https://online.visual-paradigm.com/pricing/">Pricing</a></li>
+							<li class="btn-trial"><a href="https://online.visual-paradigm.com/subscribe.jsp">Sign up</a></li>
+							<li class="btn-login"><a href="https://online.visual-paradigm.com/login.jsp">Log in</a></li>
+						<li class="dropdown"><a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false"><i class="fa fa-globe select-language" aria-hidden="true"></i> <span class="caret"></span></a>
+							<ul id="lang-switcher" class="dropdown-menu">
+								<li><a href="https://online.visual-paradigm.com/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="en">English</a></li>
+<li><a href="https://online.visual-paradigm.com/cn/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="zh_CN">简体中文</a></li>
+<li><a href="https://online.visual-paradigm.com/tw/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="zh_TW">繁體中文</a></li>
+<li><a href="https://online.visual-paradigm.com/es/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="es">Español</a></li>
+<li><a href="https://online.visual-paradigm.com/de/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="de">Deutsch</a></li>
+<li><a href="https://online.visual-paradigm.com/pl/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="pl">Polski</a></li>
+<li><a href="https://online.visual-paradigm.com/pt/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="pt">Português</a></li>
+<li><a href="https://online.visual-paradigm.com/id/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="in_ID">Bahasa Indonesia</a></li>
+<li><a href="https://online.visual-paradigm.com/ja/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="ja">日本語</a></li>
+<li><a href="https://online.visual-paradigm.com/ko/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="ko">한국인</a></li>
+<li><a href="https://online.visual-paradigm.com/ru/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="ru">Русский</a></li></ul> <script type="text/javascript">
+								$(document).ready(function() {
+									$("#lang-switcher a").on('click', function() {
+										setCookie("locale-selected", true);
+										setCookie("locale", $(this).data("locale"));
+									});
+									var memberPage = getCookie("memberPage");
+									if (memberPage) {
+										$("#my-workspace").attr("href",	'/'	+ memberPage);
+									}
+								});
+							</script></li>
+					</ul>
+					<!-- mobile menu -->
+					
+				</div>
+			</div>
+		</nav>
+	</nav>
+</div>
+<script>
+   $(document).ready(function() {
+       $(".mobile_menu").simpleMobileMenu({
+           "menuStyle": "slide"
+       });
+   })
+</script>
+<script>
+	$("#product-megamenu").hover(
+		function() { // Mouse Over
+			var menu = $(this).find('.dropdown-menu').stop(true, true);
+			$("#mainNav").parent().addClass("megamenu");
+			menu.delay(100).fadeIn(200);
+		},
+		function() { // Mouse Out
+			$(this).find('.dropdown-menu').stop(true, true).delay(100)
+				.fadeOut(100, 'swing', () => { // test 200
+					$("#mainNav").parent().removeClass("megamenu");
+				});
+		}
+	);
+</script>
+<script>
+	$('ul.nav li.dropdown:not(#product-megamenu)').on({
+		mouseenter : function() {
+			$(this).find('.dropdown-menu').stop(true, true).delay(100).fadeIn(200);
+		},
+		mouseleave : function() {
+			$(this).find('.dropdown-menu').stop(true, true).delay(100).fadeOut(200);
+		}
+	});
+	
+	$('ul.nav li.dropdown-templates').on({
+		mouseenter : function() {
+			$(this).find('.dropdown-templates-menu').css('visibility','visible').stop(true, true).delay(100).fadeIn(200);
+		},
+		mouseleave : function() {
+			$(this).find('.dropdown-templates-menu').css('visibility','hidden').stop(true, true).delay(100).fadeOut(200);
+		}
+	});
+	$('.dropdown-toggle').click(
+		function() {
+			if ($(this).parent().find('.dropdown-templates-menu').is(':visible')) {
+				$(this).parent().find('.dropdown-templates-menu').stop(true, true).css('visibility','hidden').delay(100).fadeOut(200);
+			} else {
+				$(this).parent().find('.dropdown-templates-menu').css('visibility','visible').stop(true, true).delay(100).fadeIn(200);
+			}
+	});
+</script>
+<!--/ Navigation bar-->
+
+<div class="breadcrumb-container">
+		<div class="container">
+			<nav aria-label="breadcrumb" role="navigation">
+				<ol class="breadcrumb">
+					<li class="breadcrumb-item"><a href="https://online.visual-paradigm.com/"><i class="fa fa-home" aria-hidden="true"></i> </a></li>
+					<li class="breadcrumb-item"><a href="https://online.visual-paradigm.com/diagrams/">Diagrams</a></li>
+					<li class="breadcrumb-item"><a href="https://online.visual-paradigm.com/diagrams/tutorials/">Tutorials</a></li>
+					<li class="breadcrumb-item active" aria-current="page">Sequence Diagram</li>
+				</ol>
+			</nav>
+		</div>
+	</div>
+
+	<!--main-->
+	<section class="tutorial-heading tutorial-pages">
+
+		<div class="container">
+
+			<div class="row">
+				<!--left-->
+				<div class="col-md-3">
+					<ul class="nav nav-stacked navbar-bright affix-top" id="tut-sidebar" data-spy="affix" data-offset-top="300" data-offset-bottom="602" style="width: 172.5px; top: 100px;">
+						<li><a href="#what-is-sequence-diagram-in-uml">What is a Sequence Diagram in UML?</a></li>
+						<li><a href="#sequence-diagram-notations">Sequence Diagram Notations</a>
+							<ul class="nav sub-sidemenu">
+								<li><a href="#lifeline">Lifeline</a></li>
+								<li><a href="#actor">Actor</a></li>
+								<li><a href="#activation">Activation</a></li>
+								<li><a href="#messages">Messages</a>
+									<ul class="nav sub-sidemenu">
+										<li><a href="#call-message">Call Message</a></li>
+										<li><a href="#return-message">Return Message</a></li>
+										<li><a href="#self-message">Self Message</a></li>
+										<li><a href="#recursive-message">Recursive Message</a>
+										</li><li><a href="#create-message">Create Message</a></li>
+										<li><a href="#destroy-message">Destroy Message</a></li>
+										<li><a href="#duration-boundary">Duration Message</a></li>
+									</ul></li>
+							</ul></li>
+						<li><a href="#when-to-draw-sequence-diagram">When to Draw Sequence Diagram?</a></li>
+						<li><a href="#how-to-draw-sequence-diagram">How to Draw Sequence Diagram?</a></li>
+						<li><a href="#sequence-diagram-examples">Sequence Diagram Examples</a></li>
+						<div class="space-gap"></div>
+					</ul>
+				</div>
+				<!--/left-->
+
+				<!--right-->
+				<div class="col-md-9">
+					<div class="tutorial-pages-header">
+						<h1>Sequence Diagram Tutorial</h1>
+						<p>
+							A <strong>sequence diagram</strong> describes an interaction among a set of objects participated in a collaboration (or scenario), arranged in a chronological order; it shows the objects participating in the interaction by their "lifelines" and the messages that they send to each other.
+						</p>
+						<img src="Sequence%20Diagram%20Tutorial_files/01-sequence-diagram-example-atm_yTb-.png" alt="Sequence Diagram Example: ATM">
+					</div>
+					<hr>
+					<!-- end .container> .header -->
+
+					<h2 id="what-is-sequence-diagram-in-uml">What is a Sequence Diagram in UML?</h2>
+					<p>UML Sequence diagrams are interaction diagrams that detail how operations are carried out. As sequence diagrams can be used to capture the interaction between objects in the context of a collaboration, one of the primary uses of sequence diagrams is in the transition from requirements expressed as use cases to the next and more formal level of refinement. Use cases are often refined into one or more sequence diagrams.</p>
+					<p>Sequence diagrams are time focus and they show the order of the interaction visually by using the vertical axis of the diagram to represent time what messages are sent and when.</p>
+					<p>Sequence Diagrams captures interaction in different level of granularity:</p>
+					<ol class="content-listing">
+						<li>high-level interactions between user of the system and the system, between the system and other systems, or between subsystems (sometimes known as system sequence diagrams)</li>
+						<li>the interaction that takes place in a collaboration that either realizes a use case or an operation (instance diagrams or generic diagrams)</li>
+						<li>Represent objects interact in (Model, View / Controller) MVC pattern of software framework</li>
+					</ol>
+					<div class="bs-calltoaction bs-calltoaction-default">
+						<div class="row">
+							<div class="col-md-10 cta-contents">
+								<h1 class="cta-title">Try it!</h1>
+								<div class="cta-desc">
+									<p>
+										Finding an online Sequence Diagram tool? Just click the Draw button below to create your Sequence Diagram online. Visual Paradigm Online is free<sup>*</sup> and intuitive. You can also go through this Sequence Diagram tutorial to learn about Sequence Diagram before you get started.
+									</p>
+									<a href="https://online.visual-paradigm.com/app/diagrams/#diagram:proj=0&amp;type=SequenceDiagram&amp;width=11&amp;height=8.5&amp;unit=inch" class="drawnow-btn" target="_blank">Draw Now</a>
+								</div>
+							</div>
+							<div class="col-md-2 text-center"></div>
+						</div>
+					</div>
+
+					<hr>
+					<!--start new section-->
+					<h2 id="sequence-diagram-notations">Sequence Diagram Notations</h2>
+					<div class="sub-tutorial-content-container">
+						<h3 id="lifeline">Lifeline</h3>
+						<p>A lifeline represents an individual participant in the Interaction.</p>
+						<img src="Sequence%20Diagram%20Tutorial_files/02-sequence-diagram-lifeline-symbol_yTb-.png" alt="UML Sequence Diagram ">
+						<h3 id="actor">Actor</h3>
+						<p>An Actor a type of role played by an entity that interacts with the subject (e.g., by exchanging signals and data). An actor can also be an external to the subject (i.e., in the sense that an instance of an actor is not a part of the instance of its corresponding subject). They typically represent roles played by human users, external hardware, or other subjects.</p>
+						<img src="Sequence%20Diagram%20Tutorial_files/03-sequence-diagram-actor-symbol_yTb-.png" alt="UML Sequence Diagram: Actor example">
+						<p>Note That:</p>
+						<ol class="content-listing">
+							<li>An actor does not necessarily represent a specific physical entity but merely a particular role of some entity</li>
+							<li>A person may play the role of several different actors and, conversely, a given actor may be played by multiple different person.</li>
+						</ol>
+						<h3 id="activation">Activation</h3>
+						<p>An activation is represented by a thin rectangle on a lifeline) represents the period during which an element is performing an operation. The top and the bottom of the of the rectangle are aligned with the initiation and the completion time respectively</p>
+						<img src="Sequence%20Diagram%20Tutorial_files/04-sequence-diagram-activation-symbol_yTb-.png" alt="UML Sequence Diagram: Activation example">
+						<h3 id="messages">Messages</h3>
+						<div class="sub-tutorial-content-container">
+							<h4 id="call-message">Call Message</h4>
+							<p>A call message defines a particular communication between lifelines of an interaction, which represents an invocation of operation of target lifeline.</p>
+							<img src="Sequence%20Diagram%20Tutorial_files/05-sequence-diagram-call-message-symbol_yTb-.png" alt="UML Sequence Diagram: Call message example">
+							<h4 id="return-message">Return Message</h4>
+							<p>A return message defines a particular communication between lifelines of an interaction, which represents the pass of information back to the caller of a corresponded former message.</p>
+							<img src="Sequence%20Diagram%20Tutorial_files/06-sequence-diagram-return-message-symbol_yTb-.png" alt="UML Sequence Diagram: Return message example">
+							<h4 id="self-message">Self Message</h4>
+							<p>A self message defines a particular communication between lifelines of an interaction, which represents the invocation of message of the same lifeline.</p>
+							<img src="Sequence%20Diagram%20Tutorial_files/07-sequence-diagram-self-message-symbol_yTb-.png" alt="UML Sequence Diagram: Self message example">
+							<h4 id="recursive-message">Recursive Message</h4>
+							<p>A recursive message defines a particular communication between lifelines of an interaction, which represents the invocation of message of the same lifeline. It's target points to an activation on top of the activation where the message was invoked from.</p>
+							<img src="Sequence%20Diagram%20Tutorial_files/08-sequence-diagram-recursive-message-symbol_yTb-.png" alt="UML Sequence Diagram: Recursive message example">
+							<h4 id="create-message">Create Message</h4>
+							<p>A create message defines a particular communication between lifelines of an interaction, which represents the instantiation of (target) lifeline.</p>
+							<img src="Sequence%20Diagram%20Tutorial_files/09-sequence-diagram-create-message-symbol_yTb-.png" alt="UML Sequence Diagram: Create message example">
+							<h4 id="destroy-message">Destroy Message</h4>
+							<p>A destroy message defines a particular communication between lifelines of an interaction, which represents the request of destroying the lifecycle of target lifeline.</p>
+							<img src="Sequence%20Diagram%20Tutorial_files/10-sequence-diagram-destroy-message-symbol_yTb-.png" alt="UML Sequence Diagram: Destroy message example">
+							<h4 id="duration-message">Duration Message</h4>
+							<p>A duration message defines a particular communication between lifelines of an interaction, which shows the distance between two time instants for a message invocation.</p>
+							<img src="Sequence%20Diagram%20Tutorial_files/11-sequence-diagram-duration-message-symbol_yTb-.png" alt="UML Sequence Diagram: Duration message example">
+						</div>
+						<h3 id="note">Note</h3>
+						<p>A note (comment) gives the ability to attach various remarks to elements. A comment carries no semantic force, but may contain information that is useful to a modeler.</p>
+						<img src="Sequence%20Diagram%20Tutorial_files/12-sequence-diagram-note-symbol_yTb-.png" alt="UML Sequence Diagram: Note example">
+					</div>
+					<!--end content section-->
+					<!--end new section-->
+
+					<hr>
+					<!--start new section-->
+					<h2 id="when-to-draw-sequence-diagram">When to Draw Sequence Diagram?</h2>
+					<ol class="content-listing">
+						<li>Model high-level interaction between active objects in a system</li>
+						<li>Model the interaction between object instances within a collaboration that realizes a use case</li>
+						<li>Model the interaction between objects within a collaboration that realizes an operation</li>
+						<li>Either model generic interactions (showing all possible paths through the interaction) or specific instances of a interaction (showing just one path through the interaction)</li>
+					</ol>
+					<!--end new section-->
+
+					<hr>
+					<!--start new section-->
+					<h2 id="how-to-draw-sequence-diagram">How to Draw a Sequence Diagram?</h2>
+					<ol class="content-ordered-listing">
+						<li>Identify a set of objects that will participate in the general collaboration (or use case scenario)
+							<ol class="content-listing">
+								<li>If you derive the sequence diagram based on a scenario of a use case, select the normal scenarios first</li>
+								<li>You should know the primary actor(s) who activates the use case</li>
+							</ol>
+						</li>
+						<li>Consider the first point of the scenario (or if you get it from the first point of the flow of event of a use case)</li>
+						<li>Consider what the system need to be done in order to response to the actor, when the actor send the message to the system
+							<ol class="content-listing">
+								<li>What the system need to be handled before the return message response back from the system?</li>
+								<li>E.g. A customer inserted an ATM card to the machine, the system will display "input pin number" in the normal scenario, right?</li>
+								<li>Guess, what will to be handled inside the ADM by a set of objects at the "back" of the system? Something like, read and verify the ATM card (card reader), read the card information of the card holder (by the bank) and ask for the pin, or, return "invalid card type, insert another card", and etc.</li>
+								<li>By this way, you will identify the candidate objects and operations of the target application for that particular scenario and you can also use these information as a basis to derive the class diagram incrementally.</li>
+							</ol>
+						</li>
+						<li>Repeat each of the point of the scenario (or flow of event) and until you complete all the points in the scenario.</li>
+					</ol>
+					<p>You can also:</p>
+					<ol class="content-listing">
+						<li>Draw a set of corresponding sequence diagrams for the exception or alternative scenarios.</li>
+					</ol>
+					<!--end new section-->
+
+					<hr>
+					<!--start new section-->
+					<h2 id="sequence-diagram-examples">Sequence Diagram Examples</h2>
+					<p>The sequence diagram example below shows the interactions between a user and a ticket booking system in booking a seat. It consists of mainly four parts: The actor, which is the user, the boundary object ‘interface', the controller object ‘mainController' and two entity objects routes and route.</p>
+					<img src="Sequence%20Diagram%20Tutorial_files/13-sequence-diagram-example-book-a-seat_yTb-.png" alt="Sequence Diagram Example - Book a seat">
+					<p>The sequence diagram example below shows a patient admission process. It shows the use of timing and duration constraint.</p>
+					<img src="Sequence%20Diagram%20Tutorial_files/14-sequence-diagram-example-hospital-bed-allocation_yTb-.png" alt="Sequence Diagram Example - Hospital bed allocation">
+					<p>The sequence diagram example shows how recursive message can be used in interaction modeling.</p>
+					<img src="Sequence%20Diagram%20Tutorial_files/15-sequence-diagram-example-object-creation-deletion_yTb-.png" alt="Sequence Diagram Example: Object creation and deletion">
+					<!--end new section-->
+
+
+					<div class="bs-calltoaction bs-calltoaction-default1">
+						<div class="row">
+							<div class="col-md-12">
+								<div class="col-sm-3 col-md-3"></div>
+								<div class="col-sm-9 col-md-9 cta-contents text-center">
+									<h1 class="cta-title1">Want to draw a Sequence Diagram?</h1>
+									<div class="cta-desc">
+										<p>
+											You've learned what a Sequence Diagram is and how to draw a Sequence Diagram step-by-step. It's time to get your hands dirty by drawing a Sequence Diagram of your own. Draw UML diagrams free<sup>*</sup> with Visual Paradigm Online. It's easy-to-use, intuitive.
+										</p>
+
+										<a href="https://online.visual-paradigm.com/app/diagrams/#diagram:proj=0&amp;type=SequenceDiagram&amp;width=11&amp;height=8.5&amp;unit=inch" class="drawnow-btn" target="_blank">Draw Now</a>
+									</div>
+								</div>
+
+							</div>
+						</div>
+					</div>
+					<div class="col-sm-12">
+						<br>
+						<p class="pricing-note">
+* The Free edition supports free usage of Visual Paradigm Online for <b>non-commercial use</b> only.
+						</p>
+					</div>
+
+				</div>
+				<!--/right-->
+
+			</div>
+			<!--/row-->
+
+		</div>
+		<!--/container-->
+
+	</section>
+
+
+
+	<!--footer-->
+	<section id="footer">
+		<footer class="footer">
+			<div class="container">
+
+				<div class="row">
+					<!-- row -->
+					<div class="col-lg-1 col-md-12">
+						<!-- widgets column left -->
+						<a class="logo" href="https://online.visual-paradigm.com/"><img src="Sequence%20Diagram%20Tutorial_files/vp-online-sm-white_yTb-.png" alt="Visual Paradigm" width="43px" height="52px"></a>
+
+							</div>
+
+					<!-- widgets column left end -->
+					<div class="footer-height0 col-lg-2 col-md-2 col-sm-3 col-xs-6">
+							<h4>Key Features</h4>
+						<ul class="footer-links">
+							<li><a href="https://online.visual-paradigm.com/online-pdf-editor/">PDF Tool Suite</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/flipbook-maker/">Flipbook Maker</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/diagrams/">Diagram Maker</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/infoart/">Graphic Design Tool</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/document-editor/">Document Editor</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/presentation-software/">Presentation Maker</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/spreadsheet-editor/">Spreadsheet Editor</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/pricing/">Pricing</a></li>
+
+									</ul>
+						<div class="space-gap-sm"></div>
+				</div>
+				<div class="footer-height1 col-lg-2 col-md-2 col-sm-3 col-xs-6">
+							<h4>Resources</h4>
+						<ul class="footer-links">
+							<li><a href="https://online.visual-paradigm.com/flipbook-maker/library/">Book / Slideshow</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/community/">Design / Diagram</a></li>
+
+									<li><a href="https://forums.visual-paradigm.com/">Forum</a></li>
+									<li><a href="https://online.visual-paradigm.com/learn/">Learn</a></li>
+
+									<li><a href="https://blog.visual-paradigm.com/">Blog</a></li>
+									<li><a href="https://online.visual-paradigm.com/knowledge/">Knowledge</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/free-tools/">Free Tools</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/sitemap/">Sitemap</a></li>
+
+									</ul>
+						<div class="space-gap-sm"></div>
+				</div>
+				<div class="footer-height2 col-lg-2 col-md-2 col-sm-3 col-xs-6">
+							<h4>Company</h4>
+						<ul class="footer-links">
+							<li><a href="https://online.visual-paradigm.com/about-us/">About Us</a></li>
+
+									<li><a href="https://updates.visual-paradigm.com/">What's New</a></li>
+									<li><a href="https://online.visual-paradigm.com/about-us/press-kit/">Press Kit</a></li>
+
+									<li><a href="https://online.visual-paradigm.com/contact/">Contact Us</a></li>
+
+									</ul>
+						<div class="space-gap-sm"></div>
+				</div>
+				<div class="col-lg-2 col-md-2 col-sm-3 col-xs-6">
+
+					<!-- widgets column center -->
+					<h4>Legal</h4>
+					<ul class="footer-links">
+						<li><a href="https://online.visual-paradigm.com/terms.jsp">Terms of Service</a></li>
+						<li><a href="https://online.visual-paradigm.com/ai-policy.jsp">AI Policy</a></li>
+						<li><a href="https://online.visual-paradigm.com/privacy.jsp">Privacy Policy</a></li>
+						<li><a href="https://online.visual-paradigm.com/content-guidelines.jsp">Content Guidelines</a></li>
+						<li><a href="https://online.visual-paradigm.com/security.jsp">Security Overview</a></li>
+						<li><a href="https://online.visual-paradigm.com/report-abuse.jsp">Report Abuse</a></li>
+					</ul>
+				</div>
+
+				<div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
+					<div class="space-gap-sm hidden-md hidden-lg"></div>
+					<!-- widgets column center -->
+					<h4>Find Us On</h4>
+					<ul class="social-icons">
+						<li><a href="https://twitter.com/visualparadigm" class="social-icon"> <span class="x-twitter-footer"><img src="Sequence%20Diagram%20Tutorial_files/x-logo_yTb-.svg" class="x-twitter-logo" alt="X"></span></a></li>
+						<li><a href="https://www.facebook.com/Visual-Paradigm-822068561487170/" class="social-icon"> <i class="fab fa-facebook-f"></i></a></li>
+						<li><a href="https://www.linkedin.com/company/visual-paradigm" class="social-icon"> <i class="fab fa-linkedin-in"></i></a></li>
+						<li><a href="https://www.pinterest.com/visualparadigm/" class="social-icon"> <i class="fab fa-pinterest-p"></i></a></li>
+						<li><a href="https://www.youtube.com/user/VisualParadigm" class="social-icon footer-yt-wrap"><img class="footer-yt-icon" src="Sequence%20Diagram%20Tutorial_files/yt_icon_mono_white_yTb-.png"></a></li>
+						<li><a href="https://www.instagram.com/visualparadigm" class="social-icon"> <i class="fab fa-instagram"></i></a></li>
+					</ul>
+					<div class="space-gap-sm"></div>
+					<h4>Featured Products</h4>
+					<ul class="footer-links">
+					<li><a class="logo footer-links-featured-product" href="https://online.visual-paradigm.com/"><img class="featured-image" src="Sequence%20Diagram%20Tutorial_files/vp-online-sm-white_yTb-.png" alt="Visual Paradigm Online" width="29px" height="35"><span>Visual Paradigm Online</span></a></li>
+						
+						<li><a class="logo footer-links-featured-product" href="https://www.visual-paradigm.com/" target="_blank"><img src="Sequence%20Diagram%20Tutorial_files/visual-paradigm-white-sm_yTb-.png" alt="Visual Paradigm Desktop" width="29px" height="35"><span>Visual Paradigm Desktop</span></a></li>
+
+							</ul>
+				</div>
+
+			</div>
+			</div>
+		</footer>
+		<!--header-->
+
+		<div class="footer-bottom">
+			<div class="social-container">
+				<div class="container">
+
+					<div class="row">
+						<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+							<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+								<ul class="menu social-text float-left">
+									<li><p>
+											©2026
+											by Visual Paradigm. All rights reserved.</p></li>
+									<li><a href="https://online.visual-paradigm.com/terms.jsp">Terms of Service</a></li>
+									<li><a href="https://online.visual-paradigm.com/ai-policy.jsp">AI Policy</a></li>
+									<li><a href="https://online.visual-paradigm.com/privacy.jsp">Privacy Policy</a></li>
+									<li><a href="https://online.visual-paradigm.com/content-guidelines.jsp">Content Guidelines</a></li>
+									<li><a href="https://online.visual-paradigm.com/security.jsp">Security Overview</a></li>
+									
+								</ul>
+							</div>
+							<div class="col-xs-12 col-sm-6 col-md-6 col-lg-6 pull-right">
+								<div class="design"></div>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+	<!--/ Footer-->
+<script>
+	$('body')
+			.append(
+					'<div id="backToTop" class="btn btn-lg"><i class="fa fa-chevron-up" aria-hidden="true"></i></div>');
+	$(window).on('scroll', function() {
+		if ($(this).scrollTop() <= 200) {
+			$('#backToTop').fadeOut();
+		} else {
+			$('#backToTop').fadeIn();
+		}
+	});
+	$('#backToTop').on('click', function() {
+		$("html, body").animate({
+			scrollTop : 0
+		}, 700);
+		return false;
+	});
+</script><div id="backToTop" class="btn btn-lg"><i class="fa fa-chevron-up" aria-hidden="true"></i></div>
+<script src="Sequence%20Diagram%20Tutorial_files/visible_yTb-.js"></script>
+<script src="Sequence%20Diagram%20Tutorial_files/wow.min_yTb-.js"></script>
+<script>
+	new WOW().init();
+</script>
+<link href="Sequence%20Diagram%20Tutorial_files/cookieconsent_yTb-.css" rel="preload" as="style">
+<link href="Sequence%20Diagram%20Tutorial_files/cookieconsent_yTb-.js" rel="preload" as="script">
+
+<link rel="stylesheet" type="text/css" href="Sequence%20Diagram%20Tutorial_files/cookieconsent_yTb-.css">
+<script type="text/javascript" src="Sequence%20Diagram%20Tutorial_files/cookieconsent_yTb-.js"></script>
+
+<script>
+(function(){
+	if (!window.initCookieConsent) {
+		return;
+	}
+	var cookieConsentText = 'We use cookies to offer you a better experience. By visiting our website, you agree to the use of cookies as described in our <a href="/cookie-policy.jsp" target="_blank">Cookie Policy</a>.';
+	var cc = initCookieConsent();
+	var expires = new Date(new Date().getTime() + (1000*60*60*24 *3560));
+	cc.run({
+		current_lang:'en',
+		cookie_name: 'cookieConsentOK',
+		cookie_domain: '.visual-paradigm.com',
+		cookie_expiration: expires,
+		gui_options: {
+	        consent_modal: {
+	            layout: 'box',                      // box,cloud,bar
+	            position: 'bottom left',           // bottom,middle,top + left,right,center
+	            transition: 'slide'                 // zoom,slide
+	        }
+	    },
+	    languages: {
+	        'en': {
+	            consent_modal: {
+	                description: cookieConsentText,
+	                primary_btn: {
+	                    text: 'OK',
+	                    role: 'ok'              // 'accept_selected' or 'accept_all'
+	                }
+	            },
+	            settings_modal: {
+	                blocks: []
+	            }
+	        }
+	    }
+	});
+})();
+</script><div id="cc--main" style="position: fixed; z-index: 1000000;" class="c--anim"><!--[if lt IE 9 ]><div id="cc_div" class="cc_div ie"></div><![endif]--><!--[if (gt IE 8)|!(IE)]><!--><div id="cc_div" class="cc_div"><div id="s-cnt" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="s-ttl" style="visibility: hidden;"><div id="c-vln"><div id="cs"><div id="c-s-in"><div id="s-inr"><div id="s-hdr"><div id="s-ttl" role="heading">undefined</div><div id="s-c-bnc"><button type="button" id="s-c-bn" class="c-bn" aria-label="Close"></button></div></div><div id="s-bl"></div><div id="s-bns"><button type="button" id="s-all-bn" class="c-bn"></button><button type="button" id="s-sv-bn" class="c-bn"></button></div></div></div></div></div></div><div id="cs-ov" style="visibility: hidden; opacity: 0;"></div></div><!--<![endif]--></div>
+<script async="" src="Sequence%20Diagram%20Tutorial_files/js_yTb-"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-BTMXEBRT87');
+</script>
+<script src="Sequence%20Diagram%20Tutorial_files/tutorial-scroll_yTb-.js"></script>
+
+<div id="sm_menu_ham"><span></span><span></span><span></span><span></span></div><div class="sm_menu_outer slide"><ul class="mobile_menu">
+						<!-- Product -->
+<!-- Resources -->
+
+
+<li class="hasChild"><a style="cursor: pointer;" href="#" onclick="return false;">Product</a>
+	<ul class="submenu"><li class="back"><a href="#">Product</a></li>
+		<li class="hasChild"><a style="cursor: pointer;" href="#" onclick="return false;">Create</a>
+
+
+			<ul class="submenu"><li class="back"><a href="#">Create</a></li>
+				<li><a href="https://online.visual-paradigm.com/diagrams/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/diagram-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Diagram Maker</span>
+								<p class="">Make flowchart, software, business diagrams</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/charts/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/chart-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Chart Maker</span>
+								<p class="">Visualize data effortlessly</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/board/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/smartboard-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Smart Board</span>
+								<p class="">Ideation and brainstorm with mind maps</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/forms/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/form-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Form Builder</span>
+								<p class="">Simplify form creation</p>
+							</div>
+						</div>
+				</a></li>
+
+				<li><a href="https://ai.visual-paradigm.com/ai-chart-generator" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/ai-chart-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">AI Chart</span>
+								<p class="">Transforms your descriptions into beautifully AI-powered designed charts</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://ai.visual-paradigm.com/ai-mind-map-generator" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/ai-mind-map-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">AI SmartBoard</span>
+								<p class="">Instantly create and organize AI-powered generated mind maps with ease</p>
+							</div>
+						</div>
+				</a></li>
+
+
+			</ul></li>
+
+		<!-- Compose -->
+		<li class="hasChild"><a style="cursor: pointer;" href="#" onclick="return false;">Compose</a>
+
+
+			<ul class="submenu"><li class="back"><a href="#">Compose</a></li>
+				<li><a href="https://online.visual-paradigm.com/infoart/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/designer-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Graphic Design</span>
+								<p class="">Professional visual creations</p>
+							</div>
+						</div>
+				</a></li>
+				<li style="cursor: pointer"><a href="https://online.visual-paradigm.com/flipbook-maker/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/flipbooks-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Flipbook</span>
+								<p class="">Design online Ebook and slideshow with Fliplify</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://explainer.visual-paradigm.com/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/anifuzion-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Animation</span>
+								<p class="">Create 2D and 3D animations with AniFuzion.</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://explainer.visual-paradigm.com/photo-book-maker/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/photobook-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Photobook</span>
+								<p class="">Share memories with our photo books</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/online-pdf-editor/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/pdf-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">PDF Editor</span>
+								<p class="">Lightweight PDF editor, tools and converters</p>
+							</div>
+						</div>
+				</a></li>
+				<li style="cursor: pointer"><a href="https://online.visual-paradigm.com/photo-collage-maker/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/collage-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Collage</span>
+								<p class="">Create stunning photo collages to share your story and stand out</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/document-editor/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/word-office-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Document</span>
+								<p class="">Write, format, and collaborate on text documents online.</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/spreadsheet-editor/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/excel-office-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Spreadsheet</span>
+								<p class="">Create, edit, and analyze data in spreadsheets.</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/presentation-software/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/ppt-office-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Presentation</span>
+								<p class="">Build and design slides for impactful presentations.</p>
+							</div>
+						</div>
+				</a></li>
+
+
+
+			</ul></li>
+
+
+		<!-- Utilities -->
+		<li class="hasChild"><a style="cursor: pointer;" href="#" onclick="return false;">Tools</a>
+
+
+			<ul class="submenu"><li class="back"><a href="#">Tools</a></li>
+				<li><a href="https://online.visual-paradigm.com/powerpoint-web-viewer/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/ppt-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">PowerPoint Web Viewer</span>
+								<p class="">Convert PowerPoint to online slideshow viewer</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://ai.visual-paradigm.com/ai-image-translator" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/ai-image-translator-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">AI Image Translator</span>
+								<p class="">AI-powered online tool for translating text in images across any language</p>
+							</div>
+						</div>
+				</a></li>
+
+				<li><a href="https://online.visual-paradigm.com/online-pdf-editor/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/pdf-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">PDF Editor</span>
+								<p class="">Lightweight PDF editor, tools and converters</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/file-converters/file-conversion-tools/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/files-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">File Converters</span>
+								<p class="">Convert files with ease</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/photo-effects-studio/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/photo-effects-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Photo Effect Tools</span>
+								<p class="">Enhance images creatively</p>
+							</div>
+						</div>
+				</a></li>
+				
+				
+			</ul></li>
+
+
+
+		<!-- Essential -->
+		<li class="hasChild"><a style="cursor: pointer;" href="#" onclick="return false;">Essential</a>
+
+
+			<ul class="submenu"><li class="back"><a href="#">Essential</a></li>
+
+
+				<li><a href="https://online.visual-paradigm.com/features/publishing/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/publishing-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">Publishing</span>
+								<p class="">Turn your results into flipbooks, slideshows, or videos, and display them on a virtual bookshelf.</p>
+							</div>
+						</div>
+				</a></li>
+				<li><a href="https://www.visual-paradigm.com/" data-locale="en">
+						<div class="tool-explore-wrap">
+							<div class="product-dropdown-menu">
+								<img src="Sequence%20Diagram%20Tutorial_files/ai-generators-logo_yTb-.png">
+							</div>
+
+							<div class="tool-title-explore">
+								<span class="logo-product-title">AI Tools</span>
+								<p class="">Unlock AI-powered tools that simplify tasks and boost productivity.</p>
+							</div>
+						</div>
+				</a></li>
+
+
+			</ul></li>
+
+	</ul></li>
+
+
+
+
+<!---------------- Feature ------------------->
+<li><a href="https://online.visual-paradigm.com/features/">Features</a></li>
+
+<!-- Ai Tools -->
+<li><a style="cursor: pointer;">AI Tools<span class="badge badge-new-v1">New</span></a></li>
+
+<!-- Resources -->
+<li class="hasChild"><a style="cursor: pointer;">Resources</a>
+	<ul class="submenu"><li class="back"><a href="#">Resources</a></li>
+		<li class="hasChild"><a style="cursor: pointer;">Community Creations</a>
+
+
+			<ul class="submenu"><li class="back"><a href="#">Community Creations</a></li>
+				<li><a href="https://online.visual-paradigm.com/flipbook-maker/library/" data-locale="en"> <span class="">Book / Slideshow</span>
+
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/community/" data-locale="en"> <span class="">Design / Diagram</span>
+
+				</a></li>
+			</ul></li>
+		<li><a href="https://updates.visual-paradigm.com/" data-locale="en"> <span class="">What's New</span>
+
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/learn/" data-locale="en"> <span class="">Learn</span>
+
+		</a></li>
+		<li><a href="https://blog.visual-paradigm.com/" data-locale="en"> <span class="">Blog</span>
+
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/knowledge/" data-locale="en"> <span class="">Knowledge</span>
+
+		</a></li>
+	</ul></li>
+
+
+<!-- Solutions -->
+<li class="hasChild"><a style="cursor: pointer;">Solutions</a>
+	<ul class="submenu"><li class="back"><a href="#">Solutions</a></li>
+
+		<li><a href="https://online.visual-paradigm.com/solutions/education/" data-locale="en"> <span class="">Education</span>
+
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/solutions/entertainment/" data-locale="en"> <span class="">Entertainment</span>
+
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/solutions/finance/" data-locale="en"> <span class="">Finance</span>
+
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/solutions/marketing/" data-locale="en"> <span class="">Marketing</span>
+
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/solutions/medical/" data-locale="en"> <span class="">Medical</span>
+
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/solutions/real-estate/" data-locale="en"> <span class="">Real Estate</span>
+
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/solutions/retail/" data-locale="en"> <span class="">Retail</span>
+
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/solutions/startups/" data-locale="en"> <span class="">Startups</span>
+
+		</a></li>
+		<li><a href="https://online.visual-paradigm.com/solutions/travel/" data-locale="en"> <span class="">Travel</span>
+
+		</a></li>
+	</ul></li>
+
+
+
+<!-- Templates -->
+<li class="hasChild"><a style="cursor: pointer;">Templates</a>
+	<ul class="submenu"><li class="back"><a href="#">Templates</a></li>
+		<li class="hasChild"><a style="cursor: pointer;">Visuals</a>
+			<ul class="submenu"><li class="back"><a href="#">Visuals</a></li>
+				<li><a href="https://online.visual-paradigm.com/infoart/templates/brochures/"> <span class="items">Brochures</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/infoart/templates/greeting-cards/"> <span class="items">Greeting Cards</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/infoart/templates/infographics/"> <span class="items">Infographic</span>
+				</a></li>
+
+				<li><a href="https://online.visual-paradigm.com/infoart/templates/instagram-posts/"> <span class="items">Instagram Posts</span>
+				</a></li>
+
+				<li><a href="https://online.visual-paradigm.com/infoart/templates/invitations/"> <span class="items">Invitations</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/infoart/templates/posters/"> <span class="items">Posters</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/infoart/templates"> <span class="items">See all</span>
+				</a></li>
+
+			</ul></li>
+
+		<li class="hasChild"><a style="cursor: pointer;">Diagrams</a>
+			<ul class="submenu"><li class="back"><a href="#">Diagrams</a></li>
+				<li><a href="https://online.visual-paradigm.com/diagrams/templates/archimate-diagram/"> <span class="items">ArchiMate</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/diagrams/templates/?category=floor-plan"> <span class="items">Floor Plan</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/diagrams/templates/?category=flowchart"> <span class="items">Flowchart</span>
+				</a></li>
+
+				<li><a href="https://online.visual-paradigm.com/diagrams/templates/genogram/"> <span class="items">Genogram</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/diagrams/templates/mind-map-diagram/"> <span class="items">Mind Map</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/diagrams/templates/class-diagram/"> <span class="items">UML Class Diagrams</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/diagrams/templates"> <span class="items">See all</span>
+				</a></li>
+
+			</ul></li>
+
+		<li class="hasChild"><a style="cursor: pointer;">Charts</a>
+			<ul class="submenu"><li class="back"><a href="#">Charts</a></li>
+				<li><a href="https://online.visual-paradigm.com/charts/templates/?category=bar"> <span class="items">Bar Charts</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/charts/templates/candlestick/"> <span class="items">Candlestick</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/diagrams/templates/?category=flowchart"> <span class="items">Flowchart</span>
+				</a></li>
+
+				<li><a href="https://online.visual-paradigm.com/charts/templates/doughnut-charts/"> <span class="items">Doughnut Charts</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/charts/templates/?category=line"> <span class="items">Line Charts</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/charts/templates/?category=pie"> <span class="items">Pie Charts</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/charts/templates/?category=radar"> <span class="items">Radar Charts</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/charts/templates"> <span class="items">Radar Charts</span>
+				</a></li>
+
+			</ul></li>
+		<li class="hasChild"><a style="cursor: pointer;">Flipbooks</a>
+			<ul class="submenu"><li class="back"><a href="#">Flipbooks</a></li>
+				<li><a href="https://online.visual-paradigm.com/flipbook-maker/templates/booklets/"> <span class="items">Booklets</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/flipbook-maker/templates/business-portfolios/"> <span class="items">Business Portfolios</span>
+				</a></li>
+
+				<li><a href="https://online.visual-paradigm.com/flipbook-maker/templates/catalogs/"> <span class="items">Catalogs</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/flipbook-maker/templates/lookbooks/"> <span class="items">Lookbooks</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/flipbook-maker/templates/prospectuses/"> <span class="items">Prospectuses</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/flipbook-maker/templates/personal-portfolios/"> <span class="items">Personal Portfolios</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/flipbook-maker/templates/"> <span class="items">See all</span>
+				</a></li>
+
+			</ul></li>
+
+		<li class="hasChild"><a style="cursor: pointer;">Photo Books</a>
+			<ul class="submenu"><li class="back"><a href="#">Photo Books</a></li>
+				<li><a href="https://online.visual-paradigm.com/photo-book-maker/templates/baby-photo-books/"> <span class="items">Baby Photo Bks.</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/photo-book-maker/templates/everyday-photo-books/"> <span class="items">Everyday Photo Bks.</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/photo-book-maker/templates/family-photo-books/"> <span class="items">Family Photo Bks.</span>
+				</a></li>
+
+				<li><a href="https://online.visual-paradigm.com/photo-book-maker/templates/pet-photo-books/"> <span class="items">Pet Photo Bks.</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/photo-book-maker/templates/travel-photo-books/"> <span class="items">Travel Photo Bks.</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/photo-book-maker/templates/wedding-photo-books/"> <span class="items">Wedding Photo Bks.</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/photo-book-maker/templates"> <span class="items">See all</span>
+				</a></li>
+
+
+			</ul></li>
+
+		<li class="hasChild"><a style="cursor: pointer;">Collage</a>
+			<ul class="submenu"><li class="back"><a href="#">Collage</a></li>
+
+				<li><a href="https://online.visual-paradigm.com/photo-collage-maker/templates/mood-boards/"> <span class="items">Mood Boards</span>
+				</a></li>
+				<li><a href="https://online.visual-paradigm.com/photo-collage-maker/templates/comic-strips/"> <span class="items">Comic Strips</span>
+				</a></li>
+
+				<li><a href="https://online.visual-paradigm.com/photo-collage-maker/templates"> <span class="items">See all</span>
+				</a></li>
+			</ul></li>
+		<li><a href="https://online.visual-paradigm.com/forms/templates/">Form</a></li>
+
+
+		<li><a href="https://online.visual-paradigm.com/spreadsheet-editor/templates/">Spreadsheets</a></li>
+
+	</ul></li>
+<!-- Pricing -->
+<li><a href="https://online.visual-paradigm.com/pricing/">Pricing</a></li>
+<li class="hasChild"><a style="cursor: pointer;"><i class="fa fa-globe select-language" aria-hidden="true"></i></a>
+	<ul class="submenu"><li class="back"><a href="#"><i class="fa fa-globe select-language" aria-hidden="true"></i></a></li>
+		<li><a href="https://online.visual-paradigm.com/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="en"> <span class="items">English</span></a></li>
+		<li><a href="https://online.visual-paradigm.com/cn/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="zh_CN"> <span class="items">简体中文</span></a></li>
+		<li><a href="https://online.visual-paradigm.com/tw/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="zh_TW"> <span class="items">繁體中文</span></a></li>
+		<li><a href="https://online.visual-paradigm.com/es/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="es"><span class="items">Español</span></a></li>
+		<li><a href="https://online.visual-paradigm.com/de/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="de"><span class="items">Deutsch</span></a></li>
+		<li><a href="https://online.visual-paradigm.com/pl/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="pl"><span class="items">Polski</span></a></li>
+		<li><a href="https://online.visual-paradigm.com/pt/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="pt"><span class="items">Português</span></a></li>
+		<li><a href="https://online.visual-paradigm.com/id/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="in_ID"><span class="items">Bahasa Indonesia</span></a></li>
+		<li><a href="https://online.visual-paradigm.com/ja/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="ja"><span class="items">日本語</span></a></li>
+		<li><a href="https://online.visual-paradigm.com/ko/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="ko"><span class="items">한국인</span></a></li>
+		<li><a href="https://online.visual-paradigm.com/ru/diagrams/tutorials/sequence-diagram-tutorial/" data-locale="ru"><span class="items">Русский</span></a></li>
+	</ul> <script type="text/javascript">
+								$(document).ready(function() {
+									$("#lang-switcher a").on('click', function() {
+										setCookie("locale-selected", true);
+										setCookie("locale",
+														$(this).data("locale"));
+											});
+							var memberPage = getCookie("memberPage");
+							if (memberPage) {
+								$("#my-workspace").attr("href",
+										'/' + memberPage);
+							}
+						});
+	</script></li>
+
+<!-- Sign up -->
+<li><a class="submenu-signup" href="https://online.visual-paradigm.com/subscribe.jsp">Sign up</a></li>
+						<!-- Pricing -->
+						<li><a class="submenu-login" href="https://online.visual-paradigm.com/login.jsp">Log in</a></li>
+						<!-- Form -->
+					</ul></div></body></html>
