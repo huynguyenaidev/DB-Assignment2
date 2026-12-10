@@ -19,6 +19,8 @@ export async function GET() {
       dongDonHangsRes,
       vouchersRes,
       voucherCaNhansRes,
+      comboItemsRes,
+      productToppingsRes,
     ] = await Promise.all([
       pool.request().query(`
         SELECT MaDanhMuc, TenDanhMuc, ISNULL(MoTa, N'') AS MoTa
@@ -41,7 +43,14 @@ export async function GET() {
             WHEN tp.MaSanPham IS NOT NULL THEN 'Topping'
             WHEN cb.MaCombo   IS NOT NULL THEN 'Combo'
             ELSE 'DoUong'
-          END AS LoaiSP
+          END AS LoaiSP,
+          du.DungTich,
+          CAST(da.DinhLuong AS FLOAT) AS DinhLuong,
+          CONVERT(VARCHAR(10), da.NgayNhap, 23) AS NgayNhap,
+          CONVERT(VARCHAR(10), da.HanSuDung, 23) AS HanSuDung,
+          da.CachBaoQuan,
+          CAST(tp.TrongLuong AS FLOAT) AS TrongLuong,
+          img.HinhAnh
         FROM dbo.SanPham AS sp
         LEFT JOIN dbo.DoUong  AS du ON sp.MaSanPham = du.MaSanPham AND sp.size = du.size
         LEFT JOIN dbo.DoAn    AS da ON sp.MaSanPham = da.MaSanPham AND sp.size = da.size
@@ -55,6 +64,12 @@ export async function GET() {
             AND lg.NgayCoHieuLuc <= CAST(GETDATE() AS DATE)
           ORDER BY lg.NgayCoHieuLuc DESC
         ) AS gia
+        OUTER APPLY (
+          SELECT TOP (1) h.HinhAnh
+          FROM dbo.HinhAnh_SanPham AS h
+          WHERE h.MaSanPham = sp.MaSanPham AND h.size = sp.size
+          ORDER BY h.HinhAnh ASC
+        ) AS img
         ORDER BY sp.MaSanPham, sp.size;
       `),
       pool.request().query(`
@@ -160,6 +175,19 @@ export async function GET() {
         FROM dbo.VoucherCaNhan
         ORDER BY MaNguoiSoHuu, HanSuDung ASC, ID ASC;
       `),
+      pool.request().query(`
+        SELECT MaCombo, sizeCombo, MaSanPham, sizeSanPham, SoLuong
+        FROM dbo.ComboBaoGomSP
+        ORDER BY MaCombo, sizeCombo, MaSanPham, sizeSanPham;
+      `),
+      pool.request().query(`
+        SELECT MaDoUong AS MaSanPham, SizeDoUong AS size, MaTopping, SizeTopping
+        FROM dbo.DoUong_Topping
+        UNION ALL
+        SELECT MaDoAn AS MaSanPham, SizeDoAn AS size, MaTopping, SizeTopping
+        FROM dbo.DoAn_Topping
+        ORDER BY MaSanPham, size, MaTopping, SizeTopping;
+      `),
     ]);
 
     return NextResponse.json({
@@ -176,6 +204,8 @@ export async function GET() {
         dongDonHangs: dongDonHangsRes.recordset,
         vouchers: vouchersRes.recordset,
         voucherCaNhans: voucherCaNhansRes.recordset,
+        comboItems: comboItemsRes.recordset,
+        productToppings: productToppingsRes.recordset,
       },
     });
   } catch (err) {

@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useDb } from '../lib/DbContext';
 import { DonHang, EligibleVoucher, OrderDiscountResult, SanPham } from '../lib/types';
+import ProductImage from '../components/ProductImage';
 
 function CategoryIcon({ maDanhMuc, className = 'h-6 w-6' }: { maDanhMuc: string; className?: string }) {
   switch (maDanhMuc) {
@@ -43,6 +44,7 @@ function CategoryIcon({ maDanhMuc, className = 'h-6 w-6' }: { maDanhMuc: string;
 }
 
 const QUICK_NOTES = ['Ít đá', 'Không đá', 'Ít ngọt', 'Nhiều sữa'];
+const SIZE_ORDER: Record<string, number> = { S: 1, M: 2, L: 3, Standard: 4 };
 
 export default function DatHangPage() {
   const {
@@ -53,8 +55,14 @@ export default function DatHangPage() {
     danhMucs,
     sanPhams,
     khachHangs,
+    hangHoiViens,
+    thuocHangs,
     donHangs,
     dongDonHangs,
+    vouchers,
+    voucherCaNhans,
+    comboItems,
+    productToppings,
     createNewOrder,
     addDongDonHang,
     updateDongDonHang,
@@ -79,6 +87,9 @@ export default function DatHangPage() {
   const [chosenSize, setChosenSize] = useState<string>('M');
   const [chosenQty, setChosenQty] = useState<number>(1);
   const [chosenNote, setChosenNote] = useState<string>('');
+  const [chosenToppings, setChosenToppings] = useState<
+    { MaTopping: string; SizeTopping: string }[]
+  >([]);
 
   // Đơn hàng & giỏ hàng
   const [activeOrderId, setActiveOrderId] = useState<string | null>(null);
@@ -110,8 +121,32 @@ export default function DatHangPage() {
     [activeLines]
   );
 
+  const isOrderCompleted = Boolean(
+    activeOrder &&
+      (activeOrder.TrangThaiDon === 'HoanThanh' || activeOrder.TrangThaiThanhToan === 'DaThanhToan')
+  );
+
+  const usedOrderVouchers = useMemo(() => {
+    if (!activeOrder) return [];
+    return voucherCaNhans.filter(
+      (v) => v.MaDonHang === activeOrder.MaDonHang && v.TrangThai === 'DaSuDung'
+    );
+  }, [activeOrder, voucherCaNhans]);
+
   const orderKh = activeOrder?.MaKH ?? selectedKh;
-  const currentRank = getCurrentRank(orderKh);
+  const currentRank = useMemo(() => {
+    if (isOrderCompleted && activeOrder?.MaKH) {
+      const orderDate = String(activeOrder.ThoiGianDat ?? '').slice(0, 10);
+      const ownedAtTime = thuocHangs
+        .filter((t) => t.MaKH === activeOrder.MaKH && t.ThoiDiemLenHang <= orderDate)
+        .map((t) => t.MaHang);
+      const ranksAtTime = hangHoiViens
+        .filter((h) => ownedAtTime.includes(h.MaHang))
+        .sort((a, b) => b.DiemTichLuyToiThieu - a.DiemTichLuyToiThieu);
+      if (ranksAtTime[0]) return ranksAtTime[0];
+    }
+    return getCurrentRank(orderKh);
+  }, [isOrderCompleted, activeOrder, thuocHangs, hangHoiViens, getCurrentRank, orderKh]);
 
   // Chỉ mục 3 (IX_DonHang_MaKH_ThoiGianDat): tải lịch sử đơn gần nhất của khách đang chọn
   useEffect(() => {
@@ -126,10 +161,7 @@ export default function DatHangPage() {
   }, [selectedKh, donHangs, loading, fetchRecentOrdersByCustomer]);
 
   const canQueryVouchers = Boolean(
-    activeOrder &&
-      activeOrder.TrangThaiDon !== 'HoanThanh' &&
-      activeOrder.TrangThaiThanhToan !== 'DaThanhToan' &&
-      activeOrder.TongTien > 0
+    activeOrder && !isOrderCompleted && activeOrder.TongTien > 0
   );
 
   // Hàm 2.4.b (dbo.fn_LayVoucherKhaDungChoDonHang): lọc voucher từ ví theo đơn hàng đang mở
@@ -158,9 +190,9 @@ export default function DatHangPage() {
     );
   }, [activeOrder, selectedVouchers, displayedEligibleVouchers]);
 
-  // Hàm 2.4.a (dbo.fn_TinhTongGiamGiaDonHang): tính tổng giảm giá trực tiếp từ SQL Server
+  // Hàm 2.4.a (dbo.fn_TinhTongGiamGiaDonHang): tính tổng giảm giá trực tiếp từ SQL Server cho đơn đang mở
   useEffect(() => {
-    if (!activeOrder || activeOrder.TongTien <= 0) return;
+    if (!activeOrder || isOrderCompleted || activeOrder.TongTien <= 0) return;
     let cancelled = false;
     void fetchOrderDiscount(
       activeOrder.MaKH,
@@ -172,14 +204,30 @@ export default function DatHangPage() {
     return () => {
       cancelled = true;
     };
-  }, [activeOrder, effectiveSelectedVouchers, fetchOrderDiscount]);
+  }, [activeOrder, isOrderCompleted, effectiveSelectedVouchers, fetchOrderDiscount]);
 
   const displayedDiscount = useMemo<OrderDiscountResult>(() => {
     if (!activeOrder || activeOrder.TongTien <= 0) {
       return { giamHang: 0, giamVoucher: 0, tongGiam: 0, thanhToan: 0 };
     }
+    if (isOrderCompleted) {
+      const giamHang = activeOrder.MaKH
+        ? Math.round((activeOrder.TongTien * currentRank.TiLeChietKhau) / 100)
+        : 0;
+      const giamVoucher = usedOrderVouchers.reduce(
+        (sum, v) => sum + Number(v.SoTienThucGiam ?? 0),
+        0
+      );
+      const tongGiam = Math.min(activeOrder.TongTien, giamHang + giamVoucher);
+      return {
+        giamHang,
+        giamVoucher,
+        tongGiam,
+        thanhToan: Math.max(0, activeOrder.TongTien - tongGiam),
+      };
+    }
     return discountSummary;
-  }, [activeOrder, discountSummary]);
+  }, [activeOrder, isOrderCompleted, currentRank, usedOrderVouchers, discountSummary]);
 
   // Gom sản phẩm theo MaSanPham & lọc theo ChiNhanhBaoGomSP của chi nhánh đang chọn
   const groupedProducts = useMemo(() => {
@@ -193,12 +241,17 @@ export default function DatHangPage() {
       list.push({ ...sp, branchStatus: cnEntry.TrangThai });
       map.set(sp.MaSanPham, list);
     }
-    return Array.from(map.entries()).map(([ma, variants]) => ({
-      MaSanPham: ma,
-      primary: variants[0],
-      variants,
-      allOutOfStock: variants.every((v) => v.branchStatus === 'TamHet'),
-    }));
+    return Array.from(map.entries()).map(([ma, rawVariants]) => {
+      const variants = [...rawVariants].sort(
+        (a, b) => (SIZE_ORDER[a.size] ?? 99) - (SIZE_ORDER[b.size] ?? 99)
+      );
+      return {
+        MaSanPham: ma,
+        primary: variants[0],
+        variants,
+        allOutOfStock: variants.every((v) => v.branchStatus === 'TamHet'),
+      };
+    });
   }, [sanPhams, chiNhanhSanPhams, selectedCn]);
 
   const filteredGroups = useMemo(() => {
@@ -235,6 +288,80 @@ export default function DatHangPage() {
     );
   }, [customizingGroup, chosenSize]);
 
+  const selectedComboDetails = useMemo(() => {
+    if (!selectedVariant || selectedVariant.LoaiSP !== 'Combo') return [];
+    return comboItems
+      .filter(
+        (c) => c.MaCombo === selectedVariant.MaSanPham && c.sizeCombo === selectedVariant.size
+      )
+      .map((c) => {
+        const sp = sanPhams.find(
+          (item) => item.MaSanPham === c.MaSanPham && item.size === c.sizeSanPham
+        );
+        return {
+          ...c,
+          TenSanPham: sp?.TenSanPham ?? c.MaSanPham,
+        };
+      });
+  }, [selectedVariant, comboItems, sanPhams]);
+
+  const suggestedToppings = useMemo(() => {
+    if (!selectedVariant) return [];
+    return productToppings
+      .filter(
+        (pt) => pt.MaSanPham === selectedVariant.MaSanPham && pt.size === selectedVariant.size
+      )
+      .map((pt) => {
+        const sp = sanPhams.find(
+          (item) => item.MaSanPham === pt.MaTopping && item.size === pt.SizeTopping
+        );
+        const branchEntry = chiNhanhSanPhams.find(
+          (c) =>
+            c.MaChiNhanh === selectedCn &&
+            c.MaSanPham === pt.MaTopping &&
+            c.size === pt.SizeTopping
+        );
+        const branchStatus: 'ConMon' | 'TamHet' | 'KhongBan' = branchEntry
+          ? branchEntry.TrangThai
+          : 'KhongBan';
+        const price = sp ? Math.max(0, sp.MucGiaApDung - sp.GiaGiamThem) : 0;
+        return {
+          MaTopping: pt.MaTopping,
+          SizeTopping: pt.SizeTopping,
+          TenSanPham: sp?.TenSanPham ?? pt.MaTopping,
+          TrongLuong: sp?.TrongLuong ?? null,
+          price,
+          branchStatus,
+        };
+      });
+  }, [selectedVariant, productToppings, sanPhams, chiNhanhSanPhams, selectedCn]);
+
+  const selectedToppingsUnitPrice = useMemo(() => {
+    return chosenToppings.reduce((sum, sel) => {
+      const match = suggestedToppings.find(
+        (t) =>
+          t.MaTopping === sel.MaTopping &&
+          t.SizeTopping === sel.SizeTopping &&
+          t.branchStatus === 'ConMon'
+      );
+      return sum + (match?.price ?? 0);
+    }, 0);
+  }, [chosenToppings, suggestedToppings]);
+
+  const toggleSuggestedTopping = (MaTopping: string, SizeTopping: string) => {
+    setChosenToppings((prev) => {
+      const exists = prev.some(
+        (t) => t.MaTopping === MaTopping && t.SizeTopping === SizeTopping
+      );
+      if (exists) {
+        return prev.filter(
+          (t) => !(t.MaTopping === MaTopping && t.SizeTopping === SizeTopping)
+        );
+      }
+      return [...prev, { MaTopping, SizeTopping }];
+    });
+  };
+
   const openCustomize = (maSp: string) => {
     const grp = groupedProducts.find((g) => g.MaSanPham === maSp);
     if (!grp || grp.allOutOfStock) return;
@@ -243,6 +370,7 @@ export default function DatHangPage() {
     setChosenSize(firstAvailable.size);
     setChosenQty(1);
     setChosenNote('');
+    setChosenToppings([]);
   };
 
   const handleConfirmAdd = async () => {
@@ -268,10 +396,39 @@ export default function DatHangPage() {
         chosenQty,
         chosenNote.trim()
       );
-      setFeedback({ ok: res.ok, text: res.message });
-      if (res.ok) {
-        setCustomizingMaSp(null);
+      if (!res.ok) {
+        setFeedback({ ok: false, text: res.message });
+        return;
       }
+
+      const validToppings = chosenToppings.filter((sel) =>
+        suggestedToppings.some(
+          (t) =>
+            t.MaTopping === sel.MaTopping &&
+            t.SizeTopping === sel.SizeTopping &&
+            t.branchStatus === 'ConMon'
+        )
+      );
+
+      let lastMessage = res.message;
+      for (const topping of validToppings) {
+        const tpRes = await addDongDonHang(
+          orderId,
+          topping.MaTopping,
+          topping.SizeTopping,
+          chosenQty,
+          `Topping kèm ${selectedVariant.TenSanPham} (${selectedVariant.size})`
+        );
+        if (!tpRes.ok) {
+          setFeedback({ ok: false, text: tpRes.message });
+          return;
+        }
+        lastMessage = tpRes.message;
+      }
+
+      setFeedback({ ok: true, text: lastMessage });
+      setCustomizingMaSp(null);
+      setChosenToppings([]);
     } finally {
       setBusy(false);
     }
@@ -342,6 +499,11 @@ export default function DatHangPage() {
     : filterDm === 'FEATURED'
     ? 'Món Mới Phải Thử'
     : danhMucs.find((d) => d.MaDanhMuc === filterDm)?.TenDanhMuc ?? 'Thực đơn';
+
+  const currentCategoryDesc =
+    !onlyFavorites && filterDm !== 'ALL' && filterDm !== 'FEATURED'
+      ? danhMucs.find((d) => d.MaDanhMuc === filterDm)?.MoTa ?? ''
+      : '';
 
   return (
     <div className="mx-auto max-w-4xl space-y-5 pb-24">
@@ -587,15 +749,51 @@ export default function DatHangPage() {
 
       {/* Danh sách món kiểu ngang (ảnh tròn trái - tên & giá giữa - nút + cam phải) */}
       <section className="space-y-3">
-        <h2 className="px-1 text-lg font-bold text-stone-900">{currentCategoryTitle}</h2>
+        <div className="px-1">
+          <h2 className="text-lg font-bold text-stone-900">{currentCategoryTitle}</h2>
+          {currentCategoryDesc && (
+            <p className="text-xs text-stone-500">{currentCategoryDesc}</p>
+          )}
+        </div>
 
         <div className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs">
           {filteredGroups.map(({ MaSanPham, primary, variants, allOutOfStock }) => {
-            const minPrice = Math.min(
-              ...variants.map((v) => Math.max(0, v.MucGiaApDung - v.GiaGiamThem))
+            const cheapestVariant = variants.reduce((best, cur) =>
+              Math.max(0, cur.MucGiaApDung - cur.GiaGiamThem) <
+              Math.max(0, best.MucGiaApDung - best.GiaGiamThem)
+                ? cur
+                : best
             );
-            const hasDiscount = primary.GiaGiamThem > 0;
+            const minPrice = Math.max(
+              0,
+              cheapestVariant.MucGiaApDung - cheapestVariant.GiaGiamThem
+            );
+            const hasDiscount = cheapestVariant.GiaGiamThem > 0;
             const isFav = favorites.includes(MaSanPham);
+            const thumbUrl = cheapestVariant.HinhAnh ?? primary.HinhAnh;
+
+            const quickSpec =
+              primary.LoaiSP === 'DoUong'
+                ? variants
+                    .map((v) => (v.DungTich ? `${v.DungTich}ml` : null))
+                    .filter(Boolean)
+                    .join(' / ')
+                : primary.LoaiSP === 'DoAn'
+                ? primary.DinhLuong
+                  ? `${primary.DinhLuong}g${primary.HanSuDung ? ` • HSD ${primary.HanSuDung}` : ''}`
+                  : ''
+                : primary.LoaiSP === 'Topping'
+                ? primary.TrongLuong
+                  ? `${primary.TrongLuong}g`
+                  : ''
+                : primary.LoaiSP === 'Combo'
+                ? (() => {
+                    const items = comboItems.filter(
+                      (c) => c.MaCombo === primary.MaSanPham && c.sizeCombo === primary.size
+                    );
+                    return items.length > 0 ? `Gồm ${items.length} thành phần` : '';
+                  })()
+                : '';
 
             return (
               <div
@@ -607,9 +805,16 @@ export default function DatHangPage() {
                     : 'cursor-pointer hover:bg-orange-50/40'
                 }`}
               >
-                {/* Thumbnail tròn nền kem */}
-                <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-orange-50 text-amber-700">
-                  <CategoryIcon maDanhMuc={primary.MaDanhMuc} className="h-9 w-9" />
+                {/* Thumbnail tròn ảnh sản phẩm (fallback về icon danh mục) */}
+                <div className="relative h-20 w-20 shrink-0">
+                  <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-full bg-orange-50 text-amber-700 ring-1 ring-orange-100">
+                    <ProductImage
+                      src={thumbUrl}
+                      alt={primary.TenSanPham}
+                      className="h-full w-full object-cover"
+                      fallback={<CategoryIcon maDanhMuc={primary.MaDanhMuc} className="h-9 w-9" />}
+                    />
+                  </div>
                   {allOutOfStock ? (
                     <span className="absolute -top-1 left-0 rounded-full bg-stone-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs">
                       Tạm hết
@@ -623,7 +828,7 @@ export default function DatHangPage() {
                   )}
                 </div>
 
-                {/* Tên món + Giá */}
+                {/* Tên món + Thông số + Giá */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <h3 className="truncate text-base font-bold text-stone-900">
@@ -641,13 +846,16 @@ export default function DatHangPage() {
                       <Heart className={`h-4 w-4 ${isFav ? 'fill-rose-500' : ''}`} />
                     </button>
                   </div>
+                  {quickSpec && (
+                    <div className="mt-0.5 text-xs text-stone-500">{quickSpec}</div>
+                  )}
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-sm font-semibold text-stone-800">
                       {minPrice.toLocaleString('vi-VN')}đ
                     </span>
                     {hasDiscount && (
                       <span className="text-xs text-stone-400 line-through">
-                        {primary.MucGiaApDung.toLocaleString('vi-VN')}đ
+                        {cheapestVariant.MucGiaApDung.toLocaleString('vi-VN')}đ
                       </span>
                     )}
                     {variants.length > 1 && (
@@ -716,11 +924,18 @@ export default function DatHangPage() {
       {/* Modal Tùy biến món (BTL 1 mục 3.1.2) */}
       {customizingGroup && selectedVariant && (
         <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/45 sm:items-center sm:p-4">
-          <div className="w-full max-w-md rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-orange-50 text-amber-700">
-                  <CategoryIcon maDanhMuc={selectedVariant.MaDanhMuc} className="h-7 w-7" />
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-orange-50 text-amber-700 ring-1 ring-orange-100">
+                  <ProductImage
+                    src={selectedVariant.HinhAnh}
+                    alt={selectedVariant.TenSanPham}
+                    className="h-full w-full object-cover"
+                    fallback={
+                      <CategoryIcon maDanhMuc={selectedVariant.MaDanhMuc} className="h-7 w-7" />
+                    }
+                  />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-stone-900">
@@ -738,6 +953,57 @@ export default function DatHangPage() {
               </button>
             </div>
 
+            {/* Thông tin chi tiết theo bảng con (DoAn / Topping / Combo) */}
+            {selectedVariant.LoaiSP === 'DoAn' && (
+              <div className="mt-4 rounded-xl border border-amber-100 bg-amber-50/60 px-3.5 py-2.5 text-xs text-stone-700 space-y-1">
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {selectedVariant.DinhLuong ? (
+                    <span>
+                      Định lượng: <strong>{selectedVariant.DinhLuong}g</strong>
+                    </span>
+                  ) : null}
+                  {selectedVariant.HanSuDung ? (
+                    <span>
+                      Hạn sử dụng: <strong>{selectedVariant.HanSuDung}</strong>
+                    </span>
+                  ) : null}
+                </div>
+                {selectedVariant.CachBaoQuan && (
+                  <div className="text-stone-600">
+                    Bảo quản: {selectedVariant.CachBaoQuan}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {selectedVariant.LoaiSP === 'Topping' && selectedVariant.TrongLuong ? (
+              <div className="mt-4 rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2 text-xs text-stone-700">
+                Trọng lượng tiêu chuẩn: <strong>{selectedVariant.TrongLuong}g</strong>
+              </div>
+            ) : null}
+
+            {selectedVariant.LoaiSP === 'Combo' && selectedComboDetails.length > 0 && (
+              <div className="mt-4 rounded-xl border border-amber-200 bg-orange-50/60 p-3">
+                <div className="mb-1.5 text-[11px] font-bold uppercase text-amber-900">
+                  Bao gồm trong Combo
+                </div>
+                <ul className="space-y-1 text-xs text-stone-700">
+                  {selectedComboDetails.map((item) => (
+                    <li
+                      key={`${item.MaSanPham}-${item.sizeSanPham}`}
+                      className="flex items-center justify-between"
+                    >
+                      <span>
+                        • {item.TenSanPham}{' '}
+                        <span className="text-stone-500">({item.sizeSanPham})</span>
+                      </span>
+                      <span className="font-semibold text-amber-900">x{item.SoLuong}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* Chọn Size */}
             <div className="mt-5">
               <div className="mb-2 text-xs font-bold uppercase text-stone-500">Chọn Size</div>
@@ -751,7 +1017,10 @@ export default function DatHangPage() {
                       key={v.size}
                       type="button"
                       disabled={outOfStock}
-                      onClick={() => setChosenSize(v.size)}
+                      onClick={() => {
+                        setChosenSize(v.size);
+                        setChosenToppings([]);
+                      }}
                       className={`rounded-xl border px-3 py-2 text-left text-xs transition ${
                         outOfStock
                           ? 'cursor-not-allowed border-stone-200 bg-stone-100 text-stone-400'
@@ -765,12 +1034,67 @@ export default function DatHangPage() {
                       </div>
                       <div className={outOfStock ? 'text-stone-400' : 'text-stone-500'}>
                         {price.toLocaleString('vi-VN')}đ
+                        {v.LoaiSP === 'DoUong' && v.DungTich ? ` • ${v.DungTich}ml` : ''}
                       </div>
                     </button>
                   );
                 })}
               </div>
             </div>
+
+            {/* Topping gợi ý đi kèm (DoUong_Topping / DoAn_Topping) */}
+            {suggestedToppings.length > 0 && (
+              <div className="mt-4">
+                <div className="mb-2 text-xs font-bold uppercase text-stone-500">
+                  Topping đi kèm gợi ý
+                </div>
+                <div className="space-y-1.5">
+                  {suggestedToppings.map((tp) => {
+                    const available = tp.branchStatus === 'ConMon';
+                    const checked = chosenToppings.some(
+                      (c) => c.MaTopping === tp.MaTopping && c.SizeTopping === tp.SizeTopping
+                    );
+                    return (
+                      <label
+                        key={`${tp.MaTopping}-${tp.SizeTopping}`}
+                        className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs ${
+                          available
+                            ? 'cursor-pointer border-stone-200 hover:bg-orange-50/50'
+                            : 'cursor-not-allowed border-stone-200 bg-stone-100/70 opacity-60'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            disabled={!available}
+                            checked={available && checked}
+                            onChange={() =>
+                              available && toggleSuggestedTopping(tp.MaTopping, tp.SizeTopping)
+                            }
+                          />
+                          <div>
+                            <span className="font-medium text-stone-800">{tp.TenSanPham}</span>
+                            {tp.TrongLuong ? (
+                              <span className="ml-1 text-stone-500">({tp.TrongLuong}g)</span>
+                            ) : null}
+                            {!available && (
+                              <div className="text-[11px] text-rose-600">
+                                {tp.branchStatus === 'TamHet'
+                                  ? 'Tạm hết tại chi nhánh này'
+                                  : 'Không mở bán tại chi nhánh này'}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        <span className="font-semibold text-amber-800">
+                          +{tp.price.toLocaleString('vi-VN')}đ
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Ghi chú pha chế */}
             <div className="mt-4">
@@ -836,7 +1160,8 @@ export default function DatHangPage() {
                   <>
                     Thêm vào giỏ •{' '}
                     {(
-                      Math.max(0, selectedVariant.MucGiaApDung - selectedVariant.GiaGiamThem) *
+                      (Math.max(0, selectedVariant.MucGiaApDung - selectedVariant.GiaGiamThem) +
+                        selectedToppingsUnitPrice) *
                       chosenQty
                     ).toLocaleString('vi-VN')}
                     đ
@@ -1008,6 +1333,30 @@ export default function DatHangPage() {
                     })}
                   </div>
                 )}
+              </div>
+            )}
+
+            {isOrderCompleted && usedOrderVouchers.length > 0 && (
+              <div className="mt-4 space-y-1.5 border-t border-stone-100 pt-3">
+                <div className="text-xs font-bold text-stone-700">
+                  Voucher đã áp dụng cho đơn hàng:
+                </div>
+                {usedOrderVouchers.map((vc) => {
+                  const info = vouchers.find((v) => v.MaVoucher === vc.MaVoucher);
+                  return (
+                    <div
+                      key={`${vc.MaVoucher}-${vc.ID}`}
+                      className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/50 px-3 py-2 text-xs"
+                    >
+                      <span className="font-medium text-stone-800">
+                        {info?.TenVoucher ?? vc.MaVoucher} (#{vc.ID})
+                      </span>
+                      <span className="font-semibold text-emerald-700">
+                        -{Number(vc.SoTienThucGiam).toLocaleString('vi-VN')}đ
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             )}
 

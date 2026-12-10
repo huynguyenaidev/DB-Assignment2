@@ -54,6 +54,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const order = orderRes.recordset[0];
     if (!order) {
       await transaction.rollback();
+      started = false;
       return NextResponse.json(
         { ok: false, message: `Không tìm thấy đơn hàng ${maDonHang}.` },
         { status: 404 }
@@ -61,6 +62,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
     if (order.TrangThaiDon === 'HoanThanh' || order.TrangThaiThanhToan === 'DaThanhToan') {
       await transaction.rollback();
+      started = false;
       return NextResponse.json(
         { ok: false, message: `Đơn hàng ${maDonHang} đã được hoàn thành / thanh toán trước đó.` },
         { status: 400 }
@@ -69,6 +71,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const tongTien = Number(order.TongTien ?? 0);
     if (tongTien <= 0) {
       await transaction.rollback();
+      started = false;
       return NextResponse.json(
         { ok: false, message: 'Đơn hàng chưa có món nào để thanh toán.' },
         { status: 400 }
@@ -108,18 +111,18 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const danhSachVoucher = validSelected.map((v) => `${v.MaVoucher}:${v.ID}`).join(',');
 
     // 2. Tính tổng giảm giá bằng Hàm 2.4.a: dbo.fn_TinhTongGiamGiaDonHang
-    const [giamHangRes, tongGiamRes] = await Promise.all([
-      new sql.Request(transaction)
-        .input('MaKH', sql.VarChar(20), order.MaKH ?? null)
-        .input('TongTien', sql.Decimal(18, 2), tongTien)
-        .input('DanhSachVoucher', sql.NVarChar(sql.MAX), null)
-        .query(SQL_FUNC_TINH_TONG_GIAM_GIA),
-      new sql.Request(transaction)
-        .input('MaKH', sql.VarChar(20), order.MaKH ?? null)
-        .input('TongTien', sql.Decimal(18, 2), tongTien)
-        .input('DanhSachVoucher', sql.NVarChar(sql.MAX), danhSachVoucher || null)
-        .query(SQL_FUNC_TINH_TONG_GIAM_GIA),
-    ]);
+    // Chạy tuần tự trên cùng một sql.Transaction để tránh lỗi EREQINPROG của tedious/mssql
+    const giamHangRes = await new sql.Request(transaction)
+      .input('MaKH', sql.VarChar(20), order.MaKH ?? null)
+      .input('TongTien', sql.Decimal(18, 2), tongTien)
+      .input('DanhSachVoucher', sql.NVarChar(sql.MAX), null)
+      .query(SQL_FUNC_TINH_TONG_GIAM_GIA);
+
+    const tongGiamRes = await new sql.Request(transaction)
+      .input('MaKH', sql.VarChar(20), order.MaKH ?? null)
+      .input('TongTien', sql.Decimal(18, 2), tongTien)
+      .input('DanhSachVoucher', sql.NVarChar(sql.MAX), danhSachVoucher || null)
+      .query(SQL_FUNC_TINH_TONG_GIAM_GIA);
 
     const giamHang = Number(giamHangRes.recordset[0]?.TongTienGiam ?? 0);
     const tongTienGiam = Number(tongGiamRes.recordset[0]?.TongTienGiam ?? 0);
@@ -134,7 +137,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       const thucGiam = Math.min(conLai, v.mucGiamDuKien);
       conLai -= thucGiam;
 
-      await new sql.Request(transaction)
+      const updateVoucherRes = await new sql.Request(transaction)
         .input('MaVoucher', sql.VarChar(30), v.MaVoucher)
         .input('ID', sql.Int, v.ID)
         .input('MaDonHang', sql.VarChar(20), maDonHang)
@@ -148,6 +151,18 @@ export async function POST(request: NextRequest, context: RouteContext) {
             AND ID = @ID
             AND TrangThai = 'ChuaSuDung';
         `);
+
+      if ((updateVoucherRes.rowsAffected?.[0] ?? 0) !== 1) {
+        await transaction.rollback();
+        started = false;
+        return NextResponse.json(
+          {
+            ok: false,
+            message: `Voucher ${v.MaVoucher} #${v.ID} đã được sử dụng hoặc không còn hợp lệ.`,
+          },
+          { status: 409 }
+        );
+      }
 
       appliedVouchers.push({ MaVoucher: v.MaVoucher, ID: v.ID, SoTienThucGiam: thucGiam });
     }

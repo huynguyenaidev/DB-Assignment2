@@ -1,83 +1,144 @@
 % =====================================================================
 % PHẦN 3. HIỆN THỰC ỨNG DỤNG (10đ)
-% Yêu cầu 1 (2.5đ): Màn hình hiển thị dữ liệu từ CSDL, thêm, xóa, cập nhật
-%   sử dụng thủ tục trong Phần 2.1.
-% Yêu cầu 2 (2.5đ): Màn hình hiển thị dữ liệu từ CSDL, thêm, xóa, cập nhật
-%   liên quan đến 1 trong 2 Trigger trong Phần 2.2. (KHÔNG trùng màn hình với YC1)
-% Yêu cầu 3 (2đ): Màn hình có chức năng liên quan đến sử dụng Thủ tục hoặc Hàm
-%   trong Phần 2.3 / 2.4. (Có thể dùng chung màn hình với YC1 hoặc YC2 nếu hợp lý)
-% Hỏi đáp - demo (2đ)
+% Yêu cầu 1: Màn hình /quan-ly-san-pham (CRUD dùng thủ tục Phần 2.1)
+% Yêu cầu 2: Màn hình /dat-hang (CRUD kích hoạt Trigger 2.2.b,
+%            độc lập với Yêu cầu 1, đồng thời tích hợp Hàm Phần 2.4)
+% Yêu cầu 3: Màn hình /hoi-vien (sử dụng 2 Thủ tục Phần 2.3)
 % =====================================================================
 
 \subsection{Mô tả công nghệ sử dụng, cấu trúc source, kiến trúc}
 
 \paragraph{Công nghệ sử dụng:}
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Frontend:} \textit{<Ví dụ: Next.js, React, TypeScript, Tailwind CSS...>}
-    \item \textbf{Backend / API:} \textit{<Ví dụ: Next.js API Routes / Node.js + driver mssql...>}
-    \item \textbf{Hệ quản trị cơ sở dữ liệu (DBMS):} \textit{<Microsoft SQL Server 2022 chạy trên Docker...>}
-    \item \textbf{Triển khai \& Công cụ hỗ trợ:} \textit{<Docker Compose, Git/GitHub, SSMS / Azure Data Studio...>}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Frontend:} Next.js 16.5 (App Router), React 19.3, TypeScript 5, Tailwind CSS 4 và Lucide React.
+    \item \textbf{Backend / API:} Next.js Route Handlers (Node.js 20), driver \texttt{mssql} 12.8 (\textit{Connection Pool}, truy vấn tham số hóa, ánh xạ mã lỗi SQL \texttt{50001..50099} / \texttt{547} / \texttt{2627} sang HTTP \texttt{400}/\texttt{409}).
+    \item \textbf{DBMS:} Microsoft SQL Server 2022 (\texttt{AssignmentDB}: 31 bảng, 28 \texttt{CHECK}, 3 chỉ mục, 5 thủ tục, 3 trigger, 2 hàm).
+    \item \textbf{Triển khai \& Công cụ:} Docker Compose (\texttt{btl\_mssql}:1433/\allowbreak{}1435, \texttt{btl\_app}:3000), SSMS, Git/\allowbreak{}GitHub.
 \end{itemize}
 
 \paragraph{Kiến trúc tổng thể hệ thống:}
-\textit{<Mô tả mô hình kiến trúc (Client -- Backend API -- SQL Server Database), cách kết nối CSDL và luồng dữ liệu tổng quát.>}
+Ứng dụng theo mô hình 3 tầng: \textbf{Frontend} (3 màn hình nghiệp vụ, quản lý state qua \texttt{DbContext} và theo dõi thao tác qua hộp thoại \textit{SQL Log} trên \texttt{Navbar}) giao tiếp bằng HTTP/JSON với \textbf{Backend API} (Next.js Route Handlers dùng tập câu lệnh tại \texttt{sqlQueries.ts} và pool kết nối tại \texttt{db.ts}), ủy quyền toàn bộ kiểm tra nghiệp vụ, giao tác và tính toán xuống \textbf{SQL Server} (\texttt{AssignmentDB}).
 
-\flowchartplaceholder{Sơ đồ kiến trúc tổng thể giữa Frontend, Backend API và SQL Server Database.}{Sơ đồ kiến trúc tổng thể ứng dụng}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.68\textheight,keepaspectratio]{Graphics/part3-architecture.png}
+    \caption{Sơ đồ kiến trúc tổng thể 3 tầng giữa Frontend, Backend API và SQL Server Database}
+    \label{fig:part3-architecture}
+\end{figure}
 
 \paragraph{Cấu trúc mã nguồn (Source Structure):}
-\textit{<Mô tả tổ chức thư mục chính của dự án như \path{app/}, \path{database/sql/}, \path{docker-compose.yaml} và các tập tin cấu hình liên quan.>}
+\begin{sqlcode}[language={},numbers=none,basicstyle=\color{sqlbasic}\ttfamily\scriptsize\linespread{1.12}\selectfont]
+DB-Assignment2/
+|-- docker-compose.yaml            # Khoi chay container btl_mssql (SQL Server) va btl_app (Next.js)
+|-- database/
+|   |-- sql/                       # 01_create_table .. 08_functions + 09_app_triggers.sql
+|   `-- tests/                     # Bo script kiem thu test_1_1 .. test_2_4, test_app_triggers.sql
+`-- app/app/
+    |-- layout.tsx, page.tsx       # Khung chung (DbProvider + Navbar/SQL Log) va trang Tong quan
+    |-- lib/                       # db.ts (mssql pool), sqlQueries.ts, DbContext.tsx, types.ts
+    |-- quan-ly-san-pham/page.tsx  # Man hinh A (YC 1): Quan ly Danh muc & San pham
+    |-- dat-hang/page.tsx          # Man hinh B (YC 2 + 2.4): Thuc don, Gio hang & Dat hang
+    |-- hoi-vien/page.tsx          # Man hinh C (YC 3): Thong tin Hoi vien & Doi Voucher
+    `-- api/
+        |-- bootstrap/, health/              # Nap du lieu ban dau & kiem tra ket noi DB
+        |-- san-pham/, chi-nhanh-san-pham/   # CRUD 3 thu tuc 2.1 & trang thai chi nhanh
+        |-- don-hang/ (+ [id]/dong, thanh-toan) # DML Trigger 2.2.b & giao tac thanh toan
+        |-- voucher/ (kha-dung, tinh-giam-gia)  # Goi 2 Ham Phan 2.4
+        `-- hoi-vien/ (+ doi-voucher, bao-cao)  # Goi 2 Thu tuc Phan 2.3 & Cau 2, 5, Idx 1
+\end{sqlcode}
 
 % =====================================================================
 \subsection{Chi tiết hiện thực}
 
 % ---------------------------------------------------------------------
-% Yêu cầu 1: Sử dụng thủ tục INSERT / UPDATE / DELETE ở Phần 2.1
-\reportitem{A. Màn hình: <Tên màn hình -- Yêu cầu 1>}
+% YÊU CẦU 1: Màn hình A (/quan-ly-san-pham)
+% ---------------------------------------------------------------------
+\reportitem{A. Màn hình: Quản lý Danh mục \& Sản phẩm (\texttt{/quan-ly-san-pham} -- Yêu cầu 1)}
 
-\textbf{Mô tả màn hình và chức năng:} \textit{<Mô tả quy trình nghiệp vụ, giao diện và các chức năng hiển thị danh sách từ CSDL, thêm, xóa, cập nhật sử dụng thủ tục Phần 2.1.>}
+\paragraph{Mô tả màn hình và chức năng:}
+Màn hình phục vụ quản lý thực đơn toàn chuỗi và trạng thái bán theo từng chi nhánh (tương ứng BTL1 Mục 2.2.3 \& 3.2.2):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Hiển thị \& lọc dữ liệu:} Nạp danh sách \texttt{SanPham} kèm giá hiện hành (\texttt{LichSuGia}), thông số bảng con (\texttt{DoUong}, \texttt{DoAn}, \texttt{Topping}, \texttt{Combo}), ảnh (\texttt{HinhAnh\_\allowbreak{}SanPham}); hỗ trợ tìm kiếm, lọc theo \texttt{DanhMuc} và đổi trạng thái mở bán theo chi nhánh (\texttt{ChiNhanhBaoGomSP}).
+    \item \textbf{Thêm mới:} Modal nhập thông tin sản phẩm, gọi \texttt{POST /api/\allowbreak{}san-pham} thực thi \texttt{sp\_\allowbreak{}InsertSanPham} (thêm đồng bộ 3 bảng trong giao tác, hiển thị lỗi \texttt{50001--50006} nếu không hợp lệ).
+    \item \textbf{Cập nhật:} Chỉnh sửa tên, mô tả, danh mục, giá niêm yết, giảm thêm, nhãn và ảnh qua \texttt{PUT /api/\allowbreak{}san-pham} gọi \texttt{sp\_\allowbreak{}UpdateSanPham} (bắt lỗi \texttt{50011--50015}).
+    \item \textbf{Xóa:} Gọi \texttt{DELETE /api/\allowbreak{}san-pham} thực thi \texttt{sp\_\allowbreak{}DeleteSanPham}; tự chặn và báo lỗi ngay trên giao diện nếu sản phẩm đã có trong đơn hàng (\texttt{50022}), Combo (\texttt{50024}), Voucher (\texttt{50025}) hoặc Topping (\texttt{50026}).
+\end{itemize}
 
-\screenshotplaceholder{Ảnh chụp giao diện màn hình ứng dụng cho Yêu cầu 1 (hiển thị dữ liệu từ CSDL và các thao tác thêm/sửa/xóa).}{Giao diện màn hình thực hiện Yêu cầu 1}
+\reportscreenshot{Graphics/quanlysanpham.png}{Giao diện màn hình Quản lý Danh mục \& Sản phẩm (\texttt{/quan-ly-san-pham}) hiển thị 13 phiên bản sản phẩm từ SQL Server kèm bộ lọc danh mục/chi nhánh và các nút \textit{+ Thêm món mới}, \textit{Sửa}, \textit{Xóa}}
 
-\paragraph{Flowchart minh họa luồng tương tác (hoặc Sequence Diagram) giữa FE, BE và Database:}
-\flowchartplaceholder{Flowchart / Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database gọi các thủ tục INSERT / UPDATE / DELETE ở Phần 2.1.}{Luồng tương tác FE -- BE -- Database của Màn hình A (Yêu cầu 1)}
+\paragraph{Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database:}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{Graphics/part3-screen-a-sequence.png}
+    \caption{Sequence Diagram minh họa luồng tương tác FE -- BE -- Database của Màn hình A (\texttt{/quan-ly-san-pham})}
+    \label{fig:part3-screen-a}
+\end{figure}
 
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Sử dụng thủ tục:} \textit{<Liệt kê các thủ tục Phần 2.1 được gọi (INSERT, UPDATE, DELETE)>}
-    \item \textbf{Sử dụng hàm:} \textit{<Không có / Tên hàm nếu tích hợp Yêu cầu 3>}
-    \item \textbf{Liên quan đến trigger:} \textit{<Không có / Tên trigger nếu liên quan>}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Sử dụng thủ tục:} \texttt{dbo.sp\_\allowbreak{}InsertSanPham} (2.1.a), \texttt{dbo.sp\_\allowbreak{}UpdateSanPham} (2.1.b) và \texttt{dbo.sp\_\allowbreak{}Delete\allowbreak{}SanPham} (2.1.c).
+    \item \textbf{Sử dụng hàm:} Không có.
+    \item \textbf{Liên quan đến trigger:} Không có.
 \end{itemize}
 
 % ---------------------------------------------------------------------
-% Yêu cầu 2: Liên quan đến 1 trong 2 Trigger ở Phần 2.2 (KHÔNG trùng màn hình YC1)
-\reportitem{B. Màn hình: <Tên màn hình -- Yêu cầu 2>}
+% YÊU CẦU 2: Màn hình B (/dat-hang) + Tích hợp Hàm Phần 2.4
+% ---------------------------------------------------------------------
+\reportitem{B. Màn hình: Thực đơn, Giỏ hàng \& Đặt hàng (\texttt{/dat-hang} -- Yêu cầu 2, tích hợp Hàm Phần 2.4)}
 
-\textbf{Mô tả màn hình và chức năng:} \textit{<Mô tả quy trình nghiệp vụ, giao diện và các chức năng hiển thị, thêm, xóa, cập nhật dữ liệu có kích hoạt Trigger ở Phần 2.2. Lưu ý: màn hình này độc lập, không trùng với Màn hình A (Yêu cầu 1).>}
+\paragraph{Mô tả màn hình và chức năng:}
+Màn hình phục vụ khách hàng chọn món, quản lý giỏ hàng, áp dụng voucher và thanh toán (BTL1 Mục 3.1.2 \& 3.1.3), \textbf{độc lập hoàn toàn} với Màn hình A và tích hợp thêm 2 Hàm Phần 2.4 vào luồng tính giảm giá đơn hàng:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Hiển thị thực đơn \& đơn gần nhất:} Lọc món theo chi nhánh (\texttt{ChiNhanhBaoGomSP}), danh mục, tìm kiếm, yêu thích; chọn đơn gần nhất qua \texttt{GET /api/\allowbreak{}don-hang?mode=recent} (tận dụng Chỉ mục 3). Modal tùy biến cho chọn size, topping gợi ý và ghi chú pha chế.
+    \item \textbf{Thêm / Cập nhật / Xóa dòng đơn (kích hoạt Trigger 2.2.b):} Gọi \texttt{POST}/\texttt{PATCH}/\texttt{DELETE} \texttt{/api/\allowbreak{}don-hang/\allowbreak{}[maDonHang]/\allowbreak{}dong} thực thi DML trực tiếp trên \texttt{DongDonHang} (BE không tự tính \texttt{TongTien}). Trigger \texttt{trg\_\allowbreak{}DongDonHang\_\allowbreak{}CapNhatTongTien} tự động đồng bộ \texttt{DonHang.TongTien} và chặn chỉnh sửa đơn đã chốt với mã lỗi \texttt{50041}.
+    \item \textbf{Lọc Voucher \& Tính giảm giá (Hàm 2.4.b \& 2.4.a):} Trong Drawer giỏ hàng, \texttt{GET /api/\allowbreak{}voucher/\allowbreak{}kha-dung} gọi \texttt{fn\_\allowbreak{}LayVoucherKhaDungChoDonHang} để phân loại voucher hợp lệ/không hợp lệ kèm lý do; khi chọn voucher, \texttt{POST /api/\allowbreak{}voucher/\allowbreak{}tinh-giam-gia} gọi \texttt{fn\_\allowbreak{}TinhTongGiamGiaDonHang} tính chiết khấu hạng và tổng giảm giá.
+    \item \textbf{Thanh toán:} \texttt{POST /api/\allowbreak{}don-hang/\allowbreak{}[maDonHang]/\allowbreak{}thanh-toan} chạy trong \texttt{TRANSACTION}, xác thực lại bằng 2 Hàm 2.4, cập nhật \texttt{VoucherCaNhan = 'DaSuDung'}, chốt \texttt{DonHang} (\texttt{HoanThanh}/\allowbreak{}\texttt{DaThanhToan}) và cộng điểm \texttt{KhachHang} (kích hoạt trigger bổ trợ \texttt{trg\_\allowbreak{}KhachHang\_\allowbreak{}DongBoHang} nếu đủ mốc lên hạng).
+\end{itemize}
 
-\screenshotplaceholder{Ảnh chụp giao diện màn hình ứng dụng cho Yêu cầu 2 (minh họa dữ liệu thay đổi tự động / kiểm tra hợp lệ từ Trigger Phần 2.2).}{Giao diện màn hình thực hiện Yêu cầu 2}
+\reportscreenshot{Graphics/dathang.png}{Giao diện màn hình Thực đơn \& Đặt hàng (\texttt{/dat-hang}) hiển thị bộ chọn chi nhánh, khách hàng, đơn hàng và danh sách món đang mở bán theo danh mục}
 
-\paragraph{Flowchart minh họa luồng tương tác (hoặc Sequence Diagram) giữa FE, BE và Database:}
-\flowchartplaceholder{Flowchart / Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database có kích hoạt Trigger ở Phần 2.2.}{Luồng tương tác FE -- BE -- Database của Màn hình B (Yêu cầu 2)}
+\reportscreenshot{Graphics/dathang2.png}{Drawer Giỏ hàng \& Thanh toán của đơn \texttt{DH010} minh họa các nút \texttt{+/-}/\texttt{Xóa} món, \textit{Tổng tiền (Trigger DonHang.TongTien)} tự động tính 115.000đ, danh sách voucher lọc bởi \texttt{fn\_LayVoucherKhaDungChoDonHang} (2/3 khả dụng) và chiết khấu hạng Bạc 5\%}
 
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Sử dụng thủ tục:} \textit{<Không có / Tên thủ tục nếu có>}
-    \item \textbf{Sử dụng hàm:} \textit{<Không có / Tên hàm nếu tích hợp Yêu cầu 3>}
-    \item \textbf{Liên quan đến trigger:} \textit{<Tên Trigger (Phần 2.2) được kích hoạt và tác động lên dữ liệu>}
+\paragraph{Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database:}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{Graphics/part3-screen-b-sequence.png}
+    \caption{Sequence Diagram minh họa luồng tương tác FE -- BE -- Database của Màn hình B (\texttt{/dat-hang})}
+    \label{fig:part3-screen-b}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Sử dụng thủ tục:} Không có.
+    \item \textbf{Sử dụng hàm:} \texttt{dbo.fn\_\allowbreak{}TinhTongGiamGiaDonHang} (2.4.a) và \texttt{dbo.fn\_\allowbreak{}LayVoucher\allowbreak{}KhaDung\allowbreak{}ChoDonHang} (2.4.b).
+    \item \textbf{Liên quan đến trigger:} \texttt{dbo.trg\_\allowbreak{}DongDonHang\_\allowbreak{}CapNhatTongTien} (2.2.b) và trigger bổ trợ \texttt{dbo.\allowbreak{}trg\_\allowbreak{}KhachHang\_\allowbreak{}DongBoHang} (\texttt{09\_\allowbreak{}app\_\allowbreak{}triggers.sql}).
 \end{itemize}
 
 % ---------------------------------------------------------------------
-% Yêu cầu 3: Liên quan đến Thủ tục hoặc Hàm ở Phần 2.3 / 2.4
-% (Ghi chú: Có thể tách thành màn hình C riêng hoặc ghi chú tích hợp vào Màn hình A / B nếu hợp lý)
-\reportitem{C. Màn hình: <Tên màn hình -- Yêu cầu 3>}
+% YÊU CẦU 3: Màn hình C (/hoi-vien)
+% ---------------------------------------------------------------------
+\reportitem{C. Màn hình: Thông tin Hội viên \& Đổi Voucher (\texttt{/hoi-vien} -- Yêu cầu 3)}
 
-\textbf{Mô tả màn hình và chức năng:} \textit{<Mô tả quy trình nghiệp vụ, giao diện và chức năng có sử dụng Thủ tục (Phần 2.3) hoặc Hàm (Phần 2.4). Nếu tích hợp chung màn hình với Yêu cầu 1 hoặc Yêu cầu 2, ghi rõ lý do nghiệp vụ phù hợp.>}
+\paragraph{Mô tả màn hình và chức năng:}
+Màn hình phục vụ phân hệ khách hàng thân thiết (BTL1 Mục 3.1.4), tích hợp cả hai thủ tục có điều kiện và vòng lặp của Phần 2.3:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Thẻ Hội Viên \& Ví Voucher:} Gọi \texttt{GET /api/\allowbreak{}hoi-vien?maKH=...} chạy Câu truy vấn 5 (hạng hiện tại, chiết khấu, tiến độ lên hạng) cùng Câu truy vấn 2 và Chỉ mục 1 (đếm số voucher khả dụng còn hạn, hiển thị 3 tab \textit{Chưa sử dụng}, \textit{Đã sử dụng}, \textit{Hết hạn}).
+    \item \textbf{Trung tâm Đổi điểm lấy Voucher (Thủ tục 2.3.a):} Chọn số lượng đổi (1--10) và bấm \textit{Đổi ngay} để gọi \texttt{POST /api/\allowbreak{}hoi-vien/\allowbreak{}doi-voucher} thực thi \texttt{sp\_\allowbreak{}DoiDiemLayVoucher} (vòng lặp \texttt{WHILE} cấp nhiều \texttt{VoucherCaNhan}, trừ \texttt{DiemThuong} trong giao tác và hiển thị lỗi \texttt{50051--50057} khi vi phạm).
+    \item \textbf{Báo cáo hoạt động theo kỳ (Thủ tục 2.3.b):} Chọn \texttt{TuNgay}--\texttt{DenNgay} gọi \texttt{GET /api/\allowbreak{}hoi-vien/\allowbreak{}bao-cao} thực thi \texttt{sp\_\allowbreak{}BaoCaoHoatDongHoiVien} (\texttt{CURSOR + WHILE}); hiển thị 4 thẻ tổng hợp, xếp loại hội viên, bảng chi tiết từng đơn và báo lỗi \texttt{50062} nếu khoảng ngày không hợp lệ.
+\end{itemize}
 
-\screenshotplaceholder{Ảnh chụp giao diện màn hình ứng dụng cho Yêu cầu 3 (hiển thị kết quả xử lý từ Thủ tục / Hàm Phần 2.3--2.4).}{Giao diện màn hình thực hiện Yêu cầu 3}
+\reportscreenshot{Graphics/hoivien.png}{Giao diện màn hình Thông tin Hội viên \& Đổi Voucher (\texttt{/hoi-vien}) hiển thị Thẻ Hội Viên Điện Tử (hạng, điểm thưởng, điểm tích lũy, tiến độ lên hạng) và Trung tâm Đổi điểm lấy Voucher (\texttt{sp\_DoiDiemLayVoucher})}
 
-\paragraph{Flowchart minh họa luồng tương tác (hoặc Sequence Diagram) giữa FE, BE và Database:}
-\flowchartplaceholder{Flowchart / Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database gọi Thủ tục / Hàm ở Phần 2.3--2.4.}{Luồng tương tác FE -- BE -- Database của Màn hình C (Yêu cầu 3)}
+\reportscreenshot{Graphics/hoivien2.png}{Phần Ví Voucher của tôi (hiển thị voucher khả dụng còn hạn theo 3 tab trạng thái) và khu vực Báo cáo hoạt động \& Chi tiêu theo kỳ gọi thủ tục \texttt{sp\_BaoCaoHoatDongHoiVien}}
 
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Sử dụng thủ tục:} \textit{<Tên Thủ tục Phần 2.3 nếu sử dụng>}
-    \item \textbf{Sử dụng hàm:} \textit{<Tên Hàm Phần 2.4 nếu sử dụng>}
-    \item \textbf{Liên quan đến trigger:} \textit{<Không có / Tên trigger nếu liên quan>}
+\paragraph{Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database:}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{Graphics/part3-screen-c-sequence.png}
+    \caption{Sequence Diagram minh họa luồng tương tác FE -- BE -- Database của Màn hình C (\texttt{/hoi-vien})}
+    \label{fig:part3-screen-c}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Sử dụng thủ tục:} \texttt{dbo.sp\_\allowbreak{}DoiDiemLayVoucher} (2.3.a) và \texttt{dbo.sp\_\allowbreak{}BaoCaoHoatDongHoiVien} (2.3.b).
+    \item \textbf{Sử dụng hàm:} Không có (2 Hàm Phần 2.4 được tích hợp tại Màn hình B \texttt{/dat-hang}).
+    \item \textbf{Liên quan đến trigger:} Không kích hoạt trực tiếp (\texttt{sp\_\allowbreak{}DoiDiemLayVoucher} chỉ trừ \texttt{DiemThuong}, không thay đổi \texttt{DiemTichLuy}).
 \end{itemize}

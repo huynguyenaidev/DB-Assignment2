@@ -5,6 +5,7 @@ import {
   BaoCaoHoatDongResult,
   ChiNhanh,
   ChiNhanhBaoGomSP,
+  ComboBaoGomSP,
   DanhMuc,
   DongDonHang,
   DonHang,
@@ -14,6 +15,7 @@ import {
   MemberRankSummary,
   OrderDiscountResult,
   SanPham,
+  SanPhamTopping,
   SqlLogEntry,
   ThuocHang,
   Voucher,
@@ -41,13 +43,15 @@ interface DbContextType {
   dongDonHangs: DongDonHang[];
   vouchers: Voucher[];
   voucherCaNhans: VoucherCaNhan[];
+  comboItems: ComboBaoGomSP[];
+  productToppings: SanPhamTopping[];
   sqlLogs: SqlLogEntry[];
   clearLogs: () => void;
   refreshData: () => Promise<void>;
 
   // Mục 2.1: Thủ tục CRUD bảng SanPham (05_procedures.sql)
   spInsertSanPham: (sp: SanPham) => Promise<DbActionResult>;
-  spUpdateSanPham: (sp: SanPham) => Promise<DbActionResult>;
+  spUpdateSanPham: (sp: SanPham & { OldHinhAnh?: string | null }) => Promise<DbActionResult>;
   spDeleteSanPham: (MaSanPham: string, size: string) => Promise<DbActionResult>;
 
   // Quản lý thực đơn chi nhánh (ChiNhanhBaoGomSP)
@@ -160,6 +164,8 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
   const [dongDonHangs, setDongDonHangs] = useState<DongDonHang[]>([]);
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [voucherCaNhans, setVoucherCaNhans] = useState<VoucherCaNhan[]>([]);
+  const [comboItems, setComboItems] = useState<ComboBaoGomSP[]>([]);
+  const [productToppings, setProductToppings] = useState<SanPhamTopping[]>([]);
   const [sqlLogs, setSqlLogs] = useState<SqlLogEntry[]>([]);
 
   const pushLog = useCallback((type: SqlLogEntry['type'], title: string, detail: string) => {
@@ -188,6 +194,8 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
         dongDonHangs: DongDonHang[];
         vouchers: Voucher[];
         voucherCaNhans: VoucherCaNhan[];
+        comboItems: ComboBaoGomSP[];
+        productToppings: SanPhamTopping[];
       }>(res);
 
       if (!parsed.ok || !parsed.data) {
@@ -206,6 +214,8 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
       setDongDonHangs(parsed.data.dongDonHangs);
       setVouchers(parsed.data.vouchers);
       setVoucherCaNhans(parsed.data.voucherCaNhans);
+      setComboItems(parsed.data.comboItems ?? []);
+      setProductToppings(parsed.data.productToppings ?? []);
       setDbError(null);
     } catch (err) {
       setDbError(err instanceof Error ? err.message : 'Lỗi kết nối API /api/bootstrap.');
@@ -230,6 +240,8 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
           dongDonHangs: DongDonHang[];
           vouchers: Voucher[];
           voucherCaNhans: VoucherCaNhan[];
+          comboItems: ComboBaoGomSP[];
+          productToppings: SanPhamTopping[];
         }>(res)
       )
       .then((parsed) => {
@@ -249,6 +261,8 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
         setDongDonHangs(parsed.data.dongDonHangs);
         setVouchers(parsed.data.vouchers);
         setVoucherCaNhans(parsed.data.voucherCaNhans);
+        setComboItems(parsed.data.comboItems ?? []);
+        setProductToppings(parsed.data.productToppings ?? []);
         setDbError(null);
       })
       .catch((err) => {
@@ -298,7 +312,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
   );
 
   const spUpdateSanPham = useCallback(
-    async (sp: SanPham): Promise<DbActionResult> => {
+    async (sp: SanPham & { OldHinhAnh?: string | null }): Promise<DbActionResult> => {
       const res = await fetch('/api/san-pham', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -624,6 +638,8 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
         dongDonHangs,
         vouchers,
         voucherCaNhans,
+        comboItems,
+        productToppings,
         sqlLogs,
         clearLogs,
         refreshData,

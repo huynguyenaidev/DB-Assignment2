@@ -8,6 +8,26 @@ import {
   SQL_QUERY_3_THONG_KE_DANH_MUC,
 } from '@/app/lib/sqlQueries';
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseOptionalDate(val: unknown): { ok: true; value: string | null } | { ok: false } {
+  if (val === undefined || val === null) return { ok: true, value: null };
+  const s = String(val).trim();
+  if (!s) return { ok: true, value: null };
+  if (!DATE_RE.test(s)) return { ok: false };
+  return { ok: true, value: s };
+}
+
+function parseOptionalNumber(
+  val: unknown,
+  fallback: number | null
+): { ok: true; value: number | null } | { ok: false } {
+  if (val === undefined || val === null || val === '') return { ok: true, value: fallback };
+  const n = Number(val);
+  if (!Number.isFinite(n)) return { ok: false };
+  return { ok: true, value: n };
+}
+
 export async function GET(request: NextRequest) {
   await connection();
   try {
@@ -105,6 +125,30 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+
+    const giaGiamThem = parseOptionalNumber(body.GiaGiamThem, 0);
+    const mucGiaApDung = parseOptionalNumber(body.MucGiaApDung, null);
+    const dungTich = parseOptionalNumber(body.DungTich, 350);
+    const dinhLuong = parseOptionalNumber(body.DinhLuong, 100.0);
+    const trongLuong = parseOptionalNumber(body.TrongLuong, 30.0);
+    const ngayNhap = parseOptionalDate(body.NgayNhap);
+    const hanSuDung = parseOptionalDate(body.HanSuDung);
+
+    if (
+      !giaGiamThem.ok ||
+      !mucGiaApDung.ok ||
+      !dungTich.ok ||
+      !dinhLuong.ok ||
+      !trongLuong.ok ||
+      !ngayNhap.ok ||
+      !hanSuDung.ok
+    ) {
+      return NextResponse.json(
+        { ok: false, message: 'Giá trị số hoặc định dạng ngày (YYYY-MM-DD) không hợp lệ.' },
+        { status: 400 }
+      );
+    }
+
     const pool = await getPool();
 
     const result = await pool
@@ -113,24 +157,49 @@ export async function POST(request: NextRequest) {
       .input('size', sql.VarChar(20), body.size ?? null)
       .input('TenSanPham', sql.NVarChar(150), body.TenSanPham ?? null)
       .input('MoTa', sql.NVarChar(500), body.MoTa ? String(body.MoTa) : null)
-      .input('GiaGiamThem', sql.Decimal(18, 2), body.GiaGiamThem ?? 0)
+      .input('GiaGiamThem', sql.Decimal(18, 2), giaGiamThem.value)
       .input('Nhan', sql.NVarChar(50), body.Nhan ? String(body.Nhan) : null)
       .input('MaDanhMuc', sql.VarChar(20), body.MaDanhMuc ?? null)
-      .input('MucGiaApDung', sql.Decimal(18, 2), body.MucGiaApDung ?? null)
+      .input('MucGiaApDung', sql.Decimal(18, 2), mucGiaApDung.value)
       .input('LoaiSP', sql.VarChar(20), body.LoaiSP ?? null)
-      .input('DungTich', sql.Int, body.DungTich !== undefined ? Number(body.DungTich) : 350)
-      .input('DinhLuong', sql.Decimal(10, 2), body.DinhLuong !== undefined ? Number(body.DinhLuong) : 100.0)
-      .input('NgayNhap', sql.Date, body.NgayNhap ?? null)
-      .input('HanSuDung', sql.Date, body.HanSuDung ?? null)
-      .input('CachBaoQuan', sql.NVarChar(255), body.CachBaoQuan ?? null)
-      .input('TrongLuong', sql.Decimal(10, 2), body.TrongLuong !== undefined ? Number(body.TrongLuong) : 30.0)
+      .input('DungTich', sql.Int, dungTich.value)
+      .input('DinhLuong', sql.Decimal(10, 2), dinhLuong.value)
+      .input('NgayNhap', sql.Date, ngayNhap.value)
+      .input('HanSuDung', sql.Date, hanSuDung.value)
+      .input('CachBaoQuan', sql.NVarChar(255), body.CachBaoQuan ? String(body.CachBaoQuan) : null)
+      .input('TrongLuong', sql.Decimal(10, 2), trongLuong.value)
       .query(SQL_EXEC_INSERT_SAN_PHAM);
 
     const created = result.recordset[0] ?? null;
+    const hinhAnh =
+      typeof body.HinhAnh === 'string' && body.HinhAnh.trim() !== ''
+        ? body.HinhAnh.trim().slice(0, 500)
+        : null;
+
+    if (hinhAnh) {
+      const createdMa = created?.MaSanPham ?? String(body.MaSanPham ?? '').trim().toUpperCase();
+      const createdSize = created?.size ?? String(body.size ?? '').trim();
+      await pool
+        .request()
+        .input('MaSanPham', sql.VarChar(20), createdMa)
+        .input('size', sql.VarChar(20), createdSize)
+        .input('HinhAnh', sql.VarChar(500), hinhAnh)
+        .query(`
+          IF NOT EXISTS (
+            SELECT 1 FROM dbo.HinhAnh_SanPham
+            WHERE MaSanPham = @MaSanPham AND size = @size AND HinhAnh = @HinhAnh
+          )
+          BEGIN
+            INSERT INTO dbo.HinhAnh_SanPham (MaSanPham, size, HinhAnh)
+            VALUES (@MaSanPham, @size, @HinhAnh);
+          END
+        `);
+    }
+
     return NextResponse.json(
       {
         ok: true,
-        data: created,
+        data: created ? { ...created, HinhAnh: hinhAnh } : null,
         message: `Đã thêm sản phẩm ${created?.TenSanPham ?? body.MaSanPham} (${created?.size ?? body.size}) thành công.`,
       },
       { status: 201 }
@@ -144,6 +213,16 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
+
+    const giaGiamThem = parseOptionalNumber(body.GiaGiamThem, 0);
+    const mucGiaApDung = parseOptionalNumber(body.MucGiaApDung, null);
+    if (!giaGiamThem.ok || !mucGiaApDung.ok) {
+      return NextResponse.json(
+        { ok: false, message: 'Giá niêm yết hoặc giá giảm thêm không hợp lệ.' },
+        { status: 400 }
+      );
+    }
+
     const pool = await getPool();
 
     const result = await pool
@@ -152,19 +231,51 @@ export async function PUT(request: NextRequest) {
       .input('size', sql.VarChar(20), body.size ?? null)
       .input('TenSanPham', sql.NVarChar(150), body.TenSanPham ?? null)
       .input('MoTa', sql.NVarChar(500), body.MoTa ? String(body.MoTa) : null)
-      .input('GiaGiamThem', sql.Decimal(18, 2), body.GiaGiamThem ?? 0)
+      .input('GiaGiamThem', sql.Decimal(18, 2), giaGiamThem.value)
       .input('Nhan', sql.NVarChar(50), body.Nhan ? String(body.Nhan) : null)
       .input('MaDanhMuc', sql.VarChar(20), body.MaDanhMuc ?? null)
-      .input(
-        'MucGiaApDung',
-        sql.Decimal(18, 2),
-        body.MucGiaApDung !== undefined && body.MucGiaApDung !== null && body.MucGiaApDung !== ''
-          ? Number(body.MucGiaApDung)
-          : null
-      )
+      .input('MucGiaApDung', sql.Decimal(18, 2), mucGiaApDung.value)
       .query(SQL_EXEC_UPDATE_SAN_PHAM);
 
     const updated = result.recordset[0] ?? null;
+
+    if (body.HinhAnh !== undefined) {
+      const nextImg =
+        typeof body.HinhAnh === 'string' && body.HinhAnh.trim() !== ''
+          ? body.HinhAnh.trim().slice(0, 500)
+          : null;
+      const oldImg =
+        typeof body.OldHinhAnh === 'string' && body.OldHinhAnh.trim() !== ''
+          ? body.OldHinhAnh.trim().slice(0, 500)
+          : null;
+
+      if (nextImg !== oldImg) {
+        const updatedMa = updated?.MaSanPham ?? String(body.MaSanPham ?? '').trim().toUpperCase();
+        const updatedSize = updated?.size ?? String(body.size ?? '').trim();
+
+        await pool
+          .request()
+          .input('MaSanPham', sql.VarChar(20), updatedMa)
+          .input('size', sql.VarChar(20), updatedSize)
+          .query(`
+            DELETE FROM dbo.HinhAnh_SanPham
+            WHERE MaSanPham = @MaSanPham AND size = @size;
+          `);
+
+        if (nextImg) {
+          await pool
+            .request()
+            .input('MaSanPham', sql.VarChar(20), updatedMa)
+            .input('size', sql.VarChar(20), updatedSize)
+            .input('HinhAnh', sql.VarChar(500), nextImg)
+            .query(`
+              INSERT INTO dbo.HinhAnh_SanPham (MaSanPham, size, HinhAnh)
+              VALUES (@MaSanPham, @size, @HinhAnh);
+            `);
+        }
+      }
+    }
+
     return NextResponse.json({
       ok: true,
       data: updated,

@@ -1,10 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useDb } from './lib/DbContext';
 
 export default function HomePage() {
-  const { sanPhams, donHangs, khachHangs, voucherCaNhans } = useDb();
 
   const cards = [
     {
@@ -55,8 +53,6 @@ export default function HomePage() {
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-stone-600">{c.role}</span>
-                <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-stone-700 shadow-2xs">
-                </span>
               </div>
               <h2 className="text-lg font-bold text-stone-900">{c.title}</h2>
               <p className="text-sm leading-relaxed text-stone-600">{c.desc}</p>
