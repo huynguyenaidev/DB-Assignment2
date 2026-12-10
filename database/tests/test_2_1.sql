@@ -1,12 +1,3 @@
--- ============================================================================
--- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
--- KIỂM THỬ PHẦN 2.1: sp_InsertSanPham, sp_UpdateSanPham, sp_DeleteSanPham
--- ============================================================================
--- Yêu cầu tiên quyết: Đã chạy 01_create_table.sql, 02_seed_data.sql, 05_procedures_2_1.sql.
--- Lưu ý: Có thể chạy toàn bộ file 1 lần (dữ liệu test SP99 được tạo -> sửa ->
---        xóa sạch cuối script nên không làm bẩn dữ liệu mẫu), hoặc bôi đen từng
---        mục để chụp ảnh minh họa cho báo cáo.
--- ============================================================================
 
 USE AssignmentDB;
 GO
@@ -16,9 +7,6 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- ============================================================================
--- PHẦN A: KIỂM THỬ sp_InsertSanPham (BÁO LỖI + ĐÚNG)
--- ============================================================================
 PRINT N'====================================================================';
 PRINT N'=== [2.1.a] KIỂM THỬ sp_InsertSanPham                            ===';
 PRINT N'====================================================================';
@@ -83,10 +71,8 @@ BEGIN CATCH
     PRINT N'PASS (Bắt lỗi ' + CAST(ERROR_NUMBER() AS NVARCHAR(10)) + N'): ' + ERROR_MESSAGE();
 END CATCH;
 
--- [ĐÚNG] Dữ liệu trước khi thêm SP99
 SELECT MaSanPham, size, TenSanPham, GiaGiamThem, MaDanhMuc FROM dbo.SanPham WHERE MaSanPham = 'SP99';
 
--- [ĐÚNG] Thêm mới SP99 (size M - DoUong)
 EXEC dbo.sp_InsertSanPham
     @MaSanPham    = 'SP99',
     @size         = 'M',
@@ -99,15 +85,11 @@ EXEC dbo.sp_InsertSanPham
     @LoaiSP       = 'DoUong',
     @DungTich     = 350;
 
--- Kiểm tra dữ liệu sau khi thêm ở cả 3 bảng: SanPham, LichSuGia, DoUong
 SELECT * FROM dbo.SanPham   WHERE MaSanPham = 'SP99';
 SELECT * FROM dbo.LichSuGia WHERE MaSanPham = 'SP99';
 SELECT * FROM dbo.DoUong    WHERE MaSanPham = 'SP99';
 GO
 
--- ============================================================================
--- PHẦN B: KIỂM THỬ sp_UpdateSanPham (BÁO LỖI + ĐÚNG)
--- ============================================================================
 PRINT N'====================================================================';
 PRINT N'=== [2.1.b] KIỂM THỬ sp_UpdateSanPham                            ===';
 PRINT N'====================================================================';
@@ -162,7 +144,6 @@ BEGIN CATCH
     PRINT N'PASS (Bắt lỗi ' + CAST(ERROR_NUMBER() AS NVARCHAR(10)) + N'): ' + ERROR_MESSAGE();
 END CATCH;
 
--- [ĐÚNG] Cập nhật tên, mô tả, giảm thêm và điều chỉnh giá niêm yết mới lên 45.000đ
 EXEC dbo.sp_UpdateSanPham
     @MaSanPham    = 'SP99',
     @size         = 'M',
@@ -173,14 +154,10 @@ EXEC dbo.sp_UpdateSanPham
     @MaDanhMuc    = 'DM01',
     @MucGiaApDung = 45000;
 
--- Kiểm tra dữ liệu sau cập nhật ở SanPham & LichSuGia
 SELECT * FROM dbo.SanPham   WHERE MaSanPham = 'SP99';
 SELECT * FROM dbo.LichSuGia WHERE MaSanPham = 'SP99';
 GO
 
--- ============================================================================
--- PHẦN C: KIỂM THỬ sp_DeleteSanPham (BÁO LỖI + ĐÚNG)
--- ============================================================================
 PRINT N'====================================================================';
 PRINT N'=== [2.1.c] KIỂM THỬ sp_DeleteSanPham                            ===';
 PRINT N'====================================================================';
@@ -225,10 +202,8 @@ BEGIN CATCH
     PRINT N'PASS (Bắt lỗi ' + CAST(ERROR_NUMBER() AS NVARCHAR(10)) + N'): ' + ERROR_MESSAGE();
 END CATCH;
 
--- [ĐÚNG] Xóa sản phẩm thử nghiệm SP99 (size M) chưa phát sinh giao dịch
 EXEC dbo.sp_DeleteSanPham @MaSanPham = 'SP99', @size = 'M';
 
--- Kiểm tra SP99 đã bị xóa sạch khỏi SanPham, LichSuGia và DoUong
 SELECT COUNT(*) AS ConTrongSanPham   FROM dbo.SanPham   WHERE MaSanPham = 'SP99';
 SELECT COUNT(*) AS ConTrongLichSuGia FROM dbo.LichSuGia WHERE MaSanPham = 'SP99';
 SELECT COUNT(*) AS ConTrongDoUong    FROM dbo.DoUong    WHERE MaSanPham = 'SP99';
