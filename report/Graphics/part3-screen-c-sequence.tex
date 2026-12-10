@@ -1,0 +1,68 @@
+% Native TikZ Sequence Diagram for Part 3.2 - Screen C (/hoi-vien)
+\begin{figure}[H]
+\centering
+\begin{adjustbox}{max width=\linewidth,max totalheight=0.78\textheight,center}
+\begin{tikzpicture}[
+  every node/.style={font=\footnotesize,align=center},
+  actor/.style={rectangle,rounded corners=3pt,draw=sqlborder,fill=flowbg,minimum height=9.5mm,font=\footnotesize\bfseries},
+  req/.style={-{Stealth[length=2.2mm]},semithick,draw=sqlbasic},
+  res/.style={-{Stealth[length=2.2mm]},semithick,dashed,draw=placeholderborder},
+  lbl/.style={above=1pt,font=\scriptsize,fill=white,inner sep=1.5pt,align=center},
+  gtitle/.style={anchor=north west,font=\scriptsize\bfseries,text=flowborder,fill=white,inner sep=2pt},
+  grp/.style={rectangle,rounded corners=3pt,draw=flowborder,dashed}
+]
+
+\def\xU{0}
+\def\xF{4.4}
+\def\xB{10.2}
+\def\xD{16.0}
+
+% Actors
+\node[actor,text width=2.5cm] (U) at (\xU, 0) {Hội viên\\(Khách hàng)};
+\node[actor,text width=3.2cm] (F) at (\xF, 0) {Frontend (Next.js)\\\texttt{/hoi-vien}};
+\node[actor,text width=3.6cm] (B) at (\xB, 0) {Backend API\\\texttt{/api/hoi-vien/*}};
+\node[actor,text width=3.2cm] (D) at (\xD, 0) {SQL Server 2022\\\texttt{AssignmentDB}};
+
+% Lifelines
+\draw[densely dotted,thick,draw=gray] (\xU, -0.55) -- (\xU, -14.7);
+\draw[densely dotted,thick,draw=gray] (\xF, -0.55) -- (\xF, -14.7);
+\draw[densely dotted,thick,draw=gray] (\xB, -0.55) -- (\xB, -14.7);
+\draw[densely dotted,thick,draw=gray] (\xD, -0.55) -- (\xD, -14.7);
+
+% Phase 1: Load member card & wallet
+\draw[grp] (-1.4, -0.9) rectangle (18.0, -4.65);
+\node[gtitle] at (-1.2, -1.0) {[1. Tải Thẻ hội viên \& Ví Voucher -- Câu truy vấn 5, 2 \& Chỉ mục 1]};
+
+\draw[req] (\xU, -1.9) -- node[lbl] {1. Chọn mã KH} (\xF, -1.9);
+\draw[req] (\xF, -2.5) -- node[lbl] {2. \texttt{GET /api/hoi-vien?maKH=...}} (\xB, -2.5);
+\draw[req] (\xB, -3.1) -- node[lbl] {3. Chạy Câu 5 (Hạng), Câu 2 \& Index 1} (\xD, -3.1);
+\draw[res] (\xD, -3.75) -- node[lbl] {4. Thông tin hạng, điểm thưởng, số voucher khả dụng} (\xB, -3.75);
+\draw[res] (\xB, -4.35) -- node[lbl] {5. JSON hiển thị thẻ thành viên \& 3 tab ví voucher} (\xF, -4.35);
+
+% Phase 2: Redeem voucher (SP 2.3.a)
+\draw[grp] (-1.4, -5.0) rectangle (18.0, -9.55);
+\node[gtitle] at (-1.2, -5.1) {[2. Đổi điểm lấy Voucher -- Thủ tục 2.3.a (\texttt{sp\_DoiDiemLayVoucher})]};
+
+\draw[req] (\xU, -6.0) -- node[lbl] {6. Chọn SL \& Đổi ngay} (\xF, -6.0);
+\draw[req] (\xF, -6.6) -- node[lbl] {7. \texttt{POST /api/hoi-vien/doi-voucher}} (\xB, -6.6);
+\draw[req] (\xB, -7.25) -- node[lbl] {8. \texttt{EXEC dbo.sp\_DoiDiemLayVoucher @MaKH, @MaVC, @SL}} (\xD, -7.25);
+\draw[res] (\xD, -8.05) -- node[lbl] {9. Vòng lặp \texttt{WHILE} cấp N voucher + trừ điểm\\hoặc chặn \texttt{THROW 50051..50057}} (\xB, -8.05);
+\draw[res] (\xB, -8.75) -- node[lbl] {10. 2 tập kết quả (Hội viên + Voucher mới) / HTTP 400} (\xF, -8.75);
+\draw[res] (\xF, -9.3) -- node[lbl] {11. Cập nhật điểm, ví \& SQL Log} (\xU, -9.3);
+
+% Phase 3: Activity Report (SP 2.3.b)
+\draw[grp] (-1.4, -9.9) rectangle (18.0, -14.55);
+\node[gtitle] at (-1.2, -10.0) {[3. Báo cáo hoạt động \& chi tiêu theo kỳ -- Thủ tục 2.3.b (\texttt{sp\_BaoCaoHoatDongHoiVien})]};
+
+\draw[req] (\xU, -10.9) -- node[lbl] {12. Chọn kỳ \& Xem báo cáo} (\xF, -10.9);
+\draw[req] (\xF, -11.5) -- node[lbl] {13. \texttt{GET /api/hoi-vien/bao-cao?maKH=...\&tuNgay=...\&denNgay=...}} (\xB, -11.5);
+\draw[req] (\xB, -12.15) -- node[lbl] {14. \texttt{EXEC dbo.sp\_BaoCaoHoatDongHoiVien @MaKH, @Tu, @Den}} (\xD, -12.15);
+\draw[res] (\xD, -12.95) -- node[lbl] {15. \texttt{CURSOR + WHILE} tổng hợp đơn, phân loại\\hoặc chặn \texttt{THROW 50061..50062}} (\xB, -12.95);
+\draw[res] (\xB, -13.65) -- node[lbl] {16. 2 tập kết quả (\texttt{tongHopKy} + \texttt{chiTietDon}) / HTTP 400} (\xF, -13.65);
+\draw[res] (\xF, -14.3) -- node[lbl] {17. Hiển thị 4 thẻ tổng hợp, xếp loại\\\& bảng chi tiết đơn hàng} (\xU, -14.3);
+
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Sequence Diagram minh họa luồng tương tác FE -- BE -- Database của Màn hình C (\texttt{/hoi-vien})}
+\label{fig:part3-screen-c}
+\end{figure}
