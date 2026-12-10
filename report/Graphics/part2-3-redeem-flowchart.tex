@@ -9,26 +9,26 @@
   decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
   failure/.style={process,text width=2.8cm,fill=placeholderbg},
   arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
-\node[terminal] (S) {Bắt đầu sp\_DoiDiemLayVoucher};
-\node[decision,below=of S] (C1) {SoLuongDoi \textgreater{} 0 và SoNgayHieuLuc \textgreater{} 0?};
-\node[decision,below=of C1] (C2) {MaKH tồn tại trong KhachHang?};
+\node[terminal] (S) {EXEC sp\_DoiDiemLayVoucher};
+\node[decision,below=of S] (C1) {@SoLuongDoi \textgreater{} 0 và @SoNgayHieuLuc \textgreater{} 0?};
+\node[decision,below=of C1] (C2) {Tìm thấy @MaKH trong KhachHang?};
 \node[decision,below=of C2] (C3) {Voucher tồn tại và SoDiemCanDoi \textgreater{} 0?};
-\node[decision,below=of C3] (C4) {MaKM NULL hoặc chiến dịch còn hạn \& đúng hạng?};
-\node[decision,below=of C4] (C5) {DiemThuong $\ge$ SoDiemCanDoi $\times$ SoLuongDoi?};
-\node[process,below=of C5] (T1) {BEGIN TRAN + Đếm số đã phát hành (UPDLOCK, HOLDLOCK)};
-\node[decision,below=of T1] (C6) {Vượt quá TongSoLuongPhatHanh?};
-\node[decision,below=of C6] (L1) {WHILE i $\le$ SoLuongDoi};
-\node[process,below=of L1] (I1) {INSERT VoucherCaNhan (ID = NextID), ghi @VoucherMoi, tăng NextID và i};
-\node[process,below=of I1] (U1) {UPDATE KhachHang trừ DiemThuong};
-\node[process,below=of U1] (CM) {COMMIT TRAN và SELECT trả về 2 tập kết quả};
+\node[decision,below=of C3] (C4) {MaKM IS NULL hoặc chiến dịch còn hiệu lực và đúng hạng?};
+\node[decision,below=of C4] (C5) {DiemThuong đủ cho SoDiemCanDoi $\times$ SoLuongDoi?};
+\node[process,below=of C5] (T1) {BEGIN TRAN. Đếm phiếu đã cấp theo MaVoucher với UPDLOCK, HOLDLOCK.};
+\node[decision,below=of T1] (C6) {Hạn mức \textgreater{} 0 và số đã cấp + @SoLuongDoi vượt hạn mức?};
+\node[decision,below=of C6] (L1) {@i $\le$ @SoLuongDoi?};
+\node[process,below=of L1] (I1) {INSERT VoucherCaNhan và @VoucherMoi. Tăng @NextID và @i.};
+\node[process,below=of I1] (U1) {UPDATE KhachHang: trừ @TongDiemCan khỏi DiemThuong.};
+\node[process,below=of U1] (CM) {COMMIT. SELECT thông tin hội viên và các phiếu trong @VoucherMoi.};
 \node[terminal,below=of CM] (END) {Kết thúc};
 
-\node[failure,right=9mm of C1] (E1) {THROW 50051};
-\node[failure,right=9mm of C2] (E2) {THROW 50052};
-\node[failure,right=9mm of C3] (E3) {THROW 50053 / 50054};
-\node[failure,right=9mm of C4] (E4) {THROW 50055};
-\node[failure,right=9mm of C5] (E5) {THROW 50057};
-\node[failure,right=9mm of C6] (E6) {ROLLBACK và THROW 50056};
+\node[failure,right=16mm of C1] (E1) {THROW 50051};
+\node[failure,right=16mm of C2] (E2) {THROW 50052};
+\node[failure,right=16mm of C3] (E3) {THROW 50053 nếu sai mã, 50054 nếu không đổi bằng điểm.};
+\node[failure,right=16mm of C4] (E4) {THROW 50055};
+\node[failure,right=16mm of C5] (E5) {THROW 50057};
+\node[failure,right=16mm of C6] (E6) {THROW 50056. CATCH thực hiện ROLLBACK.};
 
 \coordinate (bypass) at ([xshift=-10mm]current bounding box.west);
 \coordinate (loopback) at ([xshift=10mm]I1.east);
@@ -49,10 +49,10 @@
 \draw[arrow] (C6.south) -- node[right,font=\scriptsize] {Sai} (L1.north);
 \draw[arrow] (L1.south) -- node[right,font=\scriptsize] {Đúng} (I1.north);
 \draw[arrow] (I1.east) -- (loopback) |- (L1.east);
-\draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Hết lặp} (bypass |- L1.west) |- (U1.west);
+\draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Sai} (bypass |- L1.west) |- (U1.west);
 \draw[arrow] (U1.south) -- (CM.north);
 \draw[arrow] (CM.south) -- (END.north);
 \end{tikzpicture}
 \end{adjustbox}
-\caption{Flowchart xử lý Thủ tục 1 -- \texttt{sp\_DoiDiemLayVoucher}}
+\caption{Flowchart xử lý Thủ tục 1: đổi điểm lấy voucher}
 \end{figure}

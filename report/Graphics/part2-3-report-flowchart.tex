@@ -9,19 +9,19 @@
   decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
   failure/.style={process,text width=2.8cm,fill=placeholderbg},
   arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
-\node[terminal] (S) {Bắt đầu sp\_BaoCaoHoatDongHoiVien};
-\node[decision,below=of S] (C1) {MaKH tồn tại trong KhachHang?};
-\node[decision,below=of C1] (C2) {TuNgay, DenNgay hợp lệ và TuNgay $\le$ DenNgay?};
-\node[process,below=of C2] (OP) {Mở CURSOR duyệt DonHang (DaThanhToan) của MaKH trong kỳ};
-\node[decision,below=of OP] (L1) {WHILE @@FETCH\_STATUS = 0};
-\node[process,below=of L1] (Q1) {Đếm số món. Trừ chiết khấu theo hạng lúc đặt đơn và số tiền voucher đã giảm.};
-\node[process,below=of Q1] (Q2) {IF/ELSE phân loại đơn (Cao / Trung bình / Nhỏ), lưu @ChiTietDon và cộng dồn tổng kỳ};
-\node[process,below=of Q2] (CL) {Đóng CURSOR và IF/ELSE xếp loại hội viên trong kỳ};
-\node[process,below=of CL] (OUT) {SELECT Tập 1 (Tổng hợp kỳ) và Tập 2 (@ChiTietDon)};
+\node[terminal] (S) {EXEC sp\_BaoCaoHoatDongHoiVien};
+\node[decision,below=of S] (C1) {Tìm thấy @MaKH trong KhachHang?};
+\node[decision,below=of C1] (C2) {Hai ngày khác NULL và @TuNgay $\le$ @DenNgay?};
+\node[process,below=of C2] (OP) {OPEN cur\_DonHang trên các đơn DaThanhToan của @MaKH có ngày đặt trong kỳ. FETCH NEXT.};
+\node[decision,below=of OP] (L1) {@@FETCH\_STATUS = 0?};
+\node[process,below=of L1] (Q1) {SUM(SoLuong) theo đơn. Tính TienThucTra từ TongTien trừ giảm hạng lúc đặt và voucher DaSuDung, thấp nhất là 0.};
+\node[process,below=of Q1] (Q2) {Phân loại theo TongTien. INSERT @ChiTietDon và cộng dồn số liệu kỳ.};
+\node[process,below=of Q2] (CL) {CLOSE và DEALLOCATE con trỏ. Xếp loại theo @TongSoDon và @TongTienHangKy.};
+\node[process,below=of CL] (OUT) {SELECT tổng hợp kỳ, sau đó SELECT từng đơn từ @ChiTietDon.};
 \node[terminal,below=of OUT] (END) {Kết thúc};
 
-\node[failure,right=9mm of C1] (E1) {THROW 50061};
-\node[failure,right=9mm of C2] (E2) {THROW 50062};
+\node[failure,right=16mm of C1] (E1) {THROW 50061};
+\node[failure,right=16mm of C2] (E2) {THROW 50062};
 
 \coordinate (bypass) at ([xshift=-10mm]current bounding box.west);
 \coordinate (loopback) at ([xshift=10mm]Q2.east);
@@ -32,13 +32,13 @@
 \draw[arrow] (C2.east) -- node[above,font=\scriptsize] {Sai} (E2.west);
 \draw[arrow] (C2.south) -- node[right,font=\scriptsize] {Đúng} (OP.north);
 \draw[arrow] (OP.south) -- (L1.north);
-\draw[arrow] (L1.south) -- node[right,font=\scriptsize] {Còn đơn} (Q1.north);
+\draw[arrow] (L1.south) -- node[right,font=\scriptsize] {Đúng} (Q1.north);
 \draw[arrow] (Q1.south) -- (Q2.north);
-\draw[arrow] (Q2.east) -- (loopback) |- (L1.east);
-\draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Hết đơn} (bypass |- L1.west) |- (CL.west);
+\draw[arrow] (Q2.east) -- (loopback) |- node[near start,right,font=\scriptsize] {FETCH NEXT} (L1.east);
+\draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Sai} (bypass |- L1.west) |- (CL.west);
 \draw[arrow] (CL.south) -- (OUT.north);
 \draw[arrow] (OUT.south) -- (END.north);
 \end{tikzpicture}
 \end{adjustbox}
-\caption{Flowchart xử lý Thủ tục 2 -- \texttt{sp\_BaoCaoHoatDongHoiVien}}
+\caption{Flowchart xử lý Thủ tục 2: tổng hợp hoạt động hội viên}
 \end{figure}

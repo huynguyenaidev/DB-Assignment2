@@ -1,11 +1,3 @@
--- ============================================================================
--- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
--- PHẦN 2.4: HÀM XỬ LÝ DỮ LIỆU CÓ ĐIỀU KIỆN (IF/ELSE) VÀ VÒNG LẶP (WHILE/CURSOR)
--- Màn hình ứng dụng (Phần 3):
---   - Hàm 2.4.a (fn_TinhTongGiamGiaDonHang)      : /dat-hang (Giỏ hàng & Thanh toán)
---   - Hàm 2.4.b (fn_LayVoucherKhaDungChoDonHang): /dat-hang (Lọc & kiểm tra Voucher từ ví)
--- ============================================================================
-
 USE AssignmentDB;
 GO
 
@@ -13,22 +5,9 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- ============================================================================
--- 2.4.a HÀM 1: dbo.fn_TinhTongGiamGiaDonHang
--- Màn hình ứng dụng: /dat-hang (Drawer Giỏ hàng & Thanh toán)
--- Input:
---   @MaKH            : Mã khách hàng (NULL nếu khách vãng lai tại quầy)
---   @TongTien        : Tổng tiền hàng tạm tính trước giảm giá (DonHang.TongTien)
---   @DanhSachVoucher : Chuỗi các voucher cá nhân khách chọn áp dụng, cách nhau
---                      bởi dấu phẩy dạng 'MaVoucher:ID,MaVoucher:ID'
---                      (VD: 'VC_GIAM20K:1,VC_GIAM25PCT:2'; NULL hoặc '' nếu không chọn)
--- Output:
---   DECIMAL(18, 2)   : Tổng số tiền được giảm giá hợp lệ (ưu đãi hạng hội viên
---                      + cộng dồn các voucher hợp lệ, không vượt quá @TongTien).
--- Ghi chú: Phạm vi chi nhánh (ChiNhanhApDungDuocVoucher) và sản phẩm
---          (SanPhamApDungDuocVoucher) được lọc trước theo đơn hàng bởi hàm
---          dbo.fn_LayVoucherKhaDungChoDonHang(@MaDonHang) trên màn hình /dat-hang.
--- ============================================================================
+-- 2.4.a. Tổng tiền giảm theo hạng và các voucher đã chọn.
+-- Danh sách phiếu có dạng 'VC_GIAM20K:1,VC_GIAM25PCT:2'.
+-- Điều kiện về món và chi nhánh được kiểm tra ở hàm 2.4.b.
 CREATE OR ALTER FUNCTION dbo.fn_TinhTongGiamGiaDonHang
 (
     @MaKH            VARCHAR(20),
@@ -38,7 +17,6 @@ CREATE OR ALTER FUNCTION dbo.fn_TinhTongGiamGiaDonHang
 RETURNS DECIMAL(18, 2)
 AS
 BEGIN
-    -- 1. Kiểm tra điều kiện đầu vào cơ bản
     IF @TongTien IS NULL OR @TongTien <= 0
         RETURN 0;
 
@@ -50,7 +28,6 @@ BEGIN
     DECLARE @Today       DATE           = CAST(GETDATE() AS DATE);
     DECLARE @Now         DATETIME2(0)   = GETDATE();
 
-    -- 2. Tính ưu đãi chiết khấu theo hạng hội viên cao nhất đang sở hữu
     IF @MaKH IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.KhachHang WHERE MaKH = @MaKH)
     BEGIN
         DECLARE @TiLeChietKhau DECIMAL(5, 2) = 0;
@@ -71,7 +48,6 @@ BEGIN
         END
     END
 
-    -- 3. Dùng vòng lặp WHILE tách từng cặp 'MaVoucher:ID' và cộng dồn ưu đãi hợp lệ
     DECLARE @WorkStr NVARCHAR(MAX) = LTRIM(RTRIM(ISNULL(@DanhSachVoucher, N'')));
     DECLARE @DaXet TABLE (
         MaVoucher VARCHAR(30),
@@ -121,7 +97,7 @@ BEGIN
             BEGIN
                 INSERT INTO @DaXet (MaVoucher, ID) VALUES (@MaVoucher, @VoucherID);
 
-                -- Reset biến đọc trước mỗi vòng lặp
+                -- Nếu không tìm thấy phiếu, SELECT sẽ giữ giá trị của lần lặp trước.
                 SET @LoaiUuDai   = NULL;
                 SET @GiaTriUuDai = NULL;
                 SET @GiamToiDa   = NULL;
@@ -149,7 +125,6 @@ BEGIN
                   AND vcn.HanSuDung >= @Today
                   AND vcn.MaNguoiSoHuu = @MaKH;
 
-                -- Kiểm tra điều kiện đơn tối thiểu và hiệu lực chiến dịch (nếu có)
                 IF @LoaiUuDai IS NOT NULL AND @TongTien >= @DieuKien
                 BEGIN
                     SET @HopLeKM = 1;
@@ -196,18 +171,7 @@ BEGIN
 END;
 GO
 
--- ============================================================================
--- 2.4.b HÀM 2: dbo.fn_LayVoucherKhaDungChoDonHang
--- Loại hàm: Multi-statement Table-Valued Function (trả về bảng)
--- Màn hình ứng dụng: /dat-hang (Drawer Giỏ hàng - khu vực "Áp dụng Voucher từ ví")
--- Input:
---   @MaDonHang : Mã đơn hàng đang chọn món trên giỏ hàng
--- Output (Bảng):
---   Liệt kê toàn bộ voucher 'ChuaSuDung' trong ví của khách đặt đơn kèm:
---   - CoTheApDung    (BIT): 1 nếu hợp lệ với đơn hàng hiện tại, 0 nếu không
---   - MucGiamDuKien  (DECIMAL): Số tiền dự kiến giảm được cho đơn hàng
---   - LyDoKhongHopLe (NVARCHAR): Lý do cụ thể nếu CoTheApDung = 0 (NULL nếu hợp lệ)
--- ============================================================================
+-- 2.4.b. Mỗi phiếu chưa dùng trong ví có một dòng kết quả.
 CREATE OR ALTER FUNCTION dbo.fn_LayVoucherKhaDungChoDonHang
 (
     @MaDonHang VARCHAR(20)
@@ -228,12 +192,10 @@ RETURNS @KetQua TABLE
 )
 AS
 BEGIN
-    -- 1. Chuẩn hóa và kiểm tra mã đơn hàng đầu vào
     SET @MaDonHang = NULLIF(UPPER(LTRIM(RTRIM(@MaDonHang))), '');
     IF @MaDonHang IS NULL
         RETURN;
 
-    -- 2. Lấy thông tin đơn hàng (khách hàng, chi nhánh, tổng tiền, trạng thái)
     DECLARE @MaKH         VARCHAR(20);
     DECLARE @MaChiNhanh   VARCHAR(20);
     DECLARE @TongTien     DECIMAL(18, 2);
@@ -249,7 +211,6 @@ BEGIN
     FROM dbo.DonHang
     WHERE MaDonHang = @MaDonHang;
 
-    -- Nếu đơn không tồn tại, là khách vãng lai (MaKH NULL), chưa có tiền hoặc đã chốt -> trả bảng rỗng
     IF @MaChiNhanh IS NULL
        OR @MaKH IS NULL
        OR @TongTien IS NULL OR @TongTien <= 0
@@ -260,7 +221,6 @@ BEGIN
     DECLARE @Today DATE         = CAST(GETDATE() AS DATE);
     DECLARE @Now   DATETIME2(0) = GETDATE();
 
-    -- Biến tạm giữ từng dòng voucher đọc từ CURSOR
     DECLARE @MaVoucher   VARCHAR(30);
     DECLARE @VoucherID   INT;
     DECLARE @TenVoucher  NVARCHAR(150);
@@ -277,7 +237,6 @@ BEGIN
     DECLARE @MucGiam     DECIMAL(18, 2);
     DECLARE @LyDo        NVARCHAR(255);
 
-    -- 3. Mở CURSOR duyệt toàn bộ voucher 'ChuaSuDung' trong ví của khách hàng
     DECLARE cur_VoucherVi CURSOR LOCAL FAST_FORWARD FOR
         SELECT
             vcn.MaVoucher,
@@ -305,7 +264,7 @@ BEGIN
         INTO @MaVoucher, @VoucherID, @TenVoucher, @LoaiUuDai, @GiaTriUuDai,
              @GiamToiDa, @DieuKien, @HanSuDung, @MaKM, @TGBatDau, @TGKetThuc;
 
-    -- 4. Vòng lặp kiểm tra từng điều kiện áp dụng bằng IF / ELSE IF / ELSE
+    -- Phiếu bị loại sẽ mang lý do đầu tiên gặp phải.
     WHILE @@FETCH_STATUS = 0
     BEGIN
         SET @CoTheApDung = 0;

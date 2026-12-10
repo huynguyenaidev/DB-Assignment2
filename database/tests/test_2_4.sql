@@ -1,13 +1,4 @@
--- ============================================================================
--- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
--- KIỂM THỬ PHẦN 2.4:
---   - 2.4.a: dbo.fn_TinhTongGiamGiaDonHang (/dat-hang)
---   - 2.4.b: dbo.fn_LayVoucherKhaDungChoDonHang (/dat-hang)
--- ============================================================================
--- Yêu cầu tiên quyết: Đã chạy 01_create_table.sql, 02_seed_data.sql, 08_functions.sql.
--- Lưu ý: Các case thử nghiệm đơn tạm được bọc trong TRANSACTION + ROLLBACK nên
---        không làm thay đổi dữ liệu mẫu gốc.
--- ============================================================================
+-- Chạy trên dữ liệu mẫu sau khi tạo hàm trong 08_functions.sql.
 
 USE AssignmentDB;
 GO
@@ -17,14 +8,11 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- ============================================================================
--- PHẦN A: KIỂM THỬ HÀM 1 - dbo.fn_TinhTongGiamGiaDonHang
--- ============================================================================
+-- Phần A. Tính tổng tiền giảm.
 PRINT N'====================================================================';
 PRINT N'=== [2.4.a] KIỂM THỬ dbo.fn_TinhTongGiamGiaDonHang               ===';
 PRINT N'====================================================================';
 
--- Xem dữ liệu mẫu liên quan (Hạng hội viên & Ví Voucher của KH01, KH02)
 SELECT kh.MaKH, kh.DiemTichLuy, h.TenHang, h.TiLeChietKhau
 FROM dbo.KhachHang AS kh
 INNER JOIN dbo.ThuocHang AS th ON kh.MaKH = th.MaKH
@@ -37,11 +25,11 @@ FROM dbo.VoucherCaNhan AS vcn
 INNER JOIN dbo.Voucher AS v ON vcn.MaVoucher = v.MaVoucher
 ORDER BY vcn.MaNguoiSoHuu, vcn.MaVoucher, vcn.ID;
 
--- Cùng đơn 100.000đ, cùng voucher của KH01: khách vãng lai giảm 0đ, chủ ví giảm 25.000đ.
+-- Cùng một phiếu: khách vãng lai giảm 0đ, chủ ví KH01 giảm 25.000đ.
 SELECT dbo.fn_TinhTongGiamGiaDonHang(NULL, 100000, N'VC_GIAM20K:1') AS KhachVangLai,
        dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K:1') AS ChuVoucher;
 
--- Các trường hợp BIÊN / KHÔNG HỢP LỆ (trả về 0 hoặc tự bỏ qua voucher lỗi)
+-- Ca 1–5: đầu vào không hợp lệ hoặc phiếu không dùng được.
 SELECT
     N'1. Tổng tiền <= 0 (trả về 0)'                                                  AS TruongHop,
     dbo.fn_TinhTongGiamGiaDonHang('KH01', -50000, N'VC_GIAM20K:1')                   AS TongTienGiam
@@ -62,7 +50,7 @@ SELECT
     N'5. KH01 dùng nhầm voucher của KH02 (VC_GIAM25PCT:1) -> bị loại, chỉ tính hạng 5.000đ',
     dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM25PCT:1')
 UNION ALL
--- Các trường hợp ĐÚNG
+-- Ca 6–8: cộng dồn, phiếu trùng và mức giảm tối đa.
 SELECT
     N'6. KH01 (Bạc 5% = 5K) + cộng dồn 2 voucher hợp lệ VC_GIAM20K:1 (20K) & VC_GIAM25PCT:2 (25K) = 50.000đ',
     dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K:1,VC_GIAM25PCT:2')
@@ -76,15 +64,12 @@ SELECT
     dbo.fn_TinhTongGiamGiaDonHang('KH02', 200000, N'VC_GIAM25PCT:1');
 GO
 
--- ============================================================================
--- PHẦN B: KIỂM THỬ HÀM 2 - dbo.fn_LayVoucherKhaDungChoDonHang
--- ============================================================================
+-- Phần B. Xét từng phiếu trong ví theo đơn hàng.
 PRINT N'====================================================================';
 PRINT N'=== [2.4.b] KIỂM THỬ dbo.fn_LayVoucherKhaDungChoDonHang           ===';
 PRINT N'====================================================================';
 
--- 1. Trường hợp KHÔNG HỢP LỆ / BIÊN (trả về bảng rỗng 0 dòng):
---    NULL, đơn không tồn tại (DH999), đơn khách vãng lai (DH006), đơn đã hoàn thành (DH001)
+-- Cả bốn đầu vào đều cho bảng rỗng.
 SELECT N'NULL'  AS TruongHop, * FROM dbo.fn_LayVoucherKhaDungChoDonHang(NULL)
 UNION ALL
 SELECT N'DH999', * FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH999')
@@ -93,19 +78,12 @@ SELECT N'DH006', * FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH006')
 UNION ALL
 SELECT N'DH001', * FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH001');
 
--- 2. Trường hợp ĐÚNG trên dữ liệu mẫu có sẵn: DH007 (KH01, CN01, TongTien = 35.000đ, mua SP01/M)
---    Kỳ vọng trả 3 voucher của KH01, cả 3 đều CoTheApDung = 0 kèm lý do chi tiết:
---      - VC_TANG_KM01#1 : Voucher đã hết hạn sử dụng
---      - VC_GIAM20K#1   : Cần đơn tối thiểu 60,000đ
---      - VC_GIAM25PCT#2 : Đơn hàng chưa có sản phẩm thuộc phạm vi áp dụng voucher
+-- DH007 có ba phiếu chưa dùng nhưng cả ba đều không đủ điều kiện.
 SELECT * FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH007');
 
--- 3. Trường hợp ĐÚNG với đơn đủ điều kiện (chạy trong TRANSACTION rồi ROLLBACK):
+-- Hai đơn thử dưới đây được hoàn tác ở cuối giao dịch.
 BEGIN TRAN;
-    -- 3a. KH01 đặt tại CN01, mua 2x SP01 (M) -> TongTien = 70.000đ
-    --     Kỳ vọng: VC_GIAM20K#1 hợp lệ (CoTheApDung = 1, MucGiamDuKien = 20.000đ)
-    --              VC_GIAM25PCT#2 không hợp lệ do thiếu sản phẩm áp dụng
-    --              VC_TANG_KM01#1 không hợp lệ do quá hạn
+    -- Đơn 70.000đ tại CN01 đủ điều kiện dùng phiếu giảm 20.000đ.
     INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
     VALUES ('DH_TEST_KH01', 'UngDung', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', 70000, 'KH01', 'NV01', 'CN01');
 
@@ -117,9 +95,7 @@ BEGIN TRAN;
     SELECT N'Case 3a - DH_TEST_KH01 (CN01, 70K, SP01/M)' AS KichBan, *
     FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_KH01');
 
-    -- 3b. KH02 đặt tại CN03, mua 2x SP01 (L) -> TongTien = 90.000đ
-    --     Kỳ vọng: VC_GIAM25PCT#1 không hợp lệ do CN03 không nằm trong ChiNhanhApDungDuocVoucher
-    --              VC_GIOIHAN#1 hợp lệ (CoTheApDung = 1, MucGiamDuKien = 30.000đ)
+    -- Tại CN03, phiếu giảm 25% bị loại. Phiếu VC_GIOIHAN giảm 30.000đ.
     INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
     VALUES ('DH_TEST_KH02', 'TaiQuay', 'TienMat', 'DangChon', 'ChuaThanhToan', 90000, 'KH02', 'NV03', 'CN03');
 

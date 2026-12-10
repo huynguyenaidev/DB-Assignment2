@@ -1,4 +1,4 @@
-% Imported from docs/2.2.md; prose retained except documented correctness fixes.
+% Synced with docs/2.2.md; consistency-review findings and gaps omitted.
 
 \subsection{TRIGGER}
 
@@ -8,6 +8,19 @@ Phần 2.2 xây dựng đúng \textbf{2 Trigger} theo yêu cầu đề bài: \te
 \item \textbf{File cài đặt:} \href{\detokenize{../database/sql/06_triggers.sql}}{\texttt{database/\allowbreak{}sql/\allowbreak{}06\_\allowbreak{}triggers.sql}}
 \item \textbf{File kiểm thử:} \href{\detokenize{../database/tests/test_2_2.sql}}{\texttt{database/\allowbreak{}tests/\allowbreak{}test\_\allowbreak{}2\_\allowbreak{}2.sql}}
 \end{itemize}
+
+\paragraph{Thiết lập thực thi}
+Trước khi chạy riêng các khối tạo đối tượng, chọn database và thiết lập phiên làm việc như script nguồn:
+\begin{sqlcode}
+USE AssignmentDB;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+\end{sqlcode}
+Nạp SQL 01 \ensuremath{\rightarrow} 02 \ensuremath{\rightarrow} 03 trước SQL 06. Các ví dụ dùng trạng thái cuối của SQL 02: \texttt{DH001} đã hoàn thành và thanh toán; chưa có \texttt{DH\_TEST} hoặc ca thử của \texttt{NV01} ngày \texttt{2026-12-10}. Khi chạy lại, dùng database mẫu sạch hoặc dọn đúng dữ liệu thử chưa khóa.
+
+Chạy riêng từng lệnh dự kiến báo lỗi, hoặc dùng \href{\detokenize{../database/tests/test_2_2.sql}}{\texttt{test\_2\_2.sql}} có \texttt{TRY/CATCH} để chạy liên tục. Trigger gọi \texttt{ROLLBACK TRANSACTION}, nên không bao toàn bộ các ca kiểm thử vào một giao tác chung.
 
 % ---------------------------------------------------------------------
 
@@ -45,43 +58,54 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM inserted) AND NOT EXISTS (SELECT 1 FROM deleted)
         RETURN;
 
-    -- 1. Chặn UPDATE / DELETE các ca đã hoàn thành
-    IF EXISTS (SELECT 1 FROM deleted WHERE TrangThai = 'DaHoanThanh')
+    IF EXISTS (
+        SELECT 1
+        FROM deleted
+        WHERE TrangThai = 'DaHoanThanh'
+    )
     BEGIN
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
         THROW 50031, N'Lỗi (50031): Không được phép cập nhật hoặc xóa phân công ca đã ở trạng thái hoàn thành (DaHoanThanh).', 1;
     END
 
-    -- 2. Kiểm tra quy tắc liên dòng khi INSERT / UPDATE
     IF EXISTS (SELECT 1 FROM inserted)
     BEGIN
-        -- 2a. Tối đa 2 ca hoạt động (TrangThai <> 'DaHuy') mỗi ngày cho 1 nhân viên
         IF EXISTS (
             SELECT p.MaNV, p.NgayTruc
             FROM dbo.PhanCongCa AS p
-            INNER JOIN (SELECT DISTINCT MaNV, NgayTruc FROM inserted) AS i
-                ON p.MaNV = i.MaNV AND p.NgayTruc = i.NgayTruc
+            INNER JOIN (
+                SELECT DISTINCT MaNV, NgayTruc
+                FROM inserted
+            ) AS i
+                ON p.MaNV = i.MaNV
+               AND p.NgayTruc = i.NgayTruc
             WHERE p.TrangThai <> 'DaHuy'
             GROUP BY p.MaNV, p.NgayTruc
             HAVING COUNT(*) > 2
         )
         BEGIN
-            IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+            IF @@TRANCOUNT > 0
+                ROLLBACK TRANSACTION;
             THROW 50032, N'Lỗi (50032): Mỗi nhân viên chỉ được phân công tối đa 2 ca hoạt động (không tính ca DaHuy) trong cùng một ngày.', 1;
         END
 
-        -- 2b. Trong cùng 1 ngày không được phân công ở > 1 chi nhánh khác nhau
         IF EXISTS (
             SELECT p.MaNV, p.NgayTruc
             FROM dbo.PhanCongCa AS p
-            INNER JOIN (SELECT DISTINCT MaNV, NgayTruc FROM inserted) AS i
-                ON p.MaNV = i.MaNV AND p.NgayTruc = i.NgayTruc
+            INNER JOIN (
+                SELECT DISTINCT MaNV, NgayTruc
+                FROM inserted
+            ) AS i
+                ON p.MaNV = i.MaNV
+               AND p.NgayTruc = i.NgayTruc
             WHERE p.TrangThai <> 'DaHuy'
             GROUP BY p.MaNV, p.NgayTruc
             HAVING COUNT(DISTINCT p.MaChiNhanh) > 1
         )
         BEGIN
-            IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+            IF @@TRANCOUNT > 0
+                ROLLBACK TRANSACTION;
             THROW 50033, N'Lỗi (50033): Trong cùng một ngày trực, nhân viên không thể được phân công làm việc tại nhiều chi nhánh khác nhau.', 1;
         END
     END
@@ -95,36 +119,36 @@ SSMS thông báo thực thi thành công câu lệnh tạo trigger \texttt{trg\_
 
 \paragraph{Nhóm câu lệnh kiểm tra trigger (đủ \texttt{INSERT}, \texttt{UPDATE}, \texttt{DELETE} – Đúng \& Lỗi)}
 \begin{sqlcode}
--- [INSERT - ĐÚNG] Phân công NV01 trực 2 ca (Sang, Chieu) ngày 2026-12-10 tại CN01
+-- INSERT đúng: 2 ca tại CN01
 INSERT INTO dbo.PhanCongCa (MaNV, NgayTruc, KhungGio, MaChiNhanh, TrangThai, GhiChu, VaiTroTrongCa)
 VALUES
     ('NV01', '2026-12-10', 'Sang',  'CN01', 'DaPhanCong', N'Ca sáng CN01',  N'Quản lý ca'),
     ('NV01', '2026-12-10', 'Chieu', 'CN01', 'DaPhanCong', N'Ca chiều CN01', N'Quản lý ca');
 
--- [INSERT - LỖI 50032] Thêm ca thứ 3 (Toi) cùng ngày cho NV01 -> Bị chặn
+-- INSERT lỗi 50032: ca thứ ba
 INSERT INTO dbo.PhanCongCa (MaNV, NgayTruc, KhungGio, MaChiNhanh, TrangThai, GhiChu, VaiTroTrongCa)
 VALUES ('NV01', '2026-12-10', 'Toi', 'CN01', 'DaPhanCong', N'Quá 2 ca/ngày', N'Thu ngân');
 
--- [INSERT - ĐÚNG] Chèn ca Toi trạng thái 'DaHuy' hợp lệ (không tính vào giới hạn)
+-- INSERT đúng: ca DaHuy
 INSERT INTO dbo.PhanCongCa (MaNV, NgayTruc, KhungGio, MaChiNhanh, TrangThai, GhiChu, VaiTroTrongCa)
 VALUES ('NV01', '2026-12-10', 'Toi', 'CN01', 'DaHuy', N'Báo hủy trước ca', N'Thu ngân');
 
--- [UPDATE - LỖI 50032] Đổi ca Toi từ DaHuy -> DaPhanCong (vượt 2 ca/ngày) -> Bị chặn
+-- UPDATE lỗi 50032: kích hoạt ca thứ ba
 UPDATE dbo.PhanCongCa SET TrangThai = 'DaPhanCong'
 WHERE MaNV = 'NV01' AND NgayTruc = '2026-12-10' AND KhungGio = 'Toi';
 
--- [UPDATE - LỖI 50033] Đổi chi nhánh ca Chieu sang CN02 (2 chi nhánh khác nhau/ngày) -> Bị chặn
+-- UPDATE lỗi 50033: khác chi nhánh
 UPDATE dbo.PhanCongCa SET MaChiNhanh = 'CN02'
 WHERE MaNV = 'NV01' AND NgayTruc = '2026-12-10' AND KhungGio = 'Chieu';
 
--- [UPDATE & DELETE - LỖI 50031] Sửa và Xóa ca đã DaHoanThanh (NV02, 2026-12-09, Sang) -> Bị chặn
+-- UPDATE / DELETE lỗi 50031: ca đã hoàn thành
 UPDATE dbo.PhanCongCa SET GhiChu = N'Sửa trái phép'
 WHERE MaNV = 'NV02' AND NgayTruc = '2026-12-09' AND KhungGio = 'Sang';
 
 DELETE FROM dbo.PhanCongCa
 WHERE MaNV = 'NV02' AND NgayTruc = '2026-12-09' AND KhungGio = 'Sang';
 
--- [UPDATE & DELETE - ĐÚNG] Sửa ghi chú và xóa các ca chưa hoàn thành của NV01
+-- UPDATE / DELETE đúng: ca chưa hoàn thành
 UPDATE dbo.PhanCongCa SET GhiChu = N'Đã xác nhận'
 WHERE MaNV = 'NV01' AND NgayTruc = '2026-12-10' AND KhungGio = 'Sang';
 
@@ -174,31 +198,34 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM inserted) AND NOT EXISTS (SELECT 1 FROM deleted)
         RETURN;
 
-    DECLARE @AffectedOrders TABLE (MaDonHang VARCHAR(20) PRIMARY KEY);
+    DECLARE @AffectedOrders TABLE (
+        MaDonHang VARCHAR(20) PRIMARY KEY
+    );
 
     INSERT INTO @AffectedOrders (MaDonHang)
     SELECT MaDonHang FROM inserted
     UNION
     SELECT MaDonHang FROM deleted;
 
-    -- 1. Chặn mọi thay đổi chi tiết trên đơn đã hoàn thành / đã thanh toán
     IF EXISTS (
         SELECT 1
         FROM dbo.DonHang AS dh
-        INNER JOIN @AffectedOrders AS a ON dh.MaDonHang = a.MaDonHang
+        INNER JOIN @AffectedOrders AS a
+            ON dh.MaDonHang = a.MaDonHang
         WHERE dh.TrangThaiDon = 'HoanThanh'
            OR dh.TrangThaiThanhToan = 'DaThanhToan'
     )
     BEGIN
-        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
         THROW 50041, N'Lỗi (50041): Không thể thêm, sửa hoặc xóa dòng chi tiết của đơn hàng đã hoàn thành hoặc đã thanh toán.', 1;
     END
 
-    -- 2. Tự động cập nhật DonHang.TongTien
     UPDATE dh
     SET dh.TongTien = ISNULL(calc.TongTienMoi, 0)
     FROM dbo.DonHang AS dh
-    INNER JOIN @AffectedOrders AS a ON dh.MaDonHang = a.MaDonHang
+    INNER JOIN @AffectedOrders AS a
+        ON dh.MaDonHang = a.MaDonHang
     OUTER APPLY (
         SELECT SUM(CAST(ddh.SoLuong AS DECIMAL(18, 2)) * ddh.DonGia) AS TongTienMoi
         FROM dbo.DongDonHang AS ddh
@@ -214,29 +241,29 @@ SSMS thông báo thực thi thành công câu lệnh tạo trigger \texttt{trg\_
 
 \paragraph{Nhóm câu lệnh kiểm tra trigger (đủ \texttt{INSERT}, \texttt{UPDATE}, \texttt{DELETE} – Đúng \& Lỗi)}
 \begin{sqlcode}
--- [LỖI 50041 - INSERT / UPDATE / DELETE] Tác động vào đơn đã hoàn thành DH001 -> Đều bị chặn
+-- INSERT / UPDATE / DELETE lỗi 50041: đơn DH001 đã chốt
 INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, GhiChu, MaSanPham, size)
 VALUES ('DH001', 99, 1, 35000, N'Thử chèn vào đơn đã chốt', 'SP01', 'M');
 
 UPDATE dbo.DongDonHang SET SoLuong = 5 WHERE MaDonHang = 'DH001' AND STTDong = 1;
 DELETE FROM dbo.DongDonHang WHERE MaDonHang = 'DH001' AND STTDong = 1;
 
--- [ĐÚNG] Tạo đơn DangChon mới (DH_TEST) và theo dõi DonHang.TongTien tự biến đổi qua INSERT -> UPDATE -> DELETE
+-- Đúng: đơn DH_TEST chưa chốt
 INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, MaKH, MaNV, MaChiNhanh)
 VALUES ('DH_TEST', 'UngDung', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', 'KH01', 'NV01', 'CN01');
 
--- Bước 1 (INSERT 2 dòng): 2*35.000 + 1*44.000 => TongTien = 114.000đ
+-- INSERT: 114.000đ
 INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, GhiChu, MaSanPham, size)
 VALUES ('DH_TEST', 1, 2, 35000, N'Ít đá', 'SP01', 'M'),
        ('DH_TEST', 2, 1, 44000, N'Ít ngọt', 'SP02', 'M');
 
--- Bước 2 (UPDATE dòng 1: SoLuong 2 -> 3): 3*35.000 + 1*44.000 => TongTien = 149.000đ
+-- UPDATE: 149.000đ
 UPDATE dbo.DongDonHang SET SoLuong = 3 WHERE MaDonHang = 'DH_TEST' AND STTDong = 1;
 
--- Bước 3 (DELETE dòng 2): còn 3*35.000 => TongTien = 105.000đ
+-- DELETE dòng 2: 105.000đ
 DELETE FROM dbo.DongDonHang WHERE MaDonHang = 'DH_TEST' AND STTDong = 2;
 
--- Bước 4 (DELETE dòng cuối cùng): không còn dòng nào => TongTien = 0đ
+-- DELETE dòng cuối: 0đ
 DELETE FROM dbo.DongDonHang WHERE MaDonHang = 'DH_TEST' AND STTDong = 1;
 \end{sqlcode}
 

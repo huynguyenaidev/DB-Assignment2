@@ -14,7 +14,7 @@
 \node[decision,below=of C1] (C2) {TenSanPham khác rỗng?};
 \node[decision,below=of C2] (C3) {MaDanhMuc tồn tại trong DanhMuc?};
 \node[decision,below=of C3] (C4) {GiaGiamThem \textgreater{}= 0 và (MucGiaApDung NULL hoặc \textgreater{} 0)?};
-\node[process,below=of C4] (G) {Xác định GiaHieuLuc (từ tham số hoặc LichSuGia gần nhất)};
+\node[process,below=of C4] (G) {Chọn giá mới; nếu NULL, lấy mốc gần nhất không sau hôm nay; nếu thiếu, lấy mốc mới nhất bất kỳ};
 \node[decision,below=of G] (C5) {GiaHieuLuc IS NULL hoặc GiaGiamThem \textless{} GiaHieuLuc?};
 \node[process,below=of C5] (T1) {BEGIN TRANSACTION: UPDATE SanPham};
 \node[decision,below=of T1] (C6) {Có truyền MucGiaApDung mới?};

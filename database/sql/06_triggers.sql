@@ -12,7 +12,6 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- Bỏ qua nếu thao tác DML không sửa dòng nào
     IF NOT EXISTS (SELECT 1 FROM inserted) AND NOT EXISTS (SELECT 1 FROM deleted)
         RETURN;
 

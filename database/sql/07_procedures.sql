@@ -1,12 +1,3 @@
--- ============================================================================
--- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
--- PHẦN 2.3: THỦ TỤC XỬ LÝ DỮ LIỆU CÓ ĐIỀU KIỆN (IF/ELSE) VÀ VÒNG LẶP (WHILE/CURSOR)
--- Màn hình ứng dụng (Phần 3 - Yêu cầu 3): /hoi-vien
--- Quy ước mã lỗi THROW:
---   - 50051..50057: sp_DoiDiemLayVoucher
---   - 50061..50062: sp_BaoCaoHoatDongHoiVien
--- ============================================================================
-
 USE AssignmentDB;
 GO
 
@@ -14,20 +5,7 @@ SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- ============================================================================
--- 2.3.a THỦ TỤC 1: sp_DoiDiemLayVoucher
--- Màn hình ứng dụng: /hoi-vien (Trung tâm Đổi điểm lấy Voucher & Thẻ Hội Viên)
--- Mục đích:
---   1. Kiểm tra tính hợp lệ của giao dịch đổi điểm lấy @SoLuongDoi voucher
---      (khách hàng, voucher, voucher cho phép đổi điểm, điều kiện chiến dịch &
---      hạng hội viên, hạn mức phát hành, số dư điểm thưởng).
---   2. Dùng vòng lặp WHILE để cấp phát lần lượt @SoLuongDoi bản ghi
---      VoucherCaNhan với ID tự tăng liên tiếp.
---   3. Trừ điểm thưởng của khách hàng trong cùng giao tác (TRANSACTION) và
---      trả về 2 tập kết quả (thông tin hội viên + danh sách voucher vừa cấp).
---      (Việc đồng bộ nâng hạng tự động khi DiemTichLuy thay đổi được tách
---       sang trigger bổ trợ dbo.trg_KhachHang_DongBoHang ở 09_app_triggers.sql).
--- ============================================================================
+-- 2.3.a. Đổi điểm thưởng lấy voucher.
 CREATE OR ALTER PROCEDURE dbo.sp_DoiDiemLayVoucher
     @MaKH          VARCHAR(20),
     @MaVoucher     VARCHAR(30),
@@ -41,14 +19,12 @@ BEGIN
     SET @MaKH      = UPPER(LTRIM(RTRIM(@MaKH)));
     SET @MaVoucher = UPPER(LTRIM(RTRIM(@MaVoucher)));
 
-    -- 1. Kiểm tra tham số số lượng đổi và thời hạn hiệu lực
     IF @SoLuongDoi IS NULL OR @SoLuongDoi <= 0
        OR @SoNgayHieuLuc IS NULL OR @SoNgayHieuLuc <= 0
     BEGIN
         THROW 50051, N'Lỗi (50051): Số lượng voucher đổi và số ngày hiệu lực phải lớn hơn 0.', 1;
     END
 
-    -- 2. Kiểm tra khách hàng tồn tại và lấy điểm hiện tại
     DECLARE @DiemThuong  INT;
     DECLARE @DiemTichLuy INT;
 
@@ -63,7 +39,6 @@ BEGIN
         THROW 50052, N'Lỗi (50052): Không tìm thấy khách hàng trong bảng KhachHang.', 1;
     END
 
-    -- 3. Kiểm tra voucher gốc tồn tại và lấy thông tin cấu hình
     DECLARE @SoDiemCanDoi        INT;
     DECLARE @TongSoLuongPhatHanh INT;
     DECLARE @MaKM                VARCHAR(20);
@@ -82,13 +57,11 @@ BEGIN
         THROW 50053, N'Lỗi (50053): Mã voucher không tồn tại trong bảng Voucher.', 1;
     END
 
-    -- 4. Kiểm tra voucher có thuộc loại cho phép đổi bằng điểm thưởng không
     IF @SoDiemCanDoi <= 0
     BEGIN
         THROW 50054, N'Lỗi (50054): Voucher này là voucher tặng sự kiện (SoDiemCanDoi = 0), không hỗ trợ đổi bằng điểm thưởng.', 1;
     END
 
-    -- 5. Nếu voucher thuộc chiến dịch khuyến mãi: kiểm tra hiệu lực thời gian và điều kiện hạng hội viên
     IF @MaKM IS NOT NULL
     BEGIN
         DECLARE @Now DATETIME2(0) = GETDATE();
@@ -116,7 +89,6 @@ BEGIN
         END
     END
 
-    -- 6. Kiểm tra đủ điểm thưởng
     DECLARE @TongDiemCan INT = @SoDiemCanDoi * @SoLuongDoi;
 
     IF @DiemThuong < @TongDiemCan
@@ -124,7 +96,6 @@ BEGIN
         THROW 50057, N'Lỗi (50057): Khách hàng không đủ điểm thưởng để đổi số lượng voucher yêu cầu.', 1;
     END
 
-    -- Bảng tạm lưu danh sách voucher cá nhân vừa cấp để trả về cho màn hình /hoi-vien
     DECLARE @VoucherMoi TABLE (
         MaVoucher  VARCHAR(30),
         ID         INT,
@@ -137,7 +108,7 @@ BEGIN
     BEGIN TRY
         BEGIN TRANSACTION;
 
-        -- 7. Kiểm tra hạn mức phát hành (khóa chống tranh chấp khi phát hành đồng thời)
+        -- Giữ khóa đến khi cấp phiếu xong để hai lượt đổi không dùng chung suất còn lại.
         DECLARE @SoDaPhatHanh INT;
         SELECT @SoDaPhatHanh = COUNT(*)
         FROM dbo.VoucherCaNhan WITH (UPDLOCK, HOLDLOCK)
@@ -148,7 +119,6 @@ BEGIN
             THROW 50056, N'Lỗi (50056): Vượt quá tổng số lượng phát hành tối đa (TongSoLuongPhatHanh) của voucher.', 1;
         END
 
-        -- 8. Vòng lặp WHILE cấp phát lần lượt @SoLuongDoi voucher cá nhân với ID tự tăng
         DECLARE @NextID INT;
         SELECT @NextID = ISNULL(MAX(ID), 0) + 1
         FROM dbo.VoucherCaNhan WITH (UPDLOCK, HOLDLOCK)
@@ -176,14 +146,12 @@ BEGIN
             SET @i = @i + 1;
         END
 
-        -- 9. Trừ điểm thưởng của khách hàng
         UPDATE dbo.KhachHang
         SET DiemThuong = DiemThuong - @TongDiemCan
         WHERE MaKH = @MaKH;
 
         COMMIT TRANSACTION;
 
-        -- Tập kết quả 1: Thông tin hội viên sau khi đổi điểm
         SELECT
             kh.MaKH,
             nd.Ho + N' ' + nd.Ten AS HoTen,
@@ -201,7 +169,6 @@ BEGIN
         INNER JOIN dbo.NguoiDung AS nd ON kh.MaKH = nd.MaNguoiDung
         WHERE kh.MaKH = @MaKH;
 
-        -- Tập kết quả 2: Danh sách voucher cá nhân vừa cấp phát
         SELECT MaVoucher, ID, TenVoucher, NgayNhan, HanSuDung, TrangThai
         FROM @VoucherMoi
         ORDER BY ID ASC;
@@ -214,15 +181,7 @@ BEGIN
 END;
 GO
 
--- ============================================================================
--- 2.3.b THỦ TỤC 2: sp_BaoCaoHoatDongHoiVien
--- Màn hình ứng dụng: /hoi-vien (Lịch sử chi tiêu & tích điểm hội viên)
--- Mục đích:
---   Tổng hợp lịch sử mua hàng đã thanh toán của một hội viên trong khoảng thời
---   gian [@TuNgay, @DenNgay]. Dùng CURSOR + WHILE duyệt từng đơn hàng để tính
---   số lượng món, số tiền tiết kiệm từ voucher, số tiền thực trả, phân loại
---   quy mô từng đơn hàng và xếp hạng mức độ gắn bó của hội viên trong kỳ.
--- ============================================================================
+-- 2.3.b. Tổng hợp các đơn đã thanh toán trong kỳ.
 CREATE OR ALTER PROCEDURE dbo.sp_BaoCaoHoatDongHoiVien
     @MaKH   VARCHAR(20),
     @TuNgay DATE,
@@ -233,7 +192,6 @@ BEGIN
 
     SET @MaKH = UPPER(LTRIM(RTRIM(@MaKH)));
 
-    -- 1. Kiểm tra khách hàng tồn tại
     DECLARE @HoTen NVARCHAR(101);
     SELECT @HoTen = nd.Ho + N' ' + nd.Ten
     FROM dbo.KhachHang AS kh
@@ -245,13 +203,11 @@ BEGIN
         THROW 50061, N'Lỗi (50061): Không tìm thấy mã khách hàng trong bảng KhachHang.', 1;
     END
 
-    -- 2. Kiểm tra khoảng thời gian hợp lệ
     IF @TuNgay IS NULL OR @DenNgay IS NULL OR @TuNgay > @DenNgay
     BEGIN
         THROW 50062, N'Lỗi (50062): Khoảng thời gian báo cáo không hợp lệ (TuNgay và DenNgay không được rỗng và TuNgay <= DenNgay).', 1;
     END
 
-    -- Biến bảng lưu chi tiết từng đơn hàng sau khi xử lý qua vòng lặp
     DECLARE @ChiTietDon TABLE (
         MaDonHang       VARCHAR(20),
         ThoiGianDat     DATETIME2(0),
@@ -264,7 +220,6 @@ BEGIN
         PhanLoaiDon     NVARCHAR(50)
     );
 
-    -- Biến tích lũy toàn kỳ
     DECLARE @TongSoDon       INT            = 0;
     DECLARE @TongSoMon       INT            = 0;
     DECLARE @TongTienHangKy  DECIMAL(18, 2) = 0;
@@ -272,7 +227,6 @@ BEGIN
     DECLARE @TongThucTraKy   DECIMAL(18, 2) = 0;
     DECLARE @TongDiemTichKy  INT            = 0;
 
-    -- Biến đọc từng dòng từ CURSOR
     DECLARE @MaDonHang       VARCHAR(20);
     DECLARE @ThoiGianDat     DATETIME2(0);
     DECLARE @TenChiNhanh     NVARCHAR(150);
@@ -283,7 +237,6 @@ BEGIN
     DECLARE @TienThucTra     DECIMAL(18, 2);
     DECLARE @PhanLoaiDon     NVARCHAR(50);
 
-    -- 3. Mở CURSOR duyệt các đơn hàng đã thanh toán của @MaKH trong khoảng ngày
     DECLARE cur_DonHang CURSOR LOCAL FAST_FORWARD FOR
         SELECT
             dh.MaDonHang,
@@ -325,7 +278,7 @@ BEGIN
         SET @TienThucTra = @TongTien - @TienGiamHang - @TienGiamVoucher;
         IF @TienThucTra < 0 SET @TienThucTra = 0;
 
-        -- Phân loại quy mô đơn hàng bằng IF / ELSE IF / ELSE
+        -- Xếp loại đơn theo tiền hàng trước giảm.
         IF @TongTien >= 500000
             SET @PhanLoaiDon = N'Đơn giá trị cao';
         ELSE IF @TongTien >= 100000
@@ -355,7 +308,6 @@ BEGIN
     CLOSE cur_DonHang;
     DEALLOCATE cur_DonHang;
 
-    -- 4. Xếp loại mức độ gắn bó của hội viên trong kỳ báo cáo
     DECLARE @XepLoaiHoiVien NVARCHAR(50);
 
     IF @TongSoDon = 0
@@ -367,7 +319,6 @@ BEGIN
     ELSE
         SET @XepLoaiHoiVien = N'Khách hàng tiềm năng';
 
-    -- Tập kết quả 1: Báo cáo tổng hợp hoạt động hội viên trong kỳ
     SELECT
         @MaKH           AS MaKH,
         @HoTen          AS HoTen,
@@ -381,7 +332,6 @@ BEGIN
         @TongDiemTichKy AS TongDiemTichLuyTrongKy,
         @XepLoaiHoiVien AS XepLoaiHoatDong;
 
-    -- Tập kết quả 2: Danh sách chi tiết các đơn hàng hợp lệ trong kỳ
     SELECT
         MaDonHang,
         ThoiGianDat,
