@@ -274,7 +274,7 @@ SELECT N'8. KH02 (Vàng 10%) + VC_GIAM25PCT:1 (25% của 200K cắt trần 35K)'
 
 Khi khách mở ví voucher trong giỏ hàng, hàm nhận mã đơn và trả về một dòng cho mỗi phiếu chưa dùng trong ví. Khách có thể xem phiếu nào dùng được cho giỏ hiện tại và vì sao các phiếu còn lại chưa dùng được.
 \begin{enumerate}[leftmargin=1.7em,itemsep=2pt]
-    \item Hàm trả về bảng rỗng nếu không tìm thấy đơn, đơn của khách vãng lai, tiền hàng bằng 0 hoặc đơn đã hoàn thành hay đã thanh toán. Với đơn hợp lệ, vòng lặp xét từng phiếu theo hạn dùng, chiến dịch, hạng hội viên, chi nhánh, món trong giỏ và giá trị đơn tối thiểu.
+    \item Hàm trả về bảng rỗng nếu không tìm thấy voucher, đơn của khách vãng lai, tiền hàng bằng 0 hoặc đơn đã hoàn thành hay đã thanh toán. Với đơn hợp lệ, vòng lặp xét từng phiếu theo hạn dùng, chiến dịch, hạng hội viên, chi nhánh, món trong giỏ và giá trị đơn tối thiểu.
     \item Đọc cột \texttt{CoTheApDung} trước. Giá trị 1 nghĩa là khách có thể chọn phiếu và xem số tiền giảm ở \texttt{MucGiamDuKien}. Giá trị 0 nghĩa là phiếu vẫn hiện trong ví, với mức giảm 0đ và lý do đầu tiên khiến phiếu chưa dùng được.
 \end{enumerate}
 
