@@ -53,10 +53,10 @@ DB-Assignment2/
 % ---------------------------------------------------------------------
 % YÊU CẦU 1: Màn hình A (/quan-ly-san-pham)
 % ---------------------------------------------------------------------
-\reportitem{A. Màn hình: Quản lý Danh mục \& Sản phẩm (\texttt{/quan-ly-san-pham} -- Yêu cầu 1)}
+\reportitem{A. Màn hình: Quản lý Danh mục \& Sản phẩm}
 
 \paragraph{Mô tả màn hình và chức năng:}
-Màn hình phục vụ quản lý thực đơn toàn chuỗi và trạng thái bán theo từng chi nhánh (tương ứng BTL1 Mục 2.2.3 \& 3.2.2):
+Màn hình phục vụ quản lý thực đơn toàn chuỗi và trạng thái bán theo từng chi nhánh:
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
     \item \textbf{Hiển thị \& lọc dữ liệu:} Nạp danh sách \texttt{SanPham} kèm giá hiện hành (\texttt{LichSuGia}), thông số bảng con (\texttt{DoUong}, \texttt{DoAn}, \texttt{Topping}, \texttt{Combo}), ảnh (\texttt{HinhAnh\_\allowbreak{}SanPham}); hỗ trợ tìm kiếm, lọc theo \texttt{DanhMuc} và đổi trạng thái mở bán theo chi nhánh (\texttt{ChiNhanhBaoGomSP}).
     \item \textbf{Thêm mới:} Modal nhập thông tin sản phẩm, gọi \texttt{POST /api/\allowbreak{}san-pham} thực thi \texttt{sp\_\allowbreak{}InsertSanPham} (thêm đồng bộ 3 bảng trong giao tác, hiển thị lỗi \texttt{50001--50006} nếu không hợp lệ).
@@ -64,13 +64,13 @@ Màn hình phục vụ quản lý thực đơn toàn chuỗi và trạng thái b
     \item \textbf{Xóa:} Gọi \texttt{DELETE /api/\allowbreak{}san-pham} thực thi \texttt{sp\_\allowbreak{}DeleteSanPham}; tự chặn và báo lỗi ngay trên giao diện nếu sản phẩm đã có trong đơn hàng (\texttt{50022}), Combo (\texttt{50024}), Voucher (\texttt{50025}) hoặc Topping (\texttt{50026}).
 \end{itemize}
 
-\reportscreenshot{Graphics/quanlysanpham.png}{Giao diện màn hình Quản lý Danh mục \& Sản phẩm (\texttt{/quan-ly-san-pham}) hiển thị 13 phiên bản sản phẩm từ SQL Server kèm bộ lọc danh mục/chi nhánh và các nút \textit{+ Thêm món mới}, \textit{Sửa}, \textit{Xóa}}
+\reportscreenshot{Graphics/quanlysanpham.png}{Giao diện màn hình Quản lý Danh mục \& Sản phẩm}
 
 \paragraph{Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database:}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{Graphics/part3-screen-a-sequence.png}
-    \caption{Sequence Diagram minh họa luồng tương tác FE -- BE -- Database của Màn hình A (\texttt{/quan-ly-san-pham})}
+    \includegraphics[width=0.9\textwidth,keepaspectratio]{Graphics/part3-screen-a-sequence.png}
+    \caption{Sequence Diagram minh họa luồng tương tác của màn hình A}
     \label{fig:part3-screen-a}
 \end{figure}
 
@@ -83,10 +83,10 @@ Màn hình phục vụ quản lý thực đơn toàn chuỗi và trạng thái b
 % ---------------------------------------------------------------------
 % YÊU CẦU 2: Màn hình B (/dat-hang) + Tích hợp Hàm Phần 2.4
 % ---------------------------------------------------------------------
-\reportitem{B. Màn hình: Thực đơn, Giỏ hàng \& Đặt hàng (\texttt{/dat-hang} -- Yêu cầu 2, tích hợp Hàm Phần 2.4)}
+\reportitem{B. Màn hình: Thực đơn, Giỏ hàng \& Đặt hàng}
 
 \paragraph{Mô tả màn hình và chức năng:}
-Màn hình phục vụ khách hàng chọn món, quản lý giỏ hàng, áp dụng voucher và thanh toán (BTL1 Mục 3.1.2 \& 3.1.3), \textbf{độc lập hoàn toàn} với Màn hình A và tích hợp thêm 2 Hàm Phần 2.4 vào luồng tính giảm giá đơn hàng:
+Màn hình phục vụ khách hàng chọn món, quản lý giỏ hàng, áp dụng voucher và thanh toán:
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
     \item \textbf{Hiển thị thực đơn \& đơn gần nhất:} Lọc món theo chi nhánh (\texttt{ChiNhanhBaoGomSP}), danh mục, tìm kiếm, yêu thích; chọn đơn gần nhất qua \texttt{GET /api/\allowbreak{}don-hang?mode=recent} (tận dụng Chỉ mục 3). Modal tùy biến cho chọn size, topping gợi ý và ghi chú pha chế.
     \item \textbf{Thêm / Cập nhật / Xóa dòng đơn (kích hoạt Trigger 2.2.b):} Gọi \texttt{POST}/\texttt{PATCH}/\texttt{DELETE} \texttt{/api/\allowbreak{}don-hang/\allowbreak{}[maDonHang]/\allowbreak{}dong} thực thi DML trực tiếp trên \texttt{DongDonHang} (BE không tự tính \texttt{TongTien}). Trigger \texttt{trg\_\allowbreak{}DongDonHang\_\allowbreak{}CapNhatTongTien} tự động đồng bộ \texttt{DonHang.TongTien} và chặn chỉnh sửa đơn đã chốt với mã lỗi \texttt{50041}.
@@ -94,15 +94,15 @@ Màn hình phục vụ khách hàng chọn món, quản lý giỏ hàng, áp d�
     \item \textbf{Thanh toán:} \texttt{POST /api/\allowbreak{}don-hang/\allowbreak{}[maDonHang]/\allowbreak{}thanh-toan} chạy trong \texttt{TRANSACTION}, xác thực lại bằng 2 Hàm 2.4, cập nhật \texttt{VoucherCaNhan = 'DaSuDung'}, chốt \texttt{DonHang} (\texttt{HoanThanh}/\allowbreak{}\texttt{DaThanhToan}) và cộng điểm \texttt{KhachHang} (kích hoạt trigger bổ trợ \texttt{trg\_\allowbreak{}KhachHang\_\allowbreak{}DongBoHang} nếu đủ mốc lên hạng).
 \end{itemize}
 
-\reportscreenshot{Graphics/dathang.png}{Giao diện màn hình Thực đơn \& Đặt hàng (\texttt{/dat-hang}) hiển thị bộ chọn chi nhánh, khách hàng, đơn hàng và danh sách món đang mở bán theo danh mục}
+\reportscreenshot{Graphics/dathang.png}{Giao diện màn hình Thực đơn \& Đặt hàng}
 
-\reportscreenshot{Graphics/dathang2.png}{Drawer Giỏ hàng \& Thanh toán của đơn \texttt{DH010} minh họa các nút \texttt{+/-}/\texttt{Xóa} món, \textit{Tổng tiền (Trigger DonHang.TongTien)} tự động tính 115.000đ, danh sách voucher lọc bởi \texttt{fn\_LayVoucherKhaDungChoDonHang} (2/3 khả dụng) và chiết khấu hạng Bạc 5\%}
+\reportscreenshot{Graphics/dathang2.png}{Drawer Giỏ hàng \& Thanh toán của đơn}
 
 \paragraph{Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database:}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth,height=0.80\textheight,keepaspectratio]{Graphics/part3-screen-b-sequence.png}
-    \caption{Sequence Diagram minh họa luồng tương tác FE -- BE -- Database của Màn hình B (\texttt{/dat-hang})}
+    \includegraphics[width=0.9\textwidth,keepaspectratio]{Graphics/part3-screen-b-sequence.png}
+    \caption{Sequence Diagram minh họa luồng tương tác Màn hình B}
     \label{fig:part3-screen-b}
 \end{figure}
 
@@ -115,25 +115,25 @@ Màn hình phục vụ khách hàng chọn món, quản lý giỏ hàng, áp d�
 % ---------------------------------------------------------------------
 % YÊU CẦU 3: Màn hình C (/hoi-vien)
 % ---------------------------------------------------------------------
-\reportitem{C. Màn hình: Thông tin Hội viên \& Đổi Voucher (\texttt{/hoi-vien} -- Yêu cầu 3)}
+\reportitem{C. Màn hình: Thông tin Hội viên \& Đổi Voucher}
 
 \paragraph{Mô tả màn hình và chức năng:}
-Màn hình phục vụ phân hệ khách hàng thân thiết (BTL1 Mục 3.1.4), tích hợp cả hai thủ tục có điều kiện và vòng lặp của Phần 2.3:
+Màn hình phục vụ phân hệ khách hàng thành viên:
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
     \item \textbf{Thẻ Hội Viên \& Ví Voucher:} Gọi \texttt{GET /api/\allowbreak{}hoi-vien?maKH=...} chạy Câu truy vấn 5 (hạng hiện tại, chiết khấu, tiến độ lên hạng) cùng Câu truy vấn 2 và Chỉ mục 1 (đếm số voucher khả dụng còn hạn, hiển thị 3 tab \textit{Chưa sử dụng}, \textit{Đã sử dụng}, \textit{Hết hạn}).
     \item \textbf{Trung tâm Đổi điểm lấy Voucher (Thủ tục 2.3.a):} Chọn số lượng đổi (1--10) và bấm \textit{Đổi ngay} để gọi \texttt{POST /api/\allowbreak{}hoi-vien/\allowbreak{}doi-voucher} thực thi \texttt{sp\_\allowbreak{}DoiDiemLayVoucher} (vòng lặp \texttt{WHILE} cấp nhiều \texttt{VoucherCaNhan}, trừ \texttt{DiemThuong} trong giao tác và hiển thị lỗi \texttt{50051--50057} khi vi phạm).
     \item \textbf{Báo cáo hoạt động theo kỳ (Thủ tục 2.3.b):} Chọn \texttt{TuNgay}--\texttt{DenNgay} gọi \texttt{GET /api/\allowbreak{}hoi-vien/\allowbreak{}bao-cao} thực thi \texttt{sp\_\allowbreak{}BaoCaoHoatDongHoiVien} (\texttt{CURSOR + WHILE}); hiển thị 4 thẻ tổng hợp, xếp loại hội viên, bảng chi tiết từng đơn và báo lỗi \texttt{50062} nếu khoảng ngày không hợp lệ.
 \end{itemize}
 
-\reportscreenshot{Graphics/hoivien.png}{Giao diện màn hình Thông tin Hội viên \& Đổi Voucher (\texttt{/hoi-vien}) hiển thị Thẻ Hội Viên Điện Tử (hạng, điểm thưởng, điểm tích lũy, tiến độ lên hạng) và Trung tâm Đổi điểm lấy Voucher (\texttt{sp\_DoiDiemLayVoucher})}
+\reportscreenshot{Graphics/hoivien.png}{Giao diện màn hình Thông tin Hội viên \& Đổi Voucher}
 
-\reportscreenshot{Graphics/hoivien2.png}{Phần Ví Voucher của tôi (hiển thị voucher khả dụng còn hạn theo 3 tab trạng thái) và khu vực Báo cáo hoạt động \& Chi tiêu theo kỳ gọi thủ tục \texttt{sp\_BaoCaoHoatDongHoiVien}}
+\reportscreenshot{Graphics/hoivien2.png}{Phần Ví Voucher của tôi}
 
 \paragraph{Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database:}
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{Graphics/part3-screen-c-sequence.png}
-    \caption{Sequence Diagram minh họa luồng tương tác FE -- BE -- Database của Màn hình C (\texttt{/hoi-vien})}
+    \includegraphics[width=0.9\textwidth,keepaspectratio]{Graphics/part3-screen-c-sequence.png}
+    \caption{Sequence Diagram minh họa luồng tương táccủa Màn hình C}
     \label{fig:part3-screen-c}
 \end{figure}
 
