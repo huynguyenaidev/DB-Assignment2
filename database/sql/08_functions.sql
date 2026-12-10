@@ -2,8 +2,8 @@
 -- BÀI TẬP LỚN SỐ 2 - HỆ CƠ SỞ DỮ LIỆU (SQL Server / T-SQL)
 -- PHẦN 2.4: HÀM XỬ LÝ DỮ LIỆU CÓ ĐIỀU KIỆN (IF/ELSE) VÀ VÒNG LẶP (WHILE/CURSOR)
 -- Màn hình ứng dụng (Phần 3):
---   - Hàm 2.4.a (fn_TinhTongGiamGiaDonHang): /dat-hang (Giỏ hàng & Thanh toán)
---   - Hàm 2.4.b (fn_TinhTongUuDaiViVoucher): /hoi-vien (Thẻ Hội Viên & Ví Voucher)
+--   - Hàm 2.4.a (fn_TinhTongGiamGiaDonHang)      : /dat-hang (Giỏ hàng & Thanh toán)
+--   - Hàm 2.4.b (fn_LayVoucherKhaDungChoDonHang): /dat-hang (Lọc & kiểm tra Voucher từ ví)
 -- ============================================================================
 
 USE AssignmentDB;
@@ -25,6 +25,9 @@ GO
 -- Output:
 --   DECIMAL(18, 2)   : Tổng số tiền được giảm giá hợp lệ (ưu đãi hạng hội viên
 --                      + cộng dồn các voucher hợp lệ, không vượt quá @TongTien).
+-- Ghi chú: Phạm vi chi nhánh (ChiNhanhApDungDuocVoucher) và sản phẩm
+--          (SanPhamApDungDuocVoucher) được lọc trước theo đơn hàng bởi hàm
+--          dbo.fn_LayVoucherKhaDungChoDonHang(@MaDonHang) trên màn hình /dat-hang.
 -- ============================================================================
 CREATE OR ALTER FUNCTION dbo.fn_TinhTongGiamGiaDonHang
 (
@@ -144,7 +147,7 @@ BEGIN
                   AND vcn.ID = @VoucherID
                   AND vcn.TrangThai = 'ChuaSuDung'
                   AND vcn.HanSuDung >= @Today
-                  AND (@MaKH IS NULL OR vcn.MaNguoiSoHuu = @MaKH);
+                  AND vcn.MaNguoiSoHuu = @MaKH;
 
                 -- Kiểm tra điều kiện đơn tối thiểu và hiệu lực chiến dịch (nếu có)
                 IF @LoaiUuDai IS NOT NULL AND @TongTien >= @DieuKien
@@ -194,49 +197,97 @@ END;
 GO
 
 -- ============================================================================
--- 2.4.b HÀM 2: dbo.fn_TinhTongUuDaiViVoucher
--- Màn hình ứng dụng: /hoi-vien (Hiển thị tổng ưu đãi khả dụng trên Thẻ Hội Viên
---                    và tiêu đề khu vực Ví Voucher của tôi)
+-- 2.4.b HÀM 2: dbo.fn_LayVoucherKhaDungChoDonHang
+-- Loại hàm: Multi-statement Table-Valued Function (trả về bảng)
+-- Màn hình ứng dụng: /dat-hang (Drawer Giỏ hàng - khu vực "Áp dụng Voucher từ ví")
 -- Input:
---   @MaKH          : Mã khách hàng cần tính tổng giá trị ưu đãi khả dụng trong ví
--- Output:
---   DECIMAL(18, 2) : Tổng giá trị giảm tối đa khả dụng của toàn bộ voucher đang
---                    'ChuaSuDung', còn hạn sử dụng và thỏa điều kiện chiến dịch
---                    + hạng hội viên của khách hàng.
+--   @MaDonHang : Mã đơn hàng đang chọn món trên giỏ hàng
+-- Output (Bảng):
+--   Liệt kê toàn bộ voucher 'ChuaSuDung' trong ví của khách đặt đơn kèm:
+--   - CoTheApDung    (BIT): 1 nếu hợp lệ với đơn hàng hiện tại, 0 nếu không
+--   - MucGiamDuKien  (DECIMAL): Số tiền dự kiến giảm được cho đơn hàng
+--   - LyDoKhongHopLe (NVARCHAR): Lý do cụ thể nếu CoTheApDung = 0 (NULL nếu hợp lệ)
 -- ============================================================================
-CREATE OR ALTER FUNCTION dbo.fn_TinhTongUuDaiViVoucher
+CREATE OR ALTER FUNCTION dbo.fn_LayVoucherKhaDungChoDonHang
 (
-    @MaKH VARCHAR(20)
+    @MaDonHang VARCHAR(20)
 )
-RETURNS DECIMAL(18, 2)
+RETURNS @KetQua TABLE
+(
+    MaVoucher       VARCHAR(30),
+    ID              INT,
+    TenVoucher      NVARCHAR(150),
+    LoaiUuDai       VARCHAR(20),
+    GiaTriUuDai     DECIMAL(18, 2),
+    SoTienGiamToiDa DECIMAL(18, 2),
+    DieuKienApDung  DECIMAL(18, 2),
+    HanSuDung       DATE,
+    CoTheApDung     BIT,
+    MucGiamDuKien   DECIMAL(18, 2),
+    LyDoKhongHopLe  NVARCHAR(255)
+)
 AS
 BEGIN
-    SET @MaKH = UPPER(LTRIM(RTRIM(@MaKH)));
+    -- 1. Chuẩn hóa và kiểm tra mã đơn hàng đầu vào
+    SET @MaDonHang = NULLIF(UPPER(LTRIM(RTRIM(@MaDonHang))), '');
+    IF @MaDonHang IS NULL
+        RETURN;
 
-    -- 1. Nếu khách hàng không tồn tại -> trả về 0
-    IF @MaKH IS NULL OR NOT EXISTS (SELECT 1 FROM dbo.KhachHang WHERE MaKH = @MaKH)
-        RETURN 0;
+    -- 2. Lấy thông tin đơn hàng (khách hàng, chi nhánh, tổng tiền, trạng thái)
+    DECLARE @MaKH         VARCHAR(20);
+    DECLARE @MaChiNhanh   VARCHAR(20);
+    DECLARE @TongTien     DECIMAL(18, 2);
+    DECLARE @TrangThaiDon VARCHAR(20);
+    DECLARE @TrangThaiTT  VARCHAR(20);
 
-    DECLARE @TongUuDai   DECIMAL(18, 2) = 0;
-    DECLARE @Today       DATE           = CAST(GETDATE() AS DATE);
-    DECLARE @Now         DATETIME2(0)   = GETDATE();
+    SELECT
+        @MaKH         = MaKH,
+        @MaChiNhanh   = MaChiNhanh,
+        @TongTien     = TongTien,
+        @TrangThaiDon = TrangThaiDon,
+        @TrangThaiTT  = TrangThaiThanhToan
+    FROM dbo.DonHang
+    WHERE MaDonHang = @MaDonHang;
 
-    DECLARE @HanSuDung   DATE;
+    -- Nếu đơn không tồn tại, là khách vãng lai (MaKH NULL), chưa có tiền hoặc đã chốt -> trả bảng rỗng
+    IF @MaChiNhanh IS NULL
+       OR @MaKH IS NULL
+       OR @TongTien IS NULL OR @TongTien <= 0
+       OR @TrangThaiDon = 'HoanThanh'
+       OR @TrangThaiTT = 'DaThanhToan'
+        RETURN;
+
+    DECLARE @Today DATE         = CAST(GETDATE() AS DATE);
+    DECLARE @Now   DATETIME2(0) = GETDATE();
+
+    -- Biến tạm giữ từng dòng voucher đọc từ CURSOR
+    DECLARE @MaVoucher   VARCHAR(30);
+    DECLARE @VoucherID   INT;
+    DECLARE @TenVoucher  NVARCHAR(150);
     DECLARE @LoaiUuDai   VARCHAR(20);
     DECLARE @GiaTriUuDai DECIMAL(18, 2);
     DECLARE @GiamToiDa   DECIMAL(18, 2);
+    DECLARE @DieuKien    DECIMAL(18, 2);
+    DECLARE @HanSuDung   DATE;
     DECLARE @MaKM        VARCHAR(20);
     DECLARE @TGBatDau    DATETIME2(0);
     DECLARE @TGKetThuc   DATETIME2(0);
-    DECLARE @HopLeKM     BIT;
 
-    -- 2. Duyệt từng voucher chưa sử dụng của khách hàng bằng CURSOR + WHILE
-    DECLARE cur_ViVoucher CURSOR LOCAL FAST_FORWARD FOR
+    DECLARE @CoTheApDung BIT;
+    DECLARE @MucGiam     DECIMAL(18, 2);
+    DECLARE @LyDo        NVARCHAR(255);
+
+    -- 3. Mở CURSOR duyệt toàn bộ voucher 'ChuaSuDung' trong ví của khách hàng
+    DECLARE cur_VoucherVi CURSOR LOCAL FAST_FORWARD FOR
         SELECT
-            vcn.HanSuDung,
+            vcn.MaVoucher,
+            vcn.ID,
+            v.TenVoucher,
             v.LoaiUuDai,
             v.GiaTriUuDai,
             v.SoTienGiamToiDa,
+            v.DieuKienApDung,
+            vcn.HanSuDung,
             v.MaKM,
             cd.ThoiGianBatDau,
             cd.ThoiGianKetThuc
@@ -246,56 +297,104 @@ BEGIN
         LEFT JOIN dbo.ChienDichKhuyenMai AS cd
             ON v.MaKM = cd.MaKM
         WHERE vcn.MaNguoiSoHuu = @MaKH
-          AND vcn.TrangThai = 'ChuaSuDung';
+          AND vcn.TrangThai = 'ChuaSuDung'
+        ORDER BY vcn.HanSuDung ASC, v.DieuKienApDung ASC;
 
-    OPEN cur_ViVoucher;
-    FETCH NEXT FROM cur_ViVoucher
-        INTO @HanSuDung, @LoaiUuDai, @GiaTriUuDai, @GiamToiDa, @MaKM, @TGBatDau, @TGKetThuc;
+    OPEN cur_VoucherVi;
+    FETCH NEXT FROM cur_VoucherVi
+        INTO @MaVoucher, @VoucherID, @TenVoucher, @LoaiUuDai, @GiaTriUuDai,
+             @GiamToiDa, @DieuKien, @HanSuDung, @MaKM, @TGBatDau, @TGKetThuc;
 
+    -- 4. Vòng lặp kiểm tra từng điều kiện áp dụng bằng IF / ELSE IF / ELSE
     WHILE @@FETCH_STATUS = 0
     BEGIN
-        -- Lọc bỏ voucher quá hạn sử dụng dù trạng thái chưa được quét sang 'HetHan'
-        IF @HanSuDung >= @Today
+        SET @CoTheApDung = 0;
+        SET @MucGiam     = 0;
+        SET @LyDo        = NULL;
+
+        IF @HanSuDung < @Today
         BEGIN
-            SET @HopLeKM = 1;
+            SET @LyDo = N'Voucher đã hết hạn sử dụng';
+        END
+        ELSE IF @MaKM IS NOT NULL AND (@TGBatDau IS NULL OR @Now < @TGBatDau OR @Now > @TGKetThuc)
+        BEGIN
+            SET @LyDo = N'Chiến dịch khuyến mãi chưa bắt đầu hoặc đã kết thúc';
+        END
+        ELSE IF @MaKM IS NOT NULL AND NOT EXISTS (
+            SELECT 1
+            FROM dbo.ThuocHang AS th
+            INNER JOIN dbo.KhuyenMai_HoiVien AS kmhv
+                ON th.MaHang = kmhv.MaHang
+            WHERE th.MaKH = @MaKH AND kmhv.MaKM = @MaKM
+        )
+        BEGIN
+            SET @LyDo = N'Hạng hội viên hiện tại không thuộc phạm vi chiến dịch';
+        END
+        ELSE IF EXISTS (
+            SELECT 1 FROM dbo.ChiNhanhApDungDuocVoucher WHERE MaVoucher = @MaVoucher
+        ) AND NOT EXISTS (
+            SELECT 1 FROM dbo.ChiNhanhApDungDuocVoucher
+            WHERE MaVoucher = @MaVoucher AND MaChiNhanh = @MaChiNhanh
+        )
+        BEGIN
+            SET @LyDo = N'Voucher không áp dụng tại chi nhánh của đơn hàng';
+        END
+        ELSE IF EXISTS (
+            SELECT 1 FROM dbo.SanPhamApDungDuocVoucher WHERE MaVoucher = @MaVoucher
+        ) AND NOT EXISTS (
+            SELECT 1
+            FROM dbo.DongDonHang AS ddh
+            INNER JOIN dbo.SanPhamApDungDuocVoucher AS spv
+                ON ddh.MaSanPham = spv.MaSanPham
+               AND ddh.size = spv.size
+            WHERE ddh.MaDonHang = @MaDonHang
+              AND spv.MaVoucher = @MaVoucher
+        )
+        BEGIN
+            SET @LyDo = N'Đơn hàng chưa có sản phẩm thuộc phạm vi áp dụng voucher';
+        END
+        ELSE IF @TongTien < @DieuKien
+        BEGIN
+            SET @LyDo = N'Cần đơn tối thiểu ' + REPLACE(CONVERT(VARCHAR(30), CAST(@DieuKien AS MONEY), 1), '.00', '') + N'đ';
+        END
+        ELSE
+        BEGIN
+            SET @CoTheApDung = 1;
 
-            -- Kiểm tra điều kiện hiệu lực chiến dịch và hạng hội viên (nếu là voucher chiến dịch)
-            IF @MaKM IS NOT NULL
+            IF @LoaiUuDai = 'PhanTram'
             BEGIN
-                IF @TGBatDau IS NULL OR @Now < @TGBatDau OR @Now > @TGKetThuc
-                    SET @HopLeKM = 0;
-                ELSE IF NOT EXISTS (
-                    SELECT 1
-                    FROM dbo.ThuocHang AS th
-                    INNER JOIN dbo.KhuyenMai_HoiVien AS kmhv
-                        ON th.MaHang = kmhv.MaHang
-                    WHERE th.MaKH = @MaKH AND kmhv.MaKM = @MaKM
-                )
-                    SET @HopLeKM = 0;
+                SET @MucGiam = ROUND(@TongTien * @GiaTriUuDai / 100.0, 0);
+                IF @GiamToiDa > 0 AND @MucGiam > @GiamToiDa
+                    SET @MucGiam = @GiamToiDa;
+            END
+            ELSE
+            BEGIN
+                SET @MucGiam = @GiaTriUuDai;
             END
 
-            -- Cộng dồn giá trị ưu đãi theo loại ưu đãi (PhanTram dùng trần SoTienGiamToiDa; TienCoDinh dùng GiaTriUuDai)
-            IF @HopLeKM = 1
-            BEGIN
-                IF @LoaiUuDai = 'PhanTram'
-                BEGIN
-                    IF @GiamToiDa > 0
-                        SET @TongUuDai = @TongUuDai + @GiamToiDa;
-                END
-                ELSE
-                BEGIN
-                    SET @TongUuDai = @TongUuDai + @GiaTriUuDai;
-                END
-            END
+            IF @MucGiam > @TongTien
+                SET @MucGiam = @TongTien;
         END
 
-        FETCH NEXT FROM cur_ViVoucher
-            INTO @HanSuDung, @LoaiUuDai, @GiaTriUuDai, @GiamToiDa, @MaKM, @TGBatDau, @TGKetThuc;
+        INSERT INTO @KetQua (
+            MaVoucher, ID, TenVoucher, LoaiUuDai, GiaTriUuDai,
+            SoTienGiamToiDa, DieuKienApDung, HanSuDung,
+            CoTheApDung, MucGiamDuKien, LyDoKhongHopLe
+        )
+        VALUES (
+            @MaVoucher, @VoucherID, @TenVoucher, @LoaiUuDai, @GiaTriUuDai,
+            @GiamToiDa, @DieuKien, @HanSuDung,
+            @CoTheApDung, @MucGiam, @LyDo
+        );
+
+        FETCH NEXT FROM cur_VoucherVi
+            INTO @MaVoucher, @VoucherID, @TenVoucher, @LoaiUuDai, @GiaTriUuDai,
+                 @GiamToiDa, @DieuKien, @HanSuDung, @MaKM, @TGBatDau, @TGKetThuc;
     END
 
-    CLOSE cur_ViVoucher;
-    DEALLOCATE cur_ViVoucher;
+    CLOSE cur_VoucherVi;
+    DEALLOCATE cur_VoucherVi;
 
-    RETURN @TongUuDai;
+    RETURN;
 END;
 GO

@@ -13,11 +13,21 @@ Dự án Bài tập lớn môn **Hệ Cơ Sở Dữ Liệu (HK261 - Nhóm 2)**: 
 │   ├── Dockerfile               # Image chạy Next.js dev server
 │   └── package.json
 ├── database/
-│   └── sql/
-│       └── 01_create_table.sql     # Script T-SQL tạo DB AssignmentDB, 31 bảng và 28 CHECK constraints
-├── reports/
-│   ├── BTL1_Nhom2.pdf           # Báo cáo BTL1 (EERD, Mapping 31 bảng)
-│   └── Requirement.pdf          # Đề bài & hướng dẫn BTL2
+│   ├── sql/
+│   │   ├── 01_create_table.sql     # Tạo DB AssignmentDB, 31 bảng và 28 CHECK constraints
+│   │   ├── 02_seed_data.sql        # Dữ liệu mẫu cho 31 bảng
+│   │   ├── 03_create_index.sql     # 3 chỉ mục Nonclustered tối ưu truy vấn
+│   │   ├── 04_queries.sql          # 5 câu truy vấn Phần 1.3
+│   │   ├── 05_procedures.sql       # 3 thủ tục CRUD SanPham (Phần 2.1)
+│   │   ├── 06_triggers.sql         # 2 trigger Phần 2.2 (PhanCongCa, DongDonHang -> DonHang)
+│   │   ├── 07_procedures.sql       # 2 thủ tục Phần 2.3 (sp_DoiDiemVaNangHang, sp_BaoCaoHoatDongHoiVien)
+│   │   ├── 08_functions.sql        # 2 hàm Phần 2.4 (fn_TinhTongGiamGiaDonHang, fn_LayVoucherKhaDungChoDonHang)
+│   │   └── 09_app_triggers.sql     # Trigger bổ trợ Phần 3 (trg_KhachHang_DongBoHang)
+│   └── tests/                      # Bộ script kiểm thử (test_1_1..test_2_4, test_app_triggers.sql)
+├── docs/
+│   ├── 1.2.md .. 2.4.md            # Tài liệu chi tiết từng phần & hướng dẫn guide.md
+│   ├── BTL1_Nhom2.pdf              # Báo cáo BTL1 (EERD, Mapping 31 bảng)
+│   └── Requirement.pdf             # Đề bài & hướng dẫn BTL2
 ├── docker-compose.yaml          # Cấu hình chạy SQL Server (btl_mssql) và Web App (btl_app)
 └── .env.sample                  # File biến môi trường mẫu
 ```

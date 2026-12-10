@@ -2,7 +2,7 @@
 
 Tài liệu này hướng dẫn từng bước để bạn tự chạy lại toàn bộ CSDL từ đầu trên **SQL Server Management Studio (SSMS)**, đối chiếu kết quả kiểm thử từng mục theo [Requirement.pdf](./Requirement.pdf) và chụp đầy đủ ảnh minh họa để ghép vào báo cáo cuối.
 
-> **Trạng thái xác minh:** Toàn bộ 11 script SQL (`01_create_table.sql`, `02_seed_data.sql`, `test_1_1.sql`, `03_create_index.sql`, `04_queries.sql`, `05_procedures_2_1.sql`, `test_2_1.sql`, `06_triggers_2_2.sql`, `test_2_2.sql`, `07_procedures_2_3.sql`, `test_2_3.sql`, `08_functions_2_4.sql`, `test_2_4.sql`) đã được chạy kiểm thử trực tiếp trên **Microsoft SQL Server 2022 (`btl_mssql`)** và đều **PASS 100% không lỗi**.
+> **Trạng thái xác minh:** Các script phần 1.1 → 2.4 bản gốc đã được chạy kiểm thử trên **Microsoft SQL Server 2022 (`btl_mssql`)**; sau khi bổ sung [`09_app_triggers.sql`](../database/sql/09_app_triggers.sql) và cập nhật [`07_procedures.sql`](../database/sql/07_procedures.sql), [`08_functions.sql`](../database/sql/08_functions.sql), [`test_2_3.sql`](../database/tests/test_2_3.sql), [`test_2_4.sql`](../database/tests/test_2_4.sql), [`test_app_triggers.sql`](../database/tests/test_app_triggers.sql), cần chạy lại trên SSMS để xác nhận và chụp ảnh mới cho mục 2.3 / 2.4.
 
 ---
 
@@ -123,7 +123,7 @@ SELECT GETDATE() AS NgayGioServer;
 ## 4. Mục 2.1 — Thủ tục INSERT / UPDATE / DELETE bảng `SanPham` (2đ)
 
 ### Thao tác trong SSMS
-1. Mở [`database/sql/05_procedures_2_1.sql`](../database/sql/05_procedures_2_1.sql) → nhấn **`F5`** để tạo 3 thủ tục (`sp_InsertSanPham`, `sp_UpdateSanPham`, `sp_DeleteSanPham`).
+1. Mở [`database/sql/05_procedures.sql`](../database/sql/05_procedures.sql) → nhấn **`F5`** để tạo 3 thủ tục (`sp_InsertSanPham`, `sp_UpdateSanPham`, `sp_DeleteSanPham`).
    - Mở rộng *Object Explorer* → `AssignmentDB → Programmability → Stored Procedures` → **Refresh** để thấy đủ 3 thủ tục.
 2. Mở [`database/tests/test_2_1.sql`](../database/tests/test_2_1.sql):
    - Bạn có thể nhấn **`F5` chạy trọn file** (tự test đủ 16 lỗi + Thêm/Sửa/Xóa sạch `SP99`), **HOẶC** bôi đen chạy từng phần để chụp ảnh rõ ràng:
@@ -141,7 +141,7 @@ SELECT GETDATE() AS NgayGioServer;
 ## 5. Mục 2.2 — Trigger trên 1 bảng & Trigger trên > 1 bảng (3đ)
 
 ### Thao tác trong SSMS
-1. Mở [`database/sql/06_triggers_2_2.sql`](../database/sql/06_triggers_2_2.sql) → nhấn **`F5`** để tạo:
+1. Mở [`database/sql/06_triggers.sql`](../database/sql/06_triggers.sql) → nhấn **`F5`** để tạo:
    - `dbo.trg_PhanCongCa_KiemTraLichTruc` (trên `PhanCongCa`)
    - `dbo.trg_DongDonHang_CapNhatTongTien` (trên `DongDonHang`)
    - Kiểm tra trong *Object Explorer*: `Tables → dbo.PhanCongCa → Triggers` và `Tables → dbo.DongDonHang → Triggers`.
@@ -167,12 +167,12 @@ SELECT GETDATE() AS NgayGioServer;
 ## 6. Mục 2.3 — 2 Thủ tục có điều kiện & vòng lặp (2.5đ)
 
 ### Thao tác trong SSMS
-1. Mở [`database/sql/07_procedures_2_3.sql`](../database/sql/07_procedures_2_3.sql) → nhấn **`F5`** để tạo `sp_DoiDiemVaNangHang` và `sp_BaoCaoHoatDongHoiVien`.
+1. Mở [`database/sql/07_procedures.sql`](../database/sql/07_procedures.sql) → nhấn **`F5`** để tạo `sp_DoiDiemVaNangHang` và `sp_BaoCaoHoatDongHoiVien`.
 2. Mở [`database/tests/test_2_3.sql`](../database/tests/test_2_3.sql):
    - **Phần A (`sp_DoiDiemVaNangHang`):**
      - Kiểm tra 7 mã lỗi `50051–50057` trên tab **Messages**.
-     - Chạy trường hợp đúng cho `KH04` đổi `2` voucher `VC_GIAM20K`: xác nhận kết quả trước (`DiemThuong = 200`, mới có hạng `H01`, chưa có voucher) và sau (`DiemThuong = 100`, tự động có thêm hạng `H02` *Bạc* với `SoHangMoiDuocNang = 1`, sinh 2 voucher `ID = 4, 5`).
-     - Chạy tiếp 3 lệnh cuối Phần A để khôi phục lại trạng thái gốc của `KH04`.
+     - Chạy trường hợp đúng cho `KH04` đổi `2` voucher `VC_GIAM20K`: xác nhận kết quả trước (`DiemThuong = 200`, mới có hạng `H01`, chưa có voucher) và sau (`DiemThuong = 100`, `SoHangMoiDuocNang = 0`, sinh 2 voucher `ID = 4, 5`; phần đồng bộ hạng tự động đã tách sang trigger `trg_KhachHang_DongBoHang` trong [`09_app_triggers.sql`](../database/sql/09_app_triggers.sql)).
+     - Chạy tiếp 2 lệnh cuối Phần A để khôi phục lại trạng thái gốc của `KH04`.
    - **Phần B (`sp_BaoCaoHoatDongHoiVien`):**
      - Kiểm tra 2 mã lỗi `50061` (`KH999`) và `50062` (`TuNgay > DenNgay`).
      - Chạy 4 trường hợp đúng và đối chiếu với bảng kết quả trong [2.3.md](./2.3.md):
@@ -190,15 +190,22 @@ SELECT GETDATE() AS NgayGioServer;
 ## 7. Mục 2.4 — 2 Hàm có điều kiện & vòng lặp (2.5đ)
 
 ### Thao tác trong SSMS
-1. Mở [`database/sql/08_functions_2_4.sql`](../database/sql/08_functions_2_4.sql) → nhấn **`F5`** để tạo `dbo.fn_TinhTongGiamGiaDonHang` và `dbo.fn_TinhTongUuDaiViVoucher`.
-   - Kiểm tra trong *Object Explorer*: `AssignmentDB → Programmability → Functions → Scalar-valued Functions`.
+1. Mở [`database/sql/08_functions.sql`](../database/sql/08_functions.sql) → nhấn **`F5`** để tạo `dbo.fn_TinhTongGiamGiaDonHang` (Scalar) và `dbo.fn_LayVoucherKhaDungChoDonHang` (Table-Valued).
+   - Kiểm tra trong *Object Explorer*: `AssignmentDB → Programmability → Functions → Scalar-valued Functions` và `Table-valued Functions`.
 2. Mở [`database/tests/test_2_4.sql`](../database/tests/test_2_4.sql) → nhấn **`F5`** (hoặc chạy riêng Phần A và Phần B):
    - **Phần A (`fn_TinhTongGiamGiaDonHang`):** Đối chiếu đủ 8 dòng kết quả (`0`, `0`, `5.000`, `2.000`, `5.000`, `50.000`, `25.000`, `55.000`) khớp [2.4.md](./2.4.md).
-   - **Phần B (`fn_TinhTongUuDaiViVoucher`):** Đối chiếu case lỗi/biên (`KH999 = 0`, `NULL = 0`) và 4 hội viên (`KH02 = 65.000`, `KH01 = 55.000`, `KH03 = 0`, `KH04 = 0`).
+   - **Phần B (`fn_LayVoucherKhaDungChoDonHang`):** Đối chiếu các case biên/lỗi trả bảng rỗng (`NULL`, `DH999`, `DH006`, `DH001`), đơn mẫu `DH007` (3 dòng `CoTheApDung = 0` kèm lý do) và 2 kịch bản trong `BEGIN TRAN ... ROLLBACK` (`DH_TEST_KH01` kiểm tra sản phẩm/hết hạn, `DH_TEST_KH02` kiểm tra chi nhánh `CN03`).
 
 ### Ảnh cần chụp cho Mục 2.4 (chèn vào [2.4.md](./2.4.md))
 - [ ] **2.4.a:** Ảnh tạo `fn_TinhTongGiamGiaDonHang` (bao quát SSMS) + ảnh dữ liệu mẫu + ảnh kết quả 8 trường hợp kiểm thử.
-- [ ] **2.4.b:** Ảnh tạo `fn_TinhTongUuDaiViVoucher` + ảnh kết quả trường hợp không hợp lệ và bảng gọi hàm cho 4 khách hàng.
+- [ ] **2.4.b:** Ảnh tạo `fn_LayVoucherKhaDungChoDonHang` + ảnh kết quả trường hợp không hợp lệ và bảng kết quả của `DH007`, `DH_TEST_KH01`, `DH_TEST_KH02`.
+
+---
+
+## 7.1. Trigger bổ trợ Phần 3 — Tự động đồng bộ hạng hội viên (`09_app_triggers.sql`)
+
+1. Mở [`database/sql/09_app_triggers.sql`](../database/sql/09_app_triggers.sql) → nhấn **`F5`** để tạo `dbo.trg_KhachHang_DongBoHang` trên bảng `KhachHang` (chỉ kích hoạt khi `UPDATE` cột `DiemTichLuy`).
+2. Mở [`database/tests/test_app_triggers.sql`](../database/tests/test_app_triggers.sql) → nhấn **`F5`** để kiểm tra 5 case (không kích hoạt khi chỉ trừ `DiemThuong` hoặc giữ nguyên `DiemTichLuy`, lên 1 hạng, nhảy nhiều hạng, và `UPDATE` nhiều dòng cùng lúc).
 
 ---
 
@@ -218,9 +225,9 @@ SELECT 'Custom Indexes 1.2 (ky vong 3)',             COUNT(*)            FROM sy
 UNION ALL
 SELECT 'Stored Procedures 2.1+2.3 (ky vong 5)',      COUNT(*)            FROM sys.procedures WHERE name LIKE 'sp[_]%'
 UNION ALL
-SELECT 'Triggers 2.2 (ky vong 2)',                   COUNT(*)            FROM sys.triggers WHERE name LIKE 'trg[_]%'
+SELECT 'Triggers 2.2 + bo tro (ky vong 3)',          COUNT(*)            FROM sys.triggers WHERE name LIKE 'trg[_]%'
 UNION ALL
-SELECT 'Scalar Functions 2.4 (ky vong 2)',           COUNT(*)            FROM sys.objects WHERE type = 'FN' AND name LIKE 'fn[_]%'
+SELECT 'Functions 2.4 FN+TF (ky vong 2)',            COUNT(*)            FROM sys.objects WHERE type IN ('FN', 'TF') AND name LIKE 'fn[_]%'
 UNION ALL
 SELECT 'DonHang mau (ky vong 8)',                    COUNT(*)            FROM dbo.DonHang
 UNION ALL
@@ -235,5 +242,5 @@ GO
 ## 9. Checklist các việc còn lại để hoàn thiện toàn bộ BTL2
 - [ ] Chụp đủ ảnh màn hình theo từng mục ở trên và chèn vào các file báo cáo ([1.2.md](./1.2.md), [1.3.md](./1.3.md), [2.1.md](./2.1.md), [2.2.md](./2.2.md), [2.3.md](./2.3.md), [2.4.md](./2.4.md)) và tạo thêm phần văn bản 1.1 khi ghép báo cáo tổng.
 - [ ] Điền số đo `logical reads` / `CPU time` / `elapsed time` thực tế vào 3 bảng trong [1.2.md](./1.2.md).
-- [ ] Hoàn thiện **Phần 3 (Hiện thực ứng dụng)**: thay `mockDb.ts` / `DbContext.tsx` bằng API kết nối thật từ Next.js (`app/`) tới `btl_mssql` gọi trực tiếp `2.1` (`/quan-ly-san-pham`), `2.2.b` + `2.4.a` (`/dat-hang`), và `2.3.a` + `2.3.b` + `2.4.b` (`/hoi-vien`).
+- [ ] Hoàn thiện **Phần 3 (Hiện thực ứng dụng)**: thay `mockDb.ts` / `DbContext.tsx` bằng API kết nối thật từ Next.js (`app/`) tới `btl_mssql` gọi trực tiếp `2.1` (`/quan-ly-san-pham`), `2.2.b` + `2.4.a` + `2.4.b` (`fn_LayVoucherKhaDungChoDonHang`) + cộng điểm kích hoạt `trg_KhachHang_DongBoHang` (`/dat-hang`), và `2.3.a` + `2.3.b` (`/hoi-vien`).
 - [ ] Điền **Bảng kê nhiệm vụ** (trang 9–10 của [Requirement.pdf](./Requirement.pdf), mỗi dòng chỉ 1 sinh viên), **Bảng đánh giá % đóng góp** (trang 11) và **Phụ lục ERD + Bảng ghi chú thay đổi so với BTL1** (trang 12: thêm cột `DonHang.TongTien`, sửa FK `ComboBaoGomSP → Combo`, và cho phép `ChiNhanh.MaQuanLy NULL` kèm Filtered Unique Index 1-1).

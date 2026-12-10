@@ -2,101 +2,416 @@
 % 2.3 THỦ TỤC (2.5đ)
 % Yêu cầu: 2 yêu cầu sử dụng thủ tục trong đó có xử lý dữ liệu trả về
 % từ một hay nhiều bảng. Thủ tục có sử dụng câu lệnh điều kiện và vòng lặp.
+% Nguồn SQL: database/sql/07_procedures.sql
+% Kiểm thử : database/tests/test_2_3.sql
 % =====================================================================
 \subsection{THỦ TỤC}
 
+Phần 2.3 xây dựng \textbf{2 thủ tục xử lý dữ liệu từ nhiều bảng}, đều sử dụng đầy đủ câu lệnh điều kiện (\texttt{IF/ELSE}) và vòng lặp (\texttt{WHILE}, \texttt{CURSOR}), gắn trực tiếp vào màn hình \textbf{Thông tin Hội viên \& Đổi Voucher} (\texttt{/hoi-vien} -- Yêu cầu 3 của Phần 3).
+
 % ---------------------------------------------------------------------
-\reportitem{a. Thủ tục 1}
+\reportitem{a. Thủ tục 1 -- \texttt{dbo.sp\_DoiDiemVaNangHang}}
 
-\textbf{Mô tả thủ tục:} \textit{<Thủ tục này dùng để làm gì, sử dụng trong trường hợp -- usecase -- nào, thủ tục này bao gồm những thao tác chính nào (nêu rõ phần xử lý điều kiện và vòng lặp).>}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Các bảng dữ liệu liên quan:} \texttt{NguoiDung}, \texttt{KhachHang}, \texttt{Voucher}, \texttt{ChienDichKhuyenMai}, \texttt{KhuyenMai\_HoiVien}, \texttt{VoucherCaNhan}, \texttt{HangHoiVien}, \texttt{ThuocHang}.
+    \item \textbf{Màn hình ứng dụng liên quan:} Màn hình \textbf{Thông tin Hội viên \& Đổi Voucher} (\texttt{/hoi-vien}, khu vực \textit{Trung tâm Đổi điểm lấy Voucher}, nút \textbf{Đổi ngay}).
+\end{itemize}
 
-\flowchartplaceholder{Flowchart minh họa thuật toán (bao gồm câu lệnh điều kiện và vòng lặp) của Thủ tục 1.}{Flowchart xử lý Thủ tục 1}
+\textbf{Mô tả thủ tục:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Mục đích \& Usecase:} Cho phép khách hàng hội viên dùng điểm thưởng (\texttt{DiemThuong}) đổi lấy một hoặc nhiều phiếu giảm giá (\texttt{@SoLuongDoi} bản ghi \texttt{VoucherCaNhan}) cùng lúc, kiểm soát chặt chẽ hạn mức phát hành và điều kiện áp dụng chiến dịch. \textit{(Lưu ý: Phần \texttt{CURSOR} đồng bộ hạng vào bảng \texttt{ThuocHang} trong thủ tục đã được tạm comment để tách sang trigger bổ trợ \texttt{dbo.trg\_KhachHang\_DongBoHang} tại \texttt{database/sql/09\_app\_triggers.sql}, tự động nâng hạng ngay khi \texttt{KhachHang.DiemTichLuy} thay đổi).}
+    \item \textbf{Các thao tác chính (điều kiện \& vòng lặp):}
+    \begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Kiểm tra điều kiện (\texttt{IF/ELSE}):} Kiểm tra số lượng đổi và số ngày hiệu lực $> 0$ (lỗi \texttt{50051}); tồn tại khách hàng (\texttt{50052}) và voucher (\texttt{50053}); voucher có hỗ trợ đổi bằng điểm không (\texttt{SoDiemCanDoi > 0}, lỗi \texttt{50054}); nếu thuộc chiến dịch khuyến mãi (\texttt{MaKM IS NOT NULL}) thì kiểm tra thời gian hiệu lực và hạng hội viên của khách hàng có thuộc \texttt{KhuyenMai\_HoiVien} không (\texttt{50055}); kiểm tra số dư điểm thưởng (\texttt{50057}) và hạn mức \texttt{TongSoLuongPhatHanh} bằng khóa \texttt{UPDLOCK, HOLDLOCK} chống tranh chấp đồng thời (\texttt{50056}).
+        \item \textbf{Vòng lặp (\texttt{WHILE @i <= @SoLuongDoi}):} Cấp phát lần lượt \texttt{@SoLuongDoi} bản ghi vào \texttt{VoucherCaNhan} với \texttt{ID} tự tăng liên tiếp từ \texttt{MAX(ID) + 1}, đồng thời ghi tạm vào biến bảng \texttt{@VoucherMoi}.
+        \item \textbf{Cập nhật điểm thưởng:} Trừ \texttt{KhachHang.DiemThuong} theo \texttt{@SoDiemCanDoi * @SoLuongDoi} trong cùng giao tác (\texttt{TRANSACTION}).
+    \end{enumerate}
+\end{itemize}
 
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Input:} \textit{<Các thông số nhập, nếu có>}
-    \item \textbf{Output:} \textit{<Mô tả nội dung khi thực thi thủ tục cần output những gì>}
+\flowchartplaceholder{Chèn ảnh Flowchart xử lý của thủ tục sp\_DoiDiemVaNangHang (tham khảo sơ đồ Mermaid trong docs/2.3.md mục 2.3.a, gồm nhánh kiểm tra lỗi 50051--50057, vòng lặp WHILE cấp VoucherCaNhan và lệnh UPDATE trừ DiemThuong).}{Flowchart xử lý Thủ tục 1 -- \texttt{sp\_DoiDiemVaNangHang}}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Input:}
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \texttt{@MaKH VARCHAR(20)}: Mã khách hàng thực hiện đổi điểm.
+        \item \texttt{@MaVoucher VARCHAR(30)}: Mã voucher muốn đổi.
+        \item \texttt{@SoLuongDoi INT = 1}: Số lượng voucher muốn đổi (mặc định 1).
+        \item \texttt{@SoNgayHieuLuc INT = 30}: Số ngày có hiệu lực kể từ ngày đổi (mặc định 30).
+    \end{itemize}
+    \item \textbf{Output:} Trả về 2 tập kết quả:
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Tập kết quả 1:} Thông tin hội viên sau khi đổi điểm (\texttt{MaKH}, \texttt{HoTen}, \texttt{SoDiemDaTru}, \texttt{DiemThuongConLai}, \texttt{DiemTichLuy}, \texttt{HangHienTai}, \texttt{SoHangMoiDuocNang}).
+        \item \textbf{Tập kết quả 2:} Danh sách \texttt{@SoLuongDoi} voucher cá nhân vừa cấp (\texttt{MaVoucher}, \texttt{ID}, \texttt{TenVoucher}, \texttt{NgayNhan}, \texttt{HanSuDung}, \texttt{TrangThai}).
+    \end{itemize}
 \end{itemize}
 
 \paragraph{Câu lệnh tạo thủ tục:}
 \begin{sqlcode}
-CREATE OR ALTER PROCEDURE dbo.sp_...
-    -- @Param1 ...
+CREATE OR ALTER PROCEDURE dbo.sp_DoiDiemVaNangHang
+    @MaKH          VARCHAR(20),
+    @MaVoucher     VARCHAR(30),
+    @SoLuongDoi    INT = 1,
+    @SoNgayHieuLuc INT = 30
 AS
 BEGIN
     SET NOCOUNT ON;
-    -- Xử lý dữ liệu từ một hay nhiều bảng, có IF/ELSE và WHILE/CURSOR
+    SET XACT_ABORT ON;
+
+    SET @MaKH      = UPPER(LTRIM(RTRIM(@MaKH)));
+    SET @MaVoucher = UPPER(LTRIM(RTRIM(@MaVoucher)));
+
+    IF @SoLuongDoi IS NULL OR @SoLuongDoi <= 0
+       OR @SoNgayHieuLuc IS NULL OR @SoNgayHieuLuc <= 0
+    BEGIN
+        THROW 50051, N'Lỗi (50051): Số lượng voucher đổi và số ngày hiệu lực phải lớn hơn 0.', 1;
+    END
+
+    DECLARE @DiemThuong  INT;
+    DECLARE @DiemTichLuy INT;
+    SELECT @DiemThuong = DiemThuong, @DiemTichLuy = DiemTichLuy
+    FROM dbo.KhachHang WHERE MaKH = @MaKH;
+
+    IF @DiemThuong IS NULL
+        THROW 50052, N'Lỗi (50052): Không tìm thấy khách hàng trong bảng KhachHang.', 1;
+
+    DECLARE @SoDiemCanDoi INT, @TongSoLuongPhatHanh INT,
+            @MaKM VARCHAR(20), @TenVoucher NVARCHAR(150);
+    SELECT @SoDiemCanDoi = SoDiemCanDoi, @TongSoLuongPhatHanh = TongSoLuongPhatHanh,
+           @MaKM = MaKM, @TenVoucher = TenVoucher
+    FROM dbo.Voucher WHERE MaVoucher = @MaVoucher;
+
+    IF @TenVoucher IS NULL
+        THROW 50053, N'Lỗi (50053): Mã voucher không tồn tại trong bảng Voucher.', 1;
+
+    IF @SoDiemCanDoi <= 0
+        THROW 50054, N'Lỗi (50054): Voucher này là voucher tặng sự kiện (SoDiemCanDoi = 0), không hỗ trợ đổi bằng điểm thưởng.', 1;
+
+    IF @MaKM IS NOT NULL
+    BEGIN
+        DECLARE @Now DATETIME2(0) = GETDATE();
+        IF NOT EXISTS (
+            SELECT 1 FROM dbo.ChienDichKhuyenMai
+            WHERE MaKM = @MaKM AND @Now BETWEEN ThoiGianBatDau AND ThoiGianKetThuc
+        )
+            THROW 50055, N'Lỗi (50055): Chiến dịch khuyến mãi của voucher này đã hết hạn hoặc chưa bắt đầu.', 1;
+
+        IF NOT EXISTS (
+            SELECT 1 FROM dbo.ThuocHang AS th
+            INNER JOIN dbo.KhuyenMai_HoiVien AS kmhv ON th.MaHang = kmhv.MaHang
+            WHERE th.MaKH = @MaKH AND kmhv.MaKM = @MaKM
+        )
+            THROW 50055, N'Lỗi (50055): Hạng hội viên hiện tại của khách hàng không thuộc phạm vi áp dụng của chiến dịch khuyến mãi.', 1;
+    END
+
+    DECLARE @TongDiemCan INT = @SoDiemCanDoi * @SoLuongDoi;
+    IF @DiemThuong < @TongDiemCan
+        THROW 50057, N'Lỗi (50057): Khách hàng không đủ điểm thưởng để đổi số lượng voucher yêu cầu.', 1;
+
+    DECLARE @VoucherMoi TABLE (
+        MaVoucher VARCHAR(30), ID INT, TenVoucher NVARCHAR(150),
+        NgayNhan DATE, HanSuDung DATE, TrangThai VARCHAR(20)
+    );
+    DECLARE @SoHangMoiNang INT = 0;
+
+    BEGIN TRY
+        BEGIN TRANSACTION;
+
+        DECLARE @SoDaPhatHanh INT;
+        SELECT @SoDaPhatHanh = COUNT(*)
+        FROM dbo.VoucherCaNhan WITH (UPDLOCK, HOLDLOCK)
+        WHERE MaVoucher = @MaVoucher;
+
+        IF @TongSoLuongPhatHanh > 0 AND (@SoDaPhatHanh + @SoLuongDoi) > @TongSoLuongPhatHanh
+            THROW 50056, N'Lỗi (50056): Vượt quá tổng số lượng phát hành tối đa (TongSoLuongPhatHanh) của voucher.', 1;
+
+        DECLARE @NextID INT;
+        SELECT @NextID = ISNULL(MAX(ID), 0) + 1
+        FROM dbo.VoucherCaNhan WITH (UPDLOCK, HOLDLOCK)
+        WHERE MaVoucher = @MaVoucher;
+
+        DECLARE @NgayNhan DATE = CAST(GETDATE() AS DATE);
+        DECLARE @HanSuDung DATE = DATEADD(DAY, @SoNgayHieuLuc, @NgayNhan);
+        DECLARE @i INT = 1;
+
+        WHILE @i <= @SoLuongDoi
+        BEGIN
+            INSERT INTO dbo.VoucherCaNhan (
+                MaVoucher, ID, NgayNhan, HanSuDung, TrangThai,
+                MaNguoiSoHuu, MaDonHang, SoTienThucGiam
+            )
+            VALUES (
+                @MaVoucher, @NextID, @NgayNhan, @HanSuDung, 'ChuaSuDung',
+                @MaKH, NULL, 0
+            );
+
+            INSERT INTO @VoucherMoi (MaVoucher, ID, TenVoucher, NgayNhan, HanSuDung, TrangThai)
+            VALUES (@MaVoucher, @NextID, @TenVoucher, @NgayNhan, @HanSuDung, 'ChuaSuDung');
+
+            SET @NextID = @NextID + 1;
+            SET @i = @i + 1;
+        END
+
+        UPDATE dbo.KhachHang
+        SET DiemThuong = DiemThuong - @TongDiemCan
+        WHERE MaKH = @MaKH;
+
+        /*
+        -- 10. Vòng lặp CURSOR đồng bộ nâng hạng đã chuyển sang trigger
+        --     dbo.trg_KhachHang_DongBoHang (09_app_triggers.sql) khi DiemTichLuy thay đổi.
+        */
+
+        COMMIT TRANSACTION;
+
+        SELECT kh.MaKH, nd.Ho + N' ' + nd.Ten AS HoTen, @TongDiemCan AS SoDiemDaTru,
+               kh.DiemThuong AS DiemThuongConLai, kh.DiemTichLuy,
+               (SELECT TOP (1) h.TenHang FROM dbo.ThuocHang AS th
+                INNER JOIN dbo.HangHoiVien AS h ON th.MaHang = h.MaHang
+                WHERE th.MaKH = kh.MaKH ORDER BY h.DiemTichLuyToiThieu DESC) AS HangHienTai,
+               @SoHangMoiNang AS SoHangMoiDuocNang
+        FROM dbo.KhachHang AS kh
+        INNER JOIN dbo.NguoiDung AS nd ON kh.MaKH = nd.MaNguoiDung
+        WHERE kh.MaKH = @MaKH;
+
+        SELECT MaVoucher, ID, TenVoucher, NgayNhan, HanSuDung, TrangThai
+        FROM @VoucherMoi ORDER BY ID ASC;
+    END TRY
+    BEGIN CATCH
+        IF CURSOR_STATUS('local', 'cur_HangMoi') >= -1
+        BEGIN
+            IF CURSOR_STATUS('local', 'cur_HangMoi') >= 0 CLOSE cur_HangMoi;
+            DEALLOCATE cur_HangMoi;
+        END
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
 END;
 GO
 \end{sqlcode}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc tạo thủ tục:}
-\textit{<Mô tả, diễn giải kết quả tạo thành công Thủ tục 1 trên DBMS.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công Thủ tục 1.}{Kết quả tạo Thủ tục 1 trên DBMS}
+Sau khi thực thi tệp \texttt{07\_procedures.sql} trên SSMS, thủ tục \texttt{dbo.sp\_DoiDiemVaNangHang} được biên dịch thành công và xuất hiện trong thư mục \textit{AssignmentDB $\rightarrow$ Programmability $\rightarrow$ Stored Procedures}.
+
+\screenshotplaceholder{Chụp bao quát toàn màn hình SSMS sau khi chạy đoạn tạo dbo.sp\_DoiDiemVaNangHang: thấy rõ Object Explorer (mục Stored Procedures đã Refresh), khung Query và thông báo "Commands completed successfully." ở khung Messages.}{Kết quả tạo Thủ tục \texttt{sp\_DoiDiemVaNangHang} trên DBMS}
 
 \paragraph{Các câu lệnh thực thi thủ tục trường hợp báo lỗi:}
 \begin{sqlcode}
--- Các câu lệnh kiểm thử trường hợp báo lỗi / đầu vào không hợp lệ
-EXEC dbo.sp_... ...;
+-- Kiểm thử 7 trường hợp báo lỗi (50051..50057) trích từ database/tests/test_2_3.sql
+EXEC dbo.sp_DoiDiemVaNangHang @MaKH = 'KH01',  @MaVoucher = 'VC_GIAM20K',       @SoLuongDoi = 0; -- Lỗi 50051
+EXEC dbo.sp_DoiDiemVaNangHang @MaKH = 'KH999', @MaVoucher = 'VC_GIAM20K',       @SoLuongDoi = 1; -- Lỗi 50052
+EXEC dbo.sp_DoiDiemVaNangHang @MaKH = 'KH01',  @MaVoucher = 'VC_KHONG_TON_TAI', @SoLuongDoi = 1; -- Lỗi 50053
+EXEC dbo.sp_DoiDiemVaNangHang @MaKH = 'KH01',  @MaVoucher = 'VC_TANG_KM01',     @SoLuongDoi = 1; -- Lỗi 50054
+EXEC dbo.sp_DoiDiemVaNangHang @MaKH = 'KH03',  @MaVoucher = 'VC_GIAM25PCT',     @SoLuongDoi = 1; -- Lỗi 50055
+EXEC dbo.sp_DoiDiemVaNangHang @MaKH = 'KH01',  @MaVoucher = 'VC_GIOIHAN',       @SoLuongDoi = 2; -- Lỗi 50056
+EXEC dbo.sp_DoiDiemVaNangHang @MaKH = 'KH03',  @MaVoucher = 'VC_GIAM50K',       @SoLuongDoi = 1; -- Lỗi 50057
 \end{sqlcode}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc kiểm tra thủ tục (trường hợp báo lỗi và dữ liệu mẫu liên quan):}
-\textit{<Mô tả, diễn giải trường hợp bị LỖI được VALIDATE và dữ liệu mẫu liên quan.>}
-\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa kiểm tra Thủ tục 1 trường hợp báo lỗi và hình ảnh dữ liệu mẫu liên quan.}{Kết quả kiểm tra Thủ tục 1 -- trường hợp báo lỗi và dữ liệu mẫu}
+Khi thực thi từng kịch bản không hợp lệ ở trên, thủ tục đều từ chối giao dịch và ném đúng mã lỗi từ \texttt{50051} đến \texttt{50057}: từ chối đổi số lượng $\le 0$, từ chối khách hàng hoặc voucher không tồn tại, từ chối voucher tặng sự kiện (\texttt{SoDiemCanDoi = 0}), từ chối \texttt{KH03} (hạng \texttt{H01}) đổi voucher chiến dịch \texttt{KM01} chỉ áp dụng từ hạng \texttt{H02}, chặn \texttt{VC\_GIOIHAN} vượt tổng phát hành 2 suất, và chặn \texttt{KH03} (chỉ có 90 điểm) đổi \texttt{VC\_GIAM50K} (cần 120 điểm). Dữ liệu các bảng \texttt{KhachHang} và \texttt{VoucherCaNhan} hoàn toàn không bị thay đổi.
+
+\screenshotplaceholder{Chụp màn hình SSMS chạy Phần A (các khối TRY/CATCH lỗi 50051--50057) trong database/tests/test\_2\_3.sql kèm kết quả SELECT dữ liệu mẫu của KhachHang, Voucher và VoucherCaNhan để đối chiếu điều kiện báo lỗi.}{Kết quả kiểm tra \texttt{sp\_DoiDiemVaNangHang} -- trường hợp báo lỗi và dữ liệu mẫu}
 
 \paragraph{Các câu lệnh thực thi thủ tục trường hợp đúng:}
 \begin{sqlcode}
--- Các câu lệnh kiểm thử trường hợp đúng
-EXEC dbo.sp_... ...;
+-- Dữ liệu trước khi đổi điểm của KH04 (DiemThuong = 200, DiemTichLuy = 220)
+SELECT * FROM dbo.KhachHang     WHERE MaKH = 'KH04';
+SELECT * FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04';
+
+-- Thực thi đổi 2 voucher VC_GIAM20K (tốn 2 x 50 = 100 điểm thưởng) cho KH04
+EXEC dbo.sp_DoiDiemVaNangHang
+    @MaKH          = 'KH04',
+    @MaVoucher     = 'VC_GIAM20K',
+    @SoLuongDoi    = 2,
+    @SoNgayHieuLuc = 30;
+
+-- Dữ liệu sau khi thực thi
+SELECT * FROM dbo.KhachHang     WHERE MaKH = 'KH04';
+SELECT * FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04';
+
+-- Khôi phục lại dữ liệu mẫu ban đầu của KH04
+DELETE FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04' AND MaVoucher = 'VC_GIAM20K';
+UPDATE dbo.KhachHang          SET DiemThuong = 200 WHERE MaKH = 'KH04';
 \end{sqlcode}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc thực hiện kiểm tra thủ tục (trường hợp đúng):}
-\textit{<Mô tả, diễn giải kết quả đầu ra khi thực thi Thủ tục 1 ở trường hợp đúng.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Thủ tục 1 trường hợp đúng.}{Kết quả kiểm tra Thủ tục 1 -- trường hợp đúng}
+Với \texttt{KH04} (Trần Thảo Vy, đang có \texttt{DiemThuong = 200}), khi đổi 2 voucher \texttt{VC\_GIAM20K} (mỗi voucher cần 50 điểm), vòng lặp \texttt{WHILE} sinh liên tiếp 2 bản ghi mới trong \texttt{VoucherCaNhan} với \texttt{ID = 4} và \texttt{ID = 5} (trạng thái \texttt{ChuaSuDung}, hạn sử dụng 30 ngày), đồng thời \texttt{DiemThuong} của \texttt{KH04} giảm từ \texttt{200} xuống còn \texttt{100}. Tập kết quả 1 trả về \texttt{SoDiemDaTru = 100}, \texttt{DiemThuongConLai = 100}, \texttt{SoHangMoiDuocNang = 0}.
+
+\screenshotplaceholder{Chụp bao quát màn hình SSMS hiển thị kết quả chạy đúng cho KH04 trong test\_2\_3.sql: thấy rõ 2 bảng kết quả trả về từ sp\_DoiDiemVaNangHang cùng bảng KhachHang, VoucherCaNhan trước và sau khi thực thi.}{Kết quả kiểm tra \texttt{sp\_DoiDiemVaNangHang} -- trường hợp đúng}
 
 % ---------------------------------------------------------------------
-\reportitem{b. Thủ tục 2}
+\reportitem{b. Thủ tục 2 -- \texttt{dbo.sp\_BaoCaoHoatDongHoiVien}}
 
-\textbf{Mô tả thủ tục:} \textit{<Thủ tục này dùng để làm gì, sử dụng trong trường hợp -- usecase -- nào, thủ tục này bao gồm những thao tác chính nào (nêu rõ phần xử lý điều kiện và vòng lặp).>}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Các bảng dữ liệu liên quan:} \texttt{NguoiDung}, \texttt{KhachHang}, \texttt{DonHang}, \texttt{DongDonHang}, \texttt{ChiNhanh}, \texttt{VoucherCaNhan}.
+    \item \textbf{Màn hình ứng dụng liên quan:} Màn hình \textbf{Thông tin Hội viên \& Đổi Voucher} (\texttt{/hoi-vien}, phục vụ thống kê lịch sử chi tiêu \& tích điểm hội viên trong khoảng thời gian).
+\end{itemize}
 
-\flowchartplaceholder{Flowchart minh họa thuật toán (bao gồm câu lệnh điều kiện và vòng lặp) của Thủ tục 2.}{Flowchart xử lý Thủ tục 2}
+\textbf{Mô tả thủ tục:}
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Mục đích \& Usecase:} Tổng hợp toàn bộ lịch sử mua hàng đã thanh toán (\texttt{TrangThaiThanhToan = 'DaThanhToan'}) của một hội viên \texttt{@MaKH} trong khoảng thời gian \texttt{[@TuNgay, @DenNgay]}, giúp theo dõi chi tiêu thực tế, mức tiết kiệm từ voucher và đánh giá mức độ gắn bó của khách hàng trong kỳ.
+    \item \textbf{Các thao tác chính (điều kiện \& vòng lặp):}
+    \begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Kiểm tra điều kiện đầu vào (\texttt{IF/ELSE}):} Kiểm tra \texttt{@MaKH} tồn tại trong \texttt{KhachHang} (lỗi \texttt{50061}) và khoảng ngày hợp lệ \texttt{@TuNgay <= @DenNgay} (lỗi \texttt{50062}).
+        \item \textbf{Vòng lặp (\texttt{CURSOR} + \texttt{WHILE @@FETCH\_STATUS = 0}):} Duyệt từng đơn hàng đã thanh toán của \texttt{@MaKH} trong khoảng ngày; ở mỗi đơn truy vấn tổng số lượng món từ \texttt{DongDonHang} và tổng tiền giảm từ \texttt{VoucherCaNhan} (\texttt{TrangThai = 'DaSuDung'}) để tính \texttt{TienThucTra}.
+        \item \textbf{Phân nhánh phân loại (\texttt{IF / ELSE IF / ELSE}):} Phân loại quy mô từng đơn (\textit{Đơn giá trị cao} nếu $\ge 500.000$đ, \textit{Đơn trung bình} nếu $\ge 100.000$đ, ngược lại là \textit{Đơn nhỏ}) rồi lưu vào biến bảng \texttt{@ChiTietDon} và cộng dồn số liệu toàn kỳ. Sau vòng lặp, phân loại mức độ gắn bó của hội viên trong kỳ (\textit{Chưa phát sinh giao dịch}, \textit{Khách hàng VIP}, \textit{Khách hàng thân thiết}, \textit{Khách hàng tiềm năng}).
+    \end{enumerate}
+\end{itemize}
 
-\begin{itemize}[leftmargin=1.5em]
-    \item \textbf{Input:} \textit{<Các thông số nhập, nếu có>}
-    \item \textbf{Output:} \textit{<Mô tả nội dung khi thực thi thủ tục cần output những gì>}
+\flowchartplaceholder{Chèn ảnh Flowchart xử lý của thủ tục sp\_BaoCaoHoatDongHoiVien (tham khảo sơ đồ Mermaid trong docs/2.3.md mục 2.3.b, gồm kiểm tra lỗi 50061--50062, CURSOR duyệt DonHang đã thanh toán, khối IF/ELSE phân loại đơn và xếp loại hội viên).}{Flowchart xử lý Thủ tục 2 -- \texttt{sp\_BaoCaoHoatDongHoiVien}}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Input:} \texttt{@MaKH VARCHAR(20)}, \texttt{@TuNgay DATE}, \texttt{@DenNgay DATE}.
+    \item \textbf{Output:} Trả về 2 tập kết quả:
+    \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+        \item \textbf{Tập kết quả 1 (Tổng hợp kỳ):} \texttt{MaKH}, \texttt{HoTen}, \texttt{TuNgay}, \texttt{DenNgay}, \texttt{TongSoDonDaThanhToan}, \texttt{TongSoLuongMon}, \texttt{TongTienHang}, \texttt{TongTienGiamVoucher}, \texttt{TongTienThucTra}, \texttt{TongDiemTichLuyTrongKy}, \texttt{XepLoaiHoatDong}.
+        \item \textbf{Tập kết quả 2 (Chi tiết từng đơn):} \texttt{MaDonHang}, \texttt{ThoiGianDat}, \texttt{TenChiNhanh}, \texttt{SoLuongMon}, \texttt{TongTienHang}, \texttt{TienGiamVoucher}, \texttt{TienThucTra}, \texttt{DiemNhanDuoc}, \texttt{PhanLoaiDon}.
+    \end{itemize}
 \end{itemize}
 
 \paragraph{Câu lệnh tạo thủ tục:}
 \begin{sqlcode}
-CREATE OR ALTER PROCEDURE dbo.sp_...
-    -- @Param1 ...
+CREATE OR ALTER PROCEDURE dbo.sp_BaoCaoHoatDongHoiVien
+    @MaKH    VARCHAR(20),
+    @TuNgay  DATE,
+    @DenNgay DATE
 AS
 BEGIN
     SET NOCOUNT ON;
-    -- Xử lý dữ liệu từ một hay nhiều bảng, có IF/ELSE và WHILE/CURSOR
+    SET @MaKH = UPPER(LTRIM(RTRIM(@MaKH)));
+
+    DECLARE @HoTen NVARCHAR(101);
+    SELECT @HoTen = nd.Ho + N' ' + nd.Ten
+    FROM dbo.KhachHang AS kh
+    INNER JOIN dbo.NguoiDung AS nd ON kh.MaKH = nd.MaNguoiDung
+    WHERE kh.MaKH = @MaKH;
+
+    IF @HoTen IS NULL
+        THROW 50061, N'Lỗi (50061): Không tìm thấy mã khách hàng trong bảng KhachHang.', 1;
+
+    IF @TuNgay IS NULL OR @DenNgay IS NULL OR @TuNgay > @DenNgay
+        THROW 50062, N'Lỗi (50062): Khoảng thời gian báo cáo không hợp lệ (TuNgay và DenNgay không được rỗng và TuNgay <= DenNgay).', 1;
+
+    DECLARE @ChiTietDon TABLE (
+        MaDonHang VARCHAR(20), ThoiGianDat DATETIME2(0), TenChiNhanh NVARCHAR(150),
+        SoLuongMon INT, TongTienHang DECIMAL(18, 2), TienGiamVoucher DECIMAL(18, 2),
+        TienThucTra DECIMAL(18, 2), DiemNhanDuoc INT, PhanLoaiDon NVARCHAR(50)
+    );
+
+    DECLARE @TongSoDon INT = 0, @TongSoMon INT = 0, @TongTienHangKy DECIMAL(18, 2) = 0,
+            @TongTietKiemKy DECIMAL(18, 2) = 0, @TongThucTraKy DECIMAL(18, 2) = 0, @TongDiemTichKy INT = 0;
+
+    DECLARE @MaDonHang VARCHAR(20), @ThoiGianDat DATETIME2(0), @TenChiNhanh NVARCHAR(150),
+            @TongTien DECIMAL(18, 2), @DiemNhanDuoc INT, @SoLuongMon INT,
+            @TienGiamVoucher DECIMAL(18, 2), @TienThucTra DECIMAL(18, 2), @PhanLoaiDon NVARCHAR(50);
+
+    DECLARE cur_DonHang CURSOR LOCAL FAST_FORWARD FOR
+        SELECT dh.MaDonHang, dh.ThoiGianDat, cn.TenChiNhanh, dh.TongTien, dh.DiemTichLuyNhanDuoc
+        FROM dbo.DonHang AS dh
+        INNER JOIN dbo.ChiNhanh AS cn ON dh.MaChiNhanh = cn.MaChiNhanh
+        WHERE dh.MaKH = @MaKH
+          AND dh.TrangThaiThanhToan = 'DaThanhToan'
+          AND CAST(dh.ThoiGianDat AS DATE) BETWEEN @TuNgay AND @DenNgay
+        ORDER BY dh.ThoiGianDat DESC;
+
+    OPEN cur_DonHang;
+    FETCH NEXT FROM cur_DonHang INTO @MaDonHang, @ThoiGianDat, @TenChiNhanh, @TongTien, @DiemNhanDuoc;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        SELECT @SoLuongMon = ISNULL(SUM(SoLuong), 0)
+        FROM dbo.DongDonHang WHERE MaDonHang = @MaDonHang;
+
+        SELECT @TienGiamVoucher = ISNULL(SUM(SoTienThucGiam), 0)
+        FROM dbo.VoucherCaNhan WHERE MaDonHang = @MaDonHang AND TrangThai = 'DaSuDung';
+
+        IF @TongTien > @TienGiamVoucher SET @TienThucTra = @TongTien - @TienGiamVoucher;
+        ELSE SET @TienThucTra = 0;
+
+        IF @TongTien >= 500000      SET @PhanLoaiDon = N'Đơn giá trị cao';
+        ELSE IF @TongTien >= 100000 SET @PhanLoaiDon = N'Đơn trung bình';
+        ELSE                        SET @PhanLoaiDon = N'Đơn nhỏ';
+
+        INSERT INTO @ChiTietDon
+        VALUES (@MaDonHang, @ThoiGianDat, @TenChiNhanh, @SoLuongMon,
+                @TongTien, @TienGiamVoucher, @TienThucTra, @DiemNhanDuoc, @PhanLoaiDon);
+
+        SET @TongSoDon      = @TongSoDon + 1;
+        SET @TongSoMon      = @TongSoMon + @SoLuongMon;
+        SET @TongTienHangKy = @TongTienHangKy + @TongTien;
+        SET @TongTietKiemKy = @TongTietKiemKy + @TienGiamVoucher;
+        SET @TongThucTraKy  = @TongThucTraKy + @TienThucTra;
+        SET @TongDiemTichKy = @TongDiemTichKy + @DiemNhanDuoc;
+
+        FETCH NEXT FROM cur_DonHang INTO @MaDonHang, @ThoiGianDat, @TenChiNhanh, @TongTien, @DiemNhanDuoc;
+    END
+
+    CLOSE cur_DonHang;
+    DEALLOCATE cur_DonHang;
+
+    DECLARE @XepLoaiHoiVien NVARCHAR(50);
+    IF @TongSoDon = 0                  SET @XepLoaiHoiVien = N'Chưa phát sinh giao dịch';
+    ELSE IF @TongTienHangKy >= 2000000 SET @XepLoaiHoiVien = N'Khách hàng VIP';
+    ELSE IF @TongTienHangKy >= 500000  SET @XepLoaiHoiVien = N'Khách hàng thân thiết';
+    ELSE                               SET @XepLoaiHoiVien = N'Khách hàng tiềm năng';
+
+    SELECT @MaKH AS MaKH, @HoTen AS HoTen, @TuNgay AS TuNgay, @DenNgay AS DenNgay,
+           @TongSoDon AS TongSoDonDaThanhToan, @TongSoMon AS TongSoLuongMon,
+           @TongTienHangKy AS TongTienHang, @TongTietKiemKy AS TongTienGiamVoucher,
+           @TongThucTraKy AS TongTienThucTra, @TongDiemTichKy AS TongDiemTichLuyTrongKy,
+           @XepLoaiHoiVien AS XepLoaiHoatDong;
+
+    SELECT MaDonHang, ThoiGianDat, TenChiNhanh, SoLuongMon, TongTienHang,
+           TienGiamVoucher, TienThucTra, DiemNhanDuoc, PhanLoaiDon
+    FROM @ChiTietDon ORDER BY ThoiGianDat DESC;
 END;
 GO
 \end{sqlcode}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc tạo thủ tục:}
-\textit{<Mô tả, diễn giải kết quả tạo thành công Thủ tục 2 trên DBMS.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa việc tạo thành công Thủ tục 2.}{Kết quả tạo Thủ tục 2 trên DBMS}
+Thực thi khối lệnh tạo \texttt{dbo.sp\_BaoCaoHoatDongHoiVien} trên SSMS thành công và hiển thị đầy đủ trong \textit{Object Explorer}.
+
+\screenshotplaceholder{Chụp bao quát màn hình SSMS minh họa việc tạo thành công dbo.sp\_BaoCaoHoatDongHoiVien (Object Explorer + Query + Messages).}{Kết quả tạo Thủ tục \texttt{sp\_BaoCaoHoatDongHoiVien} trên DBMS}
 
 \paragraph{Các câu lệnh thực thi thủ tục trường hợp báo lỗi:}
 \begin{sqlcode}
--- Các câu lệnh kiểm thử trường hợp báo lỗi / đầu vào không hợp lệ
-EXEC dbo.sp_... ...;
+-- [LỖI 50061] Khách hàng không tồn tại
+EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH999', @TuNgay = '2026-01-01', @DenNgay = '2026-12-31';
+
+-- [LỖI 50062] Khoảng thời gian không hợp lệ (TuNgay > DenNgay)
+EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH01',  @TuNgay = '2026-12-31', @DenNgay = '2026-01-01';
 \end{sqlcode}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc kiểm tra thủ tục (trường hợp báo lỗi và dữ liệu mẫu liên quan):}
-\textit{<Mô tả, diễn giải trường hợp bị LỖI được VALIDATE và dữ liệu mẫu liên quan.>}
-\screenshotplaceholder{Ảnh chụp màn hình DBMS minh họa kiểm tra Thủ tục 2 trường hợp báo lỗi và hình ảnh dữ liệu mẫu liên quan.}{Kết quả kiểm tra Thủ tục 2 -- trường hợp báo lỗi và dữ liệu mẫu}
+Khi truyền mã khách hàng không tồn tại (\texttt{KH999}) hoặc ngày bắt đầu lớn hơn ngày kết thúc, thủ tục dừng xử lý ngay ở bước kiểm tra đầu vào và thông báo chính xác lỗi \texttt{50061} và \texttt{50062}.
+
+\screenshotplaceholder{Chụp màn hình SSMS chạy Phần B lỗi 50061 và 50062 trong test\_2\_3.sql (tab Messages) kèm bảng dữ liệu mẫu KhachHang để đối chiếu.}{Kết quả kiểm tra \texttt{sp\_BaoCaoHoatDongHoiVien} -- trường hợp báo lỗi và dữ liệu mẫu}
 
 \paragraph{Các câu lệnh thực thi thủ tục trường hợp đúng:}
 \begin{sqlcode}
--- Các câu lệnh kiểm thử trường hợp đúng
-EXEC dbo.sp_... ...;
+-- Báo cáo năm 2026 của KH02, KH01, KH04 và năm 2025 của KH03
+EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH02', @TuNgay = '2026-01-01', @DenNgay = '2026-12-31';
+EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH01', @TuNgay = '2026-01-01', @DenNgay = '2026-12-31';
+EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH04', @TuNgay = '2026-01-01', @DenNgay = '2026-12-31';
+EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH03', @TuNgay = '2025-01-01', @DenNgay = '2025-12-31';
 \end{sqlcode}
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc thực hiện kiểm tra thủ tục (trường hợp đúng):}
-\textit{<Mô tả, diễn giải kết quả đầu ra khi thực thi Thủ tục 2 ở trường hợp đúng.>}
-\screenshotplaceholder{Ảnh chụp bao quát màn hình DBMS minh họa kết quả thực thi Thủ tục 2 trường hợp đúng.}{Kết quả kiểm tra Thủ tục 2 -- trường hợp đúng}
+Đối chiếu trực tiếp trên dữ liệu mẫu của \texttt{02\_seed\_data.sql}, thủ tục lọc đúng các đơn đã thanh toán trong kỳ (ví dụ với \texttt{KH01} năm 2026, tự động loại bỏ \texttt{DH007} chưa thanh toán và \texttt{DH008} thuộc năm 2025) và tổng hợp khớp từng dòng chi tiết như Bảng~\ref{tab:ket-qua-sp-baocao}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Kết quả dự kiến của \texttt{dbo.sp\_BaoCaoHoatDongHoiVien} trên dữ liệu mẫu}
+    \label{tab:ket-qua-sp-baocao}
+    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.2cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.2cm} r r r r >{\raggedright\arraybackslash}X}
+        \toprule
+        \textbf{MaKH} & \textbf{Kỳ báo cáo} & \textbf{Đơn hợp lệ} & \textbf{Tổng hàng} & \textbf{Giảm VC} & \textbf{Thực trả} & \textbf{Điểm} & \textbf{Xếp loại hoạt động} \\
+        \midrule
+        \texttt{KH02} & 01/01--31/12/2026 & \texttt{DH002}, \texttt{DH003} & 2,539,000 & 50,000 & 2,489,000 & 253 & Khách hàng VIP \\
+        \texttt{KH01} & 01/01--31/12/2026 & \texttt{DH001} & 89,000 & 20,000 & 69,000 & 8 & Khách hàng tiềm năng \\
+        \texttt{KH04} & 01/01--31/12/2026 & \texttt{DH005} & 272,000 & 0 & 272,000 & 27 & Khách hàng tiềm năng \\
+        \texttt{KH03} & 01/01--31/12/2025 & \textit{(Không có)} & 0 & 0 & 0 & 0 & Chưa phát sinh giao dịch \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\screenshotplaceholder{Chụp bao quát màn hình SSMS hiển thị 2 tập kết quả trả về (Tổng hợp kỳ và Chi tiết từng đơn) khi chạy sp\_BaoCaoHoatDongHoiVien cho KH02, KH01, KH04, KH03.}{Kết quả kiểm tra \texttt{sp\_BaoCaoHoatDongHoiVien} -- trường hợp đúng}
