@@ -10,7 +10,7 @@ export default function HoiVienPage() {
     hangHoiViens,
     vouchers,
     voucherCaNhans,
-    spDoiDiemVaNangHang,
+    spDoiDiemLayVoucher,
     getCurrentRank,
   } = useDb();
 
@@ -35,7 +35,7 @@ export default function HoiVienPage() {
 
   const handleRedeem = (maVoucher: string) => {
     const qty = qtyMap[maVoucher] ?? 1;
-    const res = spDoiDiemVaNangHang(kh.MaKH, maVoucher, qty);
+    const res = spDoiDiemLayVoucher(kh.MaKH, maVoucher, qty);
     setFeedback({ ok: res.ok, text: res.message });
   };
 

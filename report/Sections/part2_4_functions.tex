@@ -5,9 +5,10 @@
 % Nguồn SQL: database/sql/08_functions.sql
 % Kiểm thử : database/tests/test_2_4.sql
 % =====================================================================
+
 \subsection{HÀM}
 
-Phần 2.4 xây dựng \textbf{2 hàm} xử lý dữ liệu từ nhiều bảng (1 hàm vô hướng \texttt{dbo.fn\_TinhTongGiamGiaDonHang} và 1 hàm trả về bảng \texttt{dbo.fn\_LayVoucherKhaDungChoDonHang}), đều sử dụng câu lệnh điều kiện (\texttt{IF/ELSE}) và vòng lặp (\texttt{WHILE}, \texttt{CURSOR}), đồng thời gắn trực tiếp vào màn hình \textbf{Thực đơn, Giỏ hàng \& Đặt hàng} (\texttt{/dat-hang}) ở Phần 3.
+Trong giỏ hàng, các hàm được xây dựng để hỗ trợ cho việc lấy voucher khả dụng theo đơn hàng và tính tổng số tiền đơn hàng.
 
 % ---------------------------------------------------------------------
 \reportitem{a. Hàm 1 -- \texttt{dbo.fn\_TinhTongGiamGiaDonHang}}
@@ -17,13 +18,13 @@ Phần 2.4 xây dựng \textbf{2 hàm} xử lý dữ liệu từ nhiều bảng 
     \item \textbf{Màn hình ứng dụng liên quan:} Màn hình \textbf{Thực đơn, Giỏ hàng \& Đặt hàng} (\texttt{/dat-hang}, Drawer \textit{Giỏ hàng \& Thanh toán} khi khách chọn một hoặc nhiều voucher áp dụng cùng lúc).
 \end{itemize}
 
-\textbf{Mô tả hàm:}
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-    \item \textbf{Mục đích \& Usecase:} Tự động tính tổng số tiền giảm giá hợp lệ cho một đơn hàng, bao gồm \textbf{chiết khấu theo hạng hội viên cao nhất} đang sở hữu và \textbf{cộng dồn nhiều voucher cá nhân} khách hàng chọn từ ví.
-    \item \textbf{Xử lý điều kiện \& vòng lặp:} Nếu \texttt{@TongTien <= 0} hàm trả về \texttt{0}. Khi có \texttt{@MaKH} hợp lệ, hàm tra cứu tỷ lệ chiết khấu của hạng cao nhất để tính \texttt{@GiamHang} và cập nhật số tiền còn lại \texttt{@ConLai}. Tiếp đó, vòng lặp \texttt{WHILE LEN(@WorkStr) > 0 AND @ConLai > 0} tách lần lượt từng cặp \texttt{MaVoucher:ID} trong chuỗi đầu vào, dùng biến bảng \texttt{@DaXet} chống áp dụng trùng, kiểm tra các điều kiện hợp lệ (chủ sở hữu, trạng thái \texttt{ChuaSuDung}, hạn sử dụng, đơn tối thiểu, thời gian và hạng chiến dịch), phân nhánh tính giảm theo \texttt{PhanTram} (có cắt trần \texttt{SoTienGiamToiDa}) hoặc \texttt{TienCoDinh}, đảm bảo tổng giảm không vượt quá \texttt{@TongTien}.
-\end{itemize}
+Sau khi khách chọn voucher, hàm tính tổng số tiền được giảm trên giỏ hàng. Kết quả là một số tiền. Ví dụ, kết quả 25.000đ trên đơn 100.000đ nghĩa là khách còn phải trả 75.000đ.
+\begin{enumerate}[leftmargin=1.7em,itemsep=2pt]
+    \item Hàm tính phần giảm theo hạng hội viên trước. Tiếp đó, vòng lặp đọc từng phiếu khách chọn. Mỗi phiếu phải thuộc ví của khách, chưa dùng, còn hạn và đáp ứng điều kiện về giá trị đơn và chiến dịch. Hàm ở mục 2.4.b kiểm tra riêng điều kiện về chi nhánh và món trong giỏ.
+    \item Mỗi phiếu chỉ được tính một lần dù xuất hiện hai lần trong danh sách. Voucher giảm theo phần trăm được tính trên tiền hàng ban đầu và chịu mức giảm tối đa của voucher. Khi tổng giảm đã bằng tiền hàng, hàm dừng.
+\end{enumerate}
 
-\flowchartplaceholder{Chèn ảnh Flowchart xử lý của hàm fn\_TinhTongGiamGiaDonHang (tham khảo sơ đồ Mermaid trong docs/2.4.md mục 2.4.a, gồm tính chiết khấu hạng, vòng lặp WHILE tách chuỗi MaVoucher:ID, chống trùng @DaXet và tính cộng dồn <= TongTien).}{Flowchart xử lý Hàm 1 -- \texttt{fn\_TinhTongGiamGiaDonHang}}
+\input{Graphics/part2-4-discount-flowchart.tex}
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
     \item \textbf{Input:}
@@ -116,7 +117,7 @@ BEGIN
                 LEFT JOIN dbo.ChienDichKhuyenMai AS cd ON v.MaKM = cd.MaKM
                 WHERE vcn.MaVoucher = @MaVoucher AND vcn.ID = @VoucherID
                   AND vcn.TrangThai = 'ChuaSuDung' AND vcn.HanSuDung >= @Today
-                  AND (@MaKH IS NULL OR vcn.MaNguoiSoHuu = @MaKH);
+                  AND vcn.MaNguoiSoHuu = @MaKH;
 
                 IF @LoaiUuDai IS NOT NULL AND @TongTien >= @DieuKien
                 BEGIN
@@ -160,10 +161,25 @@ GO
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc tạo hàm:}
 Sau khi thực thi tệp \texttt{08\_functions.sql}, hàm \texttt{dbo.fn\_TinhTongGiamGiaDonHang} xuất hiện tại \textit{AssignmentDB $\rightarrow$ Programmability $\rightarrow$ Functions $\rightarrow$ Scalar-valued Functions}.
 
-\screenshotplaceholder{Chụp bao quát màn hình SSMS minh họa việc tạo thành công dbo.fn\_TinhTongGiamGiaDonHang (Object Explorer mở rộng Scalar-valued Functions + Query + Messages).}{Kết quả tạo Hàm \texttt{fn\_TinhTongGiamGiaDonHang} trên DBMS}
+% \screenshotplaceholder{Chụp bao quát màn hình SSMS minh họa việc tạo thành công dbo.fn\_TinhTongGiamGiaDonHang (Object Explorer mở rộng Scalar-valued Functions + Query + Messages).}{Kết quả tạo Hàm \texttt{fn\_TinhTongGiamGiaDonHang} trên DBMS}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+        {Graphics/part2-4-function1-create.png}
+    \caption{Kết quả tạo Hàm \texttt{fn\_TinhTongGiamGiaDonHang} trên DBMS}
+    \label{fig:sp-function1-create}
+\end{figure}
+
+
+
 
 \paragraph{Các câu lệnh thực thi hàm trường hợp không hợp lệ / biên:}
 \begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang(NULL, 100000, N'VC_GIAM20K:1') AS KhachVangLai,
+       dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K:1') AS ChuVoucher;
+
 SELECT N'1. Tổng tiền <= 0 (trả về 0)' AS TruongHop,
        dbo.fn_TinhTongGiamGiaDonHang('KH01', -50000, N'VC_GIAM20K:1') AS TongTienGiam
 UNION ALL
@@ -180,10 +196,23 @@ SELECT N'5. KH01 dùng nhầm voucher của KH02 -> bị loại, chỉ tính h�
        dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM25PCT:1');
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc kiểm tra hàm (trường hợp không hợp lệ và dữ liệu mẫu liên quan):}
-Hàm tự động trả về \texttt{0} khi tổng tiền âm hoặc khách vãng lai không có voucher; đồng thời ở các trường hợp 3, 4, 5, hàm lọc bỏ các voucher quá hạn (\texttt{VC\_TANG\_KM01:1}), đã dùng (\texttt{VC\_GIAM20K:3}), không đủ đơn tối thiểu hoặc không thuộc quyền sở hữu của \texttt{KH01}, chỉ giữ lại phần chiết khấu 5\% của hạng Bạc.
+\paragraph{Kết quả khi dữ liệu không hợp lệ}
+Với cùng đơn 100.000đ và voucher \texttt{VC\_GIAM20K:1}, khách vãng lai được giảm 0đ. Chủ ví KH01 được giảm 25.000đ, gồm 5.000đ theo hạng Bạc và 20.000đ từ voucher. Khi voucher hết hạn, đã dùng hoặc thuộc ví khác, KH01 chỉ còn phần giảm theo hạng.
 
-\screenshotplaceholder{Chụp màn hình SSMS hiển thị kết quả SELECT dữ liệu mẫu (ThuocHang/HangHoiVien, VoucherCaNhan/Voucher) và kết quả 5 trường hợp biên/không hợp lệ của fn\_TinhTongGiamGiaDonHang.}{Kết quả kiểm tra \texttt{fn\_TinhTongGiamGiaDonHang} -- trường hợp không hợp lệ và dữ liệu mẫu}
+% \screenshotplaceholder{Chụp màn hình SSMS hiển thị kết quả SELECT dữ liệu mẫu (ThuocHang/HangHoiVien, VoucherCaNhan/Voucher) và kết quả 5 trường hợp biên/không hợp lệ của fn\_TinhTongGiamGiaDonHang.}{Kết quả kiểm tra \texttt{fn\_TinhTongGiamGiaDonHang} -- trường hợp không hợp lệ và dữ liệu mẫu}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+        {Graphics/part2-4-function1-error.png}
+    \caption{Kết quả kiểm tra \texttt{fn\_TinhTongGiamGiaDonHang} -- trường hợp không hợp lệ và dữ liệu mẫu}
+    \label{fig:sp-function1-error}
+\end{figure}
+
+
+
+
 
 \paragraph{Các câu lệnh thực thi hàm trường hợp đúng:}
 \begin{sqlcode}
@@ -197,8 +226,8 @@ SELECT N'8. KH02 (Vàng 10%) + VC_GIAM25PCT:1 (25% của 200K cắt trần 35K)'
        dbo.fn_TinhTongGiamGiaDonHang('KH02', 200000, N'VC_GIAM25PCT:1');
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc thực hiện kiểm tra hàm (trường hợp đúng):}
-Với trường hợp 6, tổng giảm đúng bằng $5.000$ (5\% hạng Bạc) $+ 20.000 + 25.000 = 50.000$đ; trường hợp 7 chống trùng cùng voucher chỉ giảm $5.000 + 20.000 = 25.000$đ; trường hợp 8 giảm $20.000$ (10\% hạng Vàng) $+ 35.000$ (25\% của 200K là 50K, bị cắt trần 35K) $= 55.000$đ (xem Bảng~\ref{tab:ket-qua-fn1}).
+\paragraph{Kết quả trên dữ liệu mẫu}
+Ở ca 6, KH01 được giảm 5.000đ theo hạng, 20.000đ từ phiếu thứ nhất và 25.000đ từ phiếu thứ hai, tổng cộng 50.000đ. Ca 7 nhập cùng một phiếu hai lần nên tổng giảm vẫn là 25.000đ. Ở ca 8, 25\% của 200.000đ là 50.000đ, nhưng voucher chỉ cho giảm tối đa 35.000đ. Cộng thêm 20.000đ theo hạng Vàng, KH02 được giảm 55.000đ.
 
 \begin{table}[H]
     \centering
@@ -221,7 +250,19 @@ Với trường hợp 6, tổng giảm đúng bằng $5.000$ (5\% hạng Bạc) 
     \end{tabularx}
 \end{table}
 
-\screenshotplaceholder{Chụp bao quát màn hình SSMS minh họa kết quả thực thi đầy đủ 8 trường hợp trong Phần A của database/tests/test\_2\_4.sql.}{Kết quả kiểm tra \texttt{fn\_TinhTongGiamGiaDonHang} -- trường hợp đúng}
+% \screenshotplaceholder{Chụp bao quát màn hình SSMS minh họa kết quả thực thi đầy đủ 8 trường hợp trong Phần A của database/tests/test\_2\_4.sql.}{Kết quả kiểm tra \texttt{fn\_TinhTongGiamGiaDonHang} -- trường hợp đúng}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+        {Graphics/part2-4-function1-correct.png}
+    \caption{Kết quả kiểm tra \texttt{fn\_TinhTongGiamGiaDonHang} -- trường hợp đúng}
+    \label{fig:sp-function1-correct}
+\end{figure}
+
+
+
 
 % ---------------------------------------------------------------------
 \reportitem{b. Hàm 2 -- \texttt{dbo.fn\_LayVoucherKhaDungChoDonHang}}
@@ -231,13 +272,13 @@ Với trường hợp 6, tổng giảm đúng bằng $5.000$ (5\% hạng Bạc) 
     \item \textbf{Màn hình ứng dụng liên quan:} Màn hình \textbf{Thực đơn, Giỏ hàng \& Đặt hàng} (\texttt{/dat-hang}, khu vực \textit{Áp dụng Voucher từ ví} trong Drawer Giỏ hàng).
 \end{itemize}
 
-\textbf{Mô tả hàm:}
-\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-    \item \textbf{Mục đích \& Usecase:} Hỗ trợ giao diện giỏ hàng lọc chính xác từng voucher \texttt{ChuaSuDung} trong ví của khách đặt đơn \texttt{@MaDonHang}, cho biết voucher nào được phép chọn, dự kiến giảm bao nhiêu tiền và lý do chi tiết nếu không đủ điều kiện áp dụng (bao gồm kiểm tra cả phạm vi chi nhánh và phạm vi sản phẩm trong giỏ). \textit{(Hàm này thay thế cho phiên bản \texttt{fn\_TinhTongUuDaiViVoucher} trước đó được tạm comment trong \texttt{08\_functions.sql} để tăng tính thực dụng khi tích hợp với màn hình \texttt{/dat-hang}).}
-    \item \textbf{Xử lý điều kiện \& vòng lặp:} Đầu tiên kiểm tra đơn hợp lệ (tồn tại, có \texttt{MaKH}, \texttt{TongTien > 0}, chưa hoàn thành/thanh toán). Tiếp đó mở \texttt{CURSOR cur\_VoucherVi} và lặp \texttt{WHILE @@FETCH\_STATUS = 0} qua toàn bộ voucher \texttt{ChuaSuDung} của \texttt{@MaKH}; trong mỗi bước lặp sử dụng chuỗi \texttt{IF / ELSE IF / ELSE} kiểm tra tuần tự: (1) hạn sử dụng, (2) hiệu lực thời gian chiến dịch, (3) hạng hội viên thuộc chiến dịch, (4) chi nhánh trong \texttt{ChiNhanhApDungDuocVoucher}, (5) sản phẩm khớp \texttt{DongDonHang} trong \texttt{SanPhamApDungDuocVoucher}, và (6) giá trị đơn tối thiểu \texttt{DieuKienApDung}; nếu hợp lệ thì tính \texttt{MucGiamDuKien} và chèn vào bảng trả về \texttt{@KetQua}.
-\end{itemize}
+Khi khách mở ví voucher trong giỏ hàng, hàm nhận mã đơn và trả về một dòng cho mỗi phiếu chưa dùng trong ví. Khách có thể xem phiếu nào dùng được cho giỏ hiện tại và vì sao các phiếu còn lại chưa dùng được.
+\begin{enumerate}[leftmargin=1.7em,itemsep=2pt]
+    \item Hàm trả về bảng rỗng nếu không tìm thấy đơn, đơn của khách vãng lai, tiền hàng bằng 0 hoặc đơn đã hoàn thành hay đã thanh toán. Với đơn hợp lệ, vòng lặp xét từng phiếu theo hạn dùng, chiến dịch, hạng hội viên, chi nhánh, món trong giỏ và giá trị đơn tối thiểu.
+    \item Đọc cột \texttt{CoTheApDung} trước. Giá trị 1 nghĩa là khách có thể chọn phiếu và xem số tiền giảm ở \texttt{MucGiamDuKien}. Giá trị 0 nghĩa là phiếu vẫn hiện trong ví, với mức giảm 0đ và lý do đầu tiên khiến phiếu chưa dùng được.
+\end{enumerate}
 
-\flowchartplaceholder{Chèn ảnh Flowchart xử lý của hàm fn\_LayVoucherKhaDungChoDonHang (tham khảo sơ đồ Mermaid trong docs/2.4.md mục 2.4.b, gồm kiểm tra DonHang hợp lệ, CURSOR duyệt ví voucher, chuỗi IF/ELSE kiểm tra HSD -> Chiến dịch/Hạng -> Chi nhánh -> Sản phẩm -> Đơn tối thiểu và INSERT @KetQua).}{Flowchart xử lý Hàm 2 -- \texttt{fn\_LayVoucherKhaDungChoDonHang}}
+\input{Graphics/part2-4-available-vouchers-flowchart.tex}
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
     \item \textbf{Input:} \texttt{@MaDonHang VARCHAR(20)} -- Mã đơn hàng đang chọn món trên giỏ hàng.
@@ -363,7 +404,19 @@ GO
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc tạo hàm:}
 Hàm \texttt{dbo.fn\_LayVoucherKhaDungChoDonHang} sau khi biên dịch thành công hiển thị tại \textit{AssignmentDB $\rightarrow$ Programmability $\rightarrow$ Functions $\rightarrow$ Table-valued Functions}.
 
-\screenshotplaceholder{Chụp bao quát màn hình SSMS minh họa việc tạo thành công dbo.fn\_LayVoucherKhaDungChoDonHang (Object Explorer mở rộng Table-valued Functions + Query + Messages).}{Kết quả tạo Hàm \texttt{fn\_LayVoucherKhaDungChoDonHang} trên DBMS}
+% \screenshotplaceholder{Chụp bao quát màn hình SSMS minh họa việc tạo thành công dbo.fn\_LayVoucherKhaDungChoDonHang (Object Explorer mở rộng Table-valued Functions + Query + Messages).}{Kết quả tạo Hàm \texttt{fn\_LayVoucherKhaDungChoDonHang} trên DBMS}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+        {Graphics/part2-4-function2-create.png}
+    \caption{Kết quả tạo Hàm \texttt{fn\_LayVoucherKhaDungChoDonHang} trên DBMS}
+    \label{fig:sp-function2-create}
+\end{figure}
+
+
+
 
 \paragraph{Các câu lệnh thực thi hàm trường hợp báo lỗi / đầu vào không hợp lệ:}
 \begin{sqlcode}
@@ -377,10 +430,22 @@ UNION ALL
 SELECT N'DH001', * FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH001'); -- Đơn đã hoàn thành/thanh toán
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc kiểm tra hàm (trường hợp không hợp lệ và dữ liệu mẫu liên quan):}
+\paragraph{Kết quả khi dữ liệu không hợp lệ}
 Khi truyền mã đơn \texttt{NULL}, mã không tồn tại (\texttt{DH999}), đơn khách vãng lai (\texttt{DH006}, \texttt{MaKH IS NULL}), hoặc đơn đã hoàn tất (\texttt{DH001}), hàm đều trả về bảng rỗng \texttt{0} dòng, bảo đảm không hiển thị nhầm voucher cho các đơn không hợp lệ.
 
-\screenshotplaceholder{Chụp màn hình SSMS chạy mục 1 của Phần B trong test\_2\_4.sql (bảng kết quả 0 dòng) kèm dữ liệu mẫu bảng DonHang (DH001, DH006) để đối chiếu.}{Kết quả kiểm tra \texttt{fn\_LayVoucherKhaDungChoDonHang} -- trường hợp không hợp lệ và dữ liệu mẫu}
+% \screenshotplaceholder{Chụp màn hình SSMS chạy mục 1 của Phần B trong test\_2\_4.sql (bảng kết quả 0 dòng) kèm dữ liệu mẫu bảng DonHang (DH001, DH006) để đối chiếu.}{Kết quả kiểm tra \texttt{fn\_LayVoucherKhaDungChoDonHang} -- trường hợp không hợp lệ và dữ liệu mẫu}
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+        {Graphics/part2-4-function2-error.png}
+    \caption{Kết quả kiểm tra \texttt{fn\_LayVoucherKhaDungChoDonHang} -- trường hợp không hợp lệ và dữ liệu mẫu}
+    \label{fig:sp-function2-error}
+\end{figure}
+
+
+
 
 \paragraph{Các câu lệnh thực thi hàm trường hợp đúng:}
 \begin{sqlcode}
@@ -409,8 +474,8 @@ BEGIN TRAN;
 ROLLBACK TRAN;
 \end{sqlcode}
 
-\paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa cho việc thực hiện kiểm tra hàm (trường hợp đúng):}
-Với đơn \texttt{DH007} (\texttt{35.000}đ), cả 3 voucher trong ví \texttt{KH01} được trả về cùng lý do chi tiết vì sao chưa dùng được. Khi nâng đơn lên \texttt{70.000}đ tại \texttt{CN01} với \texttt{SP01/M} (\texttt{DH\_TEST\_KH01}), \texttt{VC\_GIAM20K\#1} chuyển sang hợp lệ (\texttt{CoTheApDung = 1}, \texttt{MucGiamDuKien = 20.000}đ), trong khi \texttt{VC\_GIAM25PCT\#2} vẫn bị loại vì \texttt{SP01/M} không nằm trong \texttt{SanPhamApDungDuocVoucher}. Với \texttt{DH\_TEST\_KH02} đặt tại \texttt{CN03}, \texttt{VC\_GIAM25PCT\#1} bị chặn đúng theo \texttt{ChiNhanhApDungDuocVoucher}, còn \texttt{VC\_GIOIHAN\#1} (không giới hạn chi nhánh/món) hợp lệ và giảm \texttt{30.000}đ (xem Bảng~\ref{tab:ket-qua-fn2}).
+\paragraph{Kết quả trên dữ liệu mẫu}
+Ở đơn DH007, tiền hàng là 35.000đ. Phiếu giảm 20.000đ yêu cầu mua ít nhất 60.000đ nên vẫn hiện trong ví với mức giảm 0đ. Ở đơn thử 70.000đ tại cùng chi nhánh, cũng mua món SP01 cỡ M, phiếu này đã dùng được. Phiếu giảm 25\% vẫn chưa dùng được vì SP01 cỡ M nằm ngoài danh sách món áp dụng. Bảng dưới ghi thêm trường hợp chi nhánh CN03 để đối chiếu.
 
 \begin{table}[H]
     \centering
@@ -431,4 +496,15 @@ Với đơn \texttt{DH007} (\texttt{35.000}đ), cả 3 voucher trong ví \texttt
     \end{tabularx}
 \end{table}
 
-\screenshotplaceholder{Chụp bao quát màn hình SSMS hiển thị bảng kết quả trả về của DH007, DH\_TEST\_KH01 và DH\_TEST\_KH02 trong Phần B của database/tests/test\_2\_4.sql.}{Kết quả kiểm tra \texttt{fn\_LayVoucherKhaDungChoDonHang} -- trường hợp đúng}
+% \screenshotplaceholder{Chụp bao quát màn hình SSMS hiển thị bảng kết quả trả về của DH007, DH\_TEST\_KH01 và DH\_TEST\_KH02 trong Phần B của database/tests/test\_2\_4.sql.}{Kết quả kiểm tra \texttt{fn\_LayVoucherKhaDungChoDonHang} -- trường hợp đúng}
+
+
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+        {Graphics/part2-4-function2-correct.png}
+    \caption{Kết quả kiểm tra \texttt{fn\_LayVoucherKhaDungChoDonHang} -- trường hợp đúng}
+    \label{fig:sp-function2-correct}
+\end{figure}

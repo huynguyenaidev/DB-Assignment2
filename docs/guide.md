@@ -167,22 +167,23 @@ SELECT GETDATE() AS NgayGioServer;
 ## 6. Mục 2.3 — 2 Thủ tục có điều kiện & vòng lặp (2.5đ)
 
 ### Thao tác trong SSMS
-1. Mở [`database/sql/07_procedures.sql`](../database/sql/07_procedures.sql) → nhấn **`F5`** để tạo `sp_DoiDiemVaNangHang` và `sp_BaoCaoHoatDongHoiVien`.
+1. Mở [`database/sql/07_procedures.sql`](../database/sql/07_procedures.sql) → nhấn **`F5`** để tạo `sp_DoiDiemLayVoucher` và `sp_BaoCaoHoatDongHoiVien`.
 2. Mở [`database/tests/test_2_3.sql`](../database/tests/test_2_3.sql):
-   - **Phần A (`sp_DoiDiemVaNangHang`):**
+   - **Phần A (`sp_DoiDiemLayVoucher`):**
      - Kiểm tra 7 mã lỗi `50051–50057` trên tab **Messages**.
      - Chạy trường hợp đúng cho `KH04` đổi `2` voucher `VC_GIAM20K`: xác nhận kết quả trước (`DiemThuong = 200`, mới có hạng `H01`, chưa có voucher) và sau (`DiemThuong = 100`, `SoHangMoiDuocNang = 0`, sinh 2 voucher `ID = 4, 5`; phần đồng bộ hạng tự động đã tách sang trigger `trg_KhachHang_DongBoHang` trong [`09_app_triggers.sql`](../database/sql/09_app_triggers.sql)).
      - Chạy tiếp 2 lệnh cuối Phần A để khôi phục lại trạng thái gốc của `KH04`.
    - **Phần B (`sp_BaoCaoHoatDongHoiVien`):**
      - Kiểm tra 2 mã lỗi `50061` (`KH999`) và `50062` (`TuNgay > DenNgay`).
-     - Chạy 4 trường hợp đúng và đối chiếu với bảng kết quả trong [2.3.md](./2.3.md):
-       - `KH02` (2026): 2 đơn (`DH003`, `DH002`), tổng `2.539.000đ`, giảm `50.000đ`, *Khách hàng VIP*.
-       - `KH01` (2026): 1 đơn (`DH001`), tổng `89.000đ`, giảm `20.000đ`, *Khách hàng tiềm năng* (đã lọc bỏ `DH007` chưa thanh toán và `DH008` năm 2025).
+     - Chạy 5 trường hợp đúng và đối chiếu với bảng kết quả trong [2.3.md](./2.3.md):
+       - `KH02` (2026): 2 đơn (`DH003`, `DH002`), tổng `2.539.000đ`, giảm hạng 253.900đ, voucher 50.000đ, còn 2.235.100đ, *Khách hàng VIP*.
+       - `KH01` (2026): 1 đơn (`DH001`), tổng `89.000đ`, giảm hạng 4.450đ, voucher 20.000đ, còn 64.550đ, *Khách hàng tiềm năng* (đã lọc bỏ `DH007` chưa thanh toán và `DH008` năm 2025).
        - `KH04` (2026): 1 đơn (`DH005`), tổng `272.000đ`, *Đơn trung bình*.
+       - `KH01` (2025): DH008 có trước lần lên hạng đầu tiên, thực trả 64.000đ.
        - `KH03` (2025): 0 đơn, *Chưa phát sinh giao dịch*.
 
 ### Ảnh cần chụp cho Mục 2.3 (chèn vào [2.3.md](./2.3.md))
-- [ ] **2.3.a:** Ảnh tạo `sp_DoiDiemVaNangHang` (bao quát SSMS) + ảnh báo lỗi `50051–50057` + ảnh chạy đúng `KH04` kèm bảng `KhachHang`, `ThuocHang`, `VoucherCaNhan` trước & sau.
+- [ ] **2.3.a:** Ảnh tạo `sp_DoiDiemLayVoucher` (bao quát SSMS) + ảnh báo lỗi `50051–50057` + ảnh chạy đúng `KH04` kèm bảng `KhachHang`, `ThuocHang`, `VoucherCaNhan` trước & sau.
 - [ ] **2.3.b:** Ảnh tạo `sp_BaoCaoHoatDongHoiVien` + ảnh báo lỗi `50061–50062` + ảnh chạy đúng các trường hợp `KH02`, `KH01`, `KH04`, `KH03`.
 
 ---
@@ -193,7 +194,7 @@ SELECT GETDATE() AS NgayGioServer;
 1. Mở [`database/sql/08_functions.sql`](../database/sql/08_functions.sql) → nhấn **`F5`** để tạo `dbo.fn_TinhTongGiamGiaDonHang` (Scalar) và `dbo.fn_LayVoucherKhaDungChoDonHang` (Table-Valued).
    - Kiểm tra trong *Object Explorer*: `AssignmentDB → Programmability → Functions → Scalar-valued Functions` và `Table-valued Functions`.
 2. Mở [`database/tests/test_2_4.sql`](../database/tests/test_2_4.sql) → nhấn **`F5`** (hoặc chạy riêng Phần A và Phần B):
-   - **Phần A (`fn_TinhTongGiamGiaDonHang`):** Đối chiếu đủ 8 dòng kết quả (`0`, `0`, `5.000`, `2.000`, `5.000`, `50.000`, `25.000`, `55.000`) khớp [2.4.md](./2.4.md).
+   - **Phần A (`fn_TinhTongGiamGiaDonHang`):** Kiểm tra cặp `KhachVangLai = 0` và `ChuVoucher = 25000`, sau đó đối chiếu 8 dòng kết quả (`0`, `0`, `5.000`, `2.000`, `5.000`, `50.000`, `25.000`, `55.000`) khớp [2.4.md](./2.4.md).
    - **Phần B (`fn_LayVoucherKhaDungChoDonHang`):** Đối chiếu các case biên/lỗi trả bảng rỗng (`NULL`, `DH999`, `DH006`, `DH001`), đơn mẫu `DH007` (3 dòng `CoTheApDung = 0` kèm lý do) và 2 kịch bản trong `BEGIN TRAN ... ROLLBACK` (`DH_TEST_KH01` kiểm tra sản phẩm/hết hạn, `DH_TEST_KH02` kiểm tra chi nhánh `CN03`).
 
 ### Ảnh cần chụp cho Mục 2.4 (chèn vào [2.4.md](./2.4.md))
@@ -201,6 +202,19 @@ SELECT GETDATE() AS NgayGioServer;
 - [ ] **2.4.b:** Ảnh tạo `fn_LayVoucherKhaDungChoDonHang` + ảnh kết quả trường hợp không hợp lệ và bảng kết quả của `DH007`, `DH_TEST_KH01`, `DH_TEST_KH02`.
 
 ---
+
+### Đối chiếu ảnh SSMS của 2.3.b và 2.4.a
+
+Các ảnh nằm trong `report/Graphics/`. Chạy lại phần định nghĩa đối tượng trước khi chụp kết quả.
+
+| Ảnh | Nội dung cần thấy |
+| --- | --- |
+| `part2-3-create_procedures_2.png` | Tạo lại `sp_BaoCaoHoatDongHoiVien` từ `07_procedures.sql`. |
+| `part2-3-procedure2-correct.png` | Năm lệnh EXEC cuối phần B của `test_2_3.sql`. Đối chiếu KH02 năm 2026 (2.235.100đ), KH01 năm 2026 (64.550đ) và KH01 năm 2025 (64.000đ). |
+| `part2-4-function1-create.png` | Tạo lại `fn_TinhTongGiamGiaDonHang` từ `08_functions.sql`. |
+| `part2-4-function1-error.png` | Chạy phần dữ liệu mẫu, câu SELECT so sánh chủ ví và khách vãng lai, và các ca 1–5 của `test_2_4.sql`. Để thấy rõ dòng đối chứng 0đ / 25.000đ. |
+
+Giữ ảnh lỗi 50061–50062 của 2.3.b, ảnh các ca 6–8 của 2.4.a và toàn bộ ảnh của 2.3.a, 2.4.b.
 
 ## 7.1. Trigger bổ trợ Phần 3 — Tự động đồng bộ hạng hội viên (`09_app_triggers.sql`)
 
