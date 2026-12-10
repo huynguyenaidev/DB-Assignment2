@@ -31,7 +31,7 @@ Nạp SQL 01 \ensuremath{\rightarrow} 02 \ensuremath{\rightarrow} 03 \ensuremath
 \paragraph{Mô tả thủ tục}
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
 \item \textbf{Mục đích:} Thêm mới một phiên bản sản phẩm \texttt{(MaSanPham, size)} vào bảng chính \texttt{SanPham}, đồng thời ghi nhận mức giá niêm yết ban đầu vào \texttt{LichSuGia} (ngày hiệu lực là ngày hiện tại) và khởi tạo đúng 1 bản ghi chuyên biệt ở bảng con (\texttt{DoUong}, \texttt{DoAn}, \texttt{Topping} hoặc \texttt{Combo}) trong cùng một giao tác (\texttt{TRANSACTION}) nhằm đảm bảo tính toàn vẹn phân hoạch (disjoint + total specialization của \texttt{SanPham} theo EERD BTL1).
-\item \textbf{Usecase / yêu cầu chức năng (BTL1):} Mục \textbf{2.2.3 – Phân hệ Quản lý Thực đơn, Sản phẩm và Giá bán} (\textit{Quản lý danh mục và thông tin món}; \textit{Thiết lập quy định món chuyên biệt}).
+\item \textbf{Usecase / yêu cầu chức năng (BTL1):} Mục \textbf{2.2.3 – Phân hệ Quản lý Thực đơn, Sản phẩm và Giá bán}: \textit{Quản lý danh mục và thông tin món} – thêm phiên bản món với tên, mô tả, danh mục và giá niêm yết ban đầu; \textit{Thiết lập quy định món chuyên biệt} – khởi tạo thuộc tính tương ứng như dung tích thức uống, định lượng và hạn sử dụng đồ ăn hoặc trọng lượng topping. Với Combo, thủ tục chỉ tạo bản ghi gói, chưa cấu hình các món thành phần.
 \item \textbf{Màn hình sử dụng:} \texttt{/\allowbreak{}quan-ly-san-pham} – Modal \textbf{Thêm Sản phẩm mới} (khi bấm nút \texttt{+ Thêm món mới} ở chế độ \textit{Thực đơn chung Toàn chuỗi}).
 \end{itemize}
 
@@ -281,7 +281,7 @@ Trước khi thêm, truy vấn sản phẩm \texttt{SP99} không trả về dòn
 \item \textbf{Phạm vi cập nhật:} Không đổi khóa \texttt{(MaSanPham, size)}, loại sản phẩm hoặc thông số bảng con. Các tham số tùy chọn không mang nghĩa “giữ nguyên”: bỏ qua \texttt{@MoTa} / \texttt{@Nhan} sẽ ghi \texttt{NULL}, bỏ qua \texttt{@GiaGiamThem} sẽ ghi \texttt{0}; riêng \texttt{@MucGiaApDung = NULL} không ghi lịch sử giá.
 \item \textbf{Chọn giá kiểm tra:} Ưu tiên giá mới được truyền; nếu không có, lấy mốc gần nhất có \texttt{NgayCoHieuLuc \textless{}= hôm nay}. Khi không tìm thấy, SQL 05 lấy mốc mới nhất không giới hạn ngày (có thể là giá tương lai); nếu không có lịch sử giá, kết quả là \texttt{NULL} và bỏ qua kiểm tra \texttt{50015}.
 \item \textbf{Lịch sử giá:} Khóa chính \texttt{LichSuGia(MaSanPham, size, NgayCoHieuLuc)} trong SQL 01 chỉ lưu một giá mỗi ngày cho một phiên bản. Thay đổi giá nhiều lần cùng ngày ghi đè mốc hôm nay, không lưu từng lần thay đổi trong ngày; các mốc ngày khác được giữ nguyên.
-\item \textbf{Usecase / yêu cầu chức năng (BTL1):} Mục \textbf{2.2.3} (\textit{Quản lý danh mục và thông tin món}; \textit{Theo dõi biến động giá bán}).
+\item \textbf{Usecase / yêu cầu chức năng (BTL1):} Mục \textbf{2.2.3}: \textit{Quản lý danh mục và thông tin món} – chỉnh sửa tên, mô tả, nhãn, danh mục và mức giảm thêm của phiên bản món; \textit{Theo dõi biến động giá bán} – ghi mức giá niêm yết mới theo ngày áp dụng, giữ các mốc giá của những ngày trước để đối chiếu.
 \item \textbf{Màn hình sử dụng:} \texttt{/\allowbreak{}quan-ly-san-pham} – Modal \textbf{Cập nhật Sản phẩm} (nút \texttt{Sửa} trên bảng danh sách sản phẩm).
 \end{itemize}
 

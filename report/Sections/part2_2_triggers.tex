@@ -33,7 +33,7 @@ Chạy riêng từng lệnh dự kiến báo lỗi, hoặc dùng \href{\detokeni
 
 \paragraph{Mô tả trigger}
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-\item \textbf{Mục đích \& Usecase (BTL1):} Phục vụ Mục \textbf{2.2.5 – Phân hệ Chi nhánh, Nhân sự và Báo cáo đánh giá} (\textit{Điều phối và xếp lịch ca làm việc}, màn hình BTL1 Mục \textbf{3.2.3}), đảm bảo tính hợp lý của lịch trực và bảo toàn dữ liệu chấm công:
+\item \textbf{Mục đích \& Usecase (BTL1):} Mục \textbf{2.2.5 – Phân hệ Chi nhánh, Nhân sự và Báo cáo đánh giá}: \textit{Điều phối và xếp lịch ca làm việc} – phân công nhân viên theo ngày, ca và chi nhánh, kèm vai trò và trạng thái ca (màn hình BTL1 Mục \textbf{3.2.3}). Trigger bổ sung các kiểm tra để lịch trực hợp lý và bảo toàn dữ liệu ca đã hoàn thành:
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
 \item \textbf{Bảo toàn lịch sử chấm công (\texttt{UPDATE} / \texttt{DELETE}):} Không cho phép sửa hoặc xóa bản ghi phân công ca đã hoàn thành (\texttt{deleted.TrangThai = 'DaHoanThanh'}).
 \item \textbf{Giới hạn số ca hoạt động/ngày (\texttt{INSERT} / \texttt{UPDATE}):} Mỗi nhân viên trong cùng một \texttt{NgayTruc} chỉ được phân công \textbf{tối đa 2 ca hoạt động} (không tính các ca có \texttt{TrangThai = 'DaHuy'}) để tránh quá tải lao động.
@@ -175,7 +175,7 @@ Hai ca hợp lệ của \texttt{NV01} ngày \texttt{2026-12-10} được thêm t
 
 \paragraph{Mô tả trigger}
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-\item \textbf{Mục đích \& Usecase (BTL1):} Phục vụ Mục \textbf{2.2.1 – Phân hệ Khách hàng} (\textit{Quản lý giỏ hàng và áp dụng khuyến mãi}; \textit{Tạo đơn và theo dõi trạng thái đơn hàng}). Khi khách hàng thêm món vào giỏ (\texttt{INSERT DongDonHang}), tăng/giảm số lượng món (\texttt{UPDATE DongDonHang}) hoặc xóa món khỏi giỏ (\texttt{DELETE DongDonHang}) trên màn hình \texttt{/\allowbreak{}dat-hang}:
+\item \textbf{Mục đích \& Usecase (BTL1):} Mục \textbf{2.2.1 – Phân hệ Khách hàng}: \textit{Quản lý giỏ hàng và áp dụng khuyến mãi} – cập nhật thành tiền hàng khi thêm món, đổi số lượng hoặc xóa món, chưa tính phần giảm trừ voucher; \textit{Tạo đơn và theo dõi trạng thái đơn hàng} – bảo toàn chi tiết của đơn đã hoàn thành hoặc đã thanh toán. Trên màn hình \texttt{/\allowbreak{}dat-hang}, các thay đổi ở \texttt{DongDonHang} kích hoạt trigger để:
 \begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
 \item Trigger kiểm tra chéo sang bảng \texttt{DonHang}: nếu đơn hàng đã hoàn thành (\texttt{TrangThaiDon = 'HoanThanh'}) hoặc đã thanh toán (\texttt{TrangThaiThanhToan = 'DaThanhToan'}) thì \textbf{từ chối thao tác và \texttt{ROLLBACK}} để bảo toàn tính bất biến của hóa đơn đã chốt.
 \item Tự động tính lại \texttt{SUM(SoLuong * DonGia)} từ bảng \texttt{DongDonHang} và cập nhật vào cột dẫn xuất \texttt{DonHang.TongTien} cho toàn bộ các đơn hàng bị ảnh hưởng (nếu xóa hết dòng trong đơn thì \texttt{TongTien} tự động về \texttt{0}).
