@@ -1,0 +1,98 @@
+% Mô hình đề xuất, không thuộc lược đồ hoặc mã nguồn hiện hành.
+\clearpage
+\subsection{Mô hình thử nghiệm: mẫu tùy chọn dùng chung}
+
+\paragraph{Phạm vi và động cơ.}
+Do các lý do về phạm vi làm việc và yêu cầu đề bài, \texttt{DongDonHang.GhiChu} lưu tự do các yêu cầu như ``ít đá'', ``không đá'', hoặc không đường, ít đường, 30\% đường, 50\% đường,... không thể bảo đảm lựa chọn hợp lệ, tính phụ thu nhất quán, thống kê chính xác, và setup hàng loạt khi có thay đổi. Để giải quyết vấn đề trên, thành viên đề xuất thử nghiệm cách giải quyết như sau:
+
+\begin{itemize}[leftmargin=1.5em]
+\item Tạo các nhóm "modifier" mẫu (ví dụ nhóm mức đá, nhóm topping) và các lựa chọn trong nhóm.
+\item Gắn nhóm cho biến thể sản phẩm; mỗi biến thể có thể gắn nhiều nhóm, nhưng cùng một nhóm chỉ gắn một lần.
+\item Quy định số lựa chọn tối thiểu và tối đa cho mỗi nhóm, chẳng hạn chọn đúng một mức đá hoặc chọn tối đa ba loại topping.
+\item Cho phép nhiều biến thể sản phẩm dùng chung một nhóm mẫu; khi cập nhật nhóm, thay đổi áp dụng cho tất cả biến thể đang sử dụng.
+\item Cho phép lựa chọn có phụ thu và liên kết lựa chọn topping với sản phẩm topping tương ứng.
+\item Ghi nhận lựa chọn, số lượng và giá tại thời điểm chốt đơn; các thay đổi về sau không làm thay đổi lịch sử đơn hàng.
+\item Kiểm tra lựa chọn hợp lệ và tình trạng topping tại chi nhánh trước khi chốt đơn; giữ ghi chú cho các yêu cầu ngoại lệ.
+\end{itemize}
+
+\paragraph{Phạm vi thử nghiệm.}
+Các bảng và câu lệnh dưới đây chỉ là thiết kế đề xuất, chưa được thêm vào cơ sở dữ liệu hoặc ứng dụng hiện hành. Trong mô hình hiện tại, \texttt{DoAn\_Topping} và \texttt{DoUong\_Topping} quy định topping tương thích cho từng loại món; \texttt{Topping} đồng thời là một phân loại của \texttt{SanPham}. Mô hình mới dùng cùng một cơ chế nhóm modifier cho cả lựa chọn pha chế và topping, nhưng vẫn giữ danh tính sản phẩm của topping.
+
+\paragraph{Lược đồ quan hệ đề xuất.}
+\begin{itemize}[leftmargin=1.5em]
+\item \texttt{NhomTuyChon(MaNhom, TenNhom, SoChonToiThieu, SoChonToiDa, TrangThai)}: PK là \texttt{MaNhom}. Mỗi nhóm là một mẫu dùng chung, lưu tên, trạng thái và giới hạn số loại lựa chọn khác nhau được chọn.
+\item \texttt{TuyChon(MaTuyChon, MaNhom, TenTuyChon, GiaCongThem, ThuTu, TrangThai, MaTopping, SizeTopping)}: PK là \texttt{MaTuyChon}, \texttt{MaNhom} là FK đến nhóm. Cặp \texttt{(MaTopping, SizeTopping)} hoặc cùng NULL cho lựa chọn thông thường, hoặc cùng khác NULL và là FK đến \texttt{Topping(MaSanPham, size)}. \texttt{GiaCongThem} là phụ thu cho một đơn vị lựa chọn, kể cả topping; không cộng thêm giá bán lẻ của topping.
+\item \texttt{SanPham\_NhomTuyChon(MaSanPham, size, MaNhom)}: PK gồm ba cột; hai cột đầu là FK đến \texttt{SanPham(MaSanPham, size)}, cột cuối là FK đến nhóm. Bảng này thể hiện quan hệ nhiều--nhiều giữa biến thể sản phẩm và nhóm mẫu.
+\item \texttt{DongDonHang\_TuyChon(MaDonHang, STTDong, MaTuyChon, SoLuong, TenNhomLucDat, TenTuyChonLucDat, GiaCongThemLucDat)}: PK gồm ba cột đầu; \texttt{(MaDonHang, STTDong)} là FK đến \texttt{DongDonHang} và \texttt{MaTuyChon} là FK đến lựa chọn. \texttt{SoLuong} là số đơn vị của lựa chọn trên mỗi sản phẩm trong dòng; tên và giá phụ thu là bản chụp khi chốt đơn.
+\end{itemize}
+Một nhóm mức đá có giới hạn 1--1 và các lựa chọn bình thường, ít đá, không đá. Một nhóm topping có giới hạn 0--3 và các lựa chọn liên kết tới trân châu, thạch dừa, v.v. Giới hạn 3 đếm ba loại topping khác nhau, không giới hạn tổng số phần. 
+
+\paragraph{Quy tắc xử lý và bảo toàn lịch sử.}
+\begin{itemize}[leftmargin=1.5em]
+\item Dùng \texttt{CHECK} để bảo đảm $0 \leq$ tối thiểu $\leq$ tối đa, số lượng $>0$, phụ thu $\geq 0$ và hai cột topping cùng NULL hoặc cùng khác NULL. PK ngăn một lựa chọn xuất hiện hai lần trên cùng dòng; số phần được thể hiện bằng \texttt{SoLuong}.
+\item Khi chốt đơn, kiểm tra từng nhóm đang hoạt động gắn với biến thể, kể cả nhóm chưa được chọn: số loại lựa chọn phải nằm trong giới hạn. Mỗi lựa chọn phải thuộc nhóm hợp lệ, đang hoạt động; topping liên kết phải có trạng thái \texttt{ConMon} tại chi nhánh trong \texttt{ChiNhanhBaoGomSP}. Nếu nhóm bắt buộc không đủ lựa chọn khả dụng, không cho chốt món.
+\item Kiểm tra, xác định giá, ghi bản chụp và cập nhật đơn giá dòng trong cùng giao tác, với cơ chế kiểm soát đồng thời thích hợp để cấu hình hoặc tình trạng bán không đổi giữa lúc kiểm tra và ghi. Khi giỏ hàng thay đổi, tính lại giá từ giá cơ bản đã chụp và các phụ thu hiện hành, không cộng dồn vào đơn giá cũ; khi chốt đơn xác thực và chụp lại giá. Đơn đã chốt dùng tên, số lượng và giá đã lưu, không lấy lại tên hay giá hiện tại; không cho sửa giá hoặc lựa chọn đã chốt. Ngừng hoạt động thay vì xóa lựa chọn đã được đơn hàng tham chiếu.
+\item Một dòng có nhiều đơn vị áp dụng cùng cấu hình cho mọi đơn vị; hai ly cùng loại nhưng khác mức đá cần hai dòng riêng. \texttt{GhiChu} vẫn dùng cho yêu cầu ngoại lệ; ghi chú cũ không tự động trở thành dữ liệu có cấu trúc.
+\end{itemize}
+
+\paragraph{Ánh xạ và ảnh hưởng dự kiến.}
+\begin{itemize}[leftmargin=1.5em]
+\item Với mỗi biến thể đồ ăn hoặc đồ uống, tập topping hiện có trong \texttt{DoAn\_Topping} hoặc \texttt{DoUong\_Topping} được chuyển thành các lựa chọn trong nhóm topping gắn với biến thể đó. Các biến thể có cùng tập và quy tắc có thể chia sẻ một nhóm. Đối chiếu toàn bộ cặp tương thích sau chuyển đổi trước khi ngừng dùng hai bảng cũ; không duy trì hai nguồn cấu hình độc lập.
+
+\item Giữ nguyên bảng sản phẩm, topping, size và lịch sử giá sản phẩm. Giá modifier là cấu hình riêng, do đó cần xác định và nhập giá phụ thu khi chuyển đổi. Thay đổi nhóm mẫu ảnh hưởng các biến thể đang gắn nhóm và đơn đặt sau đó, không thay đổi đơn đã chốt.
+
+\item Các chức năng thực đơn, giỏ hàng, xác thực đơn, tính tiền và thống kê cần được điều chỉnh nếu triển khai; dữ liệu và logic hiện hành không tự động hỗ trợ các bảng đề xuất. Các thao tác thêm, sửa hoặc xóa modifier phải cập nhật lại đơn giá dòng và kích hoạt tính lại tổng trong cùng giao tác; chỉ thêm bảng modifier sẽ không tự cập nhật tổng. Các đường ghi trực tiếp cần dùng chung quy trình này để tránh dữ liệu không nhất quán.
+
+\item \texttt{ComboBaoGomSP} mô tả thành phần combo nhưng chưa xác định lựa chọn cho từng thành phần trong dòng đơn. Muốn tùy chỉnh riêng từng món trong combo cần thêm mô hình thành phần của dòng đơn; thiết kế hiện tại chỉ gắn modifier trực tiếp vào dòng combo.
+\end{itemize}
+
+\paragraph{Ví dụ truy vấn thực đơn.}
+Các câu T-SQL dưới đây giả định các bảng đề xuất đã được tạo trong môi trường thử nghiệm, không chạy trực tiếp trên lược đồ cơ sở hiện tại. Truy vấn liệt kê lựa chọn đang hoạt động cho biến thể và chi nhánh; topping không có hàng tại chi nhánh bị loại. Tính khả dụng vẫn phải kiểm tra lại khi chốt đơn.
+\begin{sqlcode}
+DECLARE @MaSP VARCHAR(20) = 'SP01', @Size VARCHAR(20) = 'M',
+        @ChiNhanh VARCHAR(20) = 'CN01';
+SELECT n.MaNhom, n.TenNhom, n.SoChonToiThieu, n.SoChonToiDa,
+       t.MaTuyChon, t.TenTuyChon, t.GiaCongThem
+FROM dbo.SanPham_NhomTuyChon AS sn
+JOIN dbo.NhomTuyChon AS n ON n.MaNhom = sn.MaNhom
+JOIN dbo.TuyChon AS t ON t.MaNhom = n.MaNhom
+WHERE sn.MaSanPham = @MaSP AND sn.size = @Size
+  AND n.TrangThai = 'HoatDong' AND t.TrangThai = 'HoatDong'
+  AND (t.MaTopping IS NULL OR EXISTS (
+      SELECT 1 FROM dbo.ChiNhanhBaoGomSP AS cn
+      WHERE cn.MaChiNhanh = @ChiNhanh
+        AND cn.MaSanPham = t.MaTopping AND cn.size = t.SizeTopping
+        AND cn.TrangThai = 'ConMon'))
+ORDER BY n.MaNhom, t.ThuTu, t.MaTuyChon;
+\end{sqlcode}
+Nếu một nhóm bắt buộc không còn lựa chọn khả dụng, hệ thống phải báo không thể cấu hình món, thay vì bỏ qua yêu cầu bắt buộc.
+
+\paragraph{Quy ước giá và ví dụ tính tiền.}
+Chọn phương án tương thích với cách tính hiện hành: \texttt{DongDonHang.DonGia} là đơn giá cuối cùng của một sản phẩm, đã bao gồm phụ thu modifier. Đề xuất bổ sung \texttt{DongDonHang.DonGiaCoBanLucDat DECIMAL(18,2)} làm bản chụp giá cơ bản sau giảm giá sản phẩm, chưa gồm modifier. Giá cơ bản này được lấy và xác thực từ máy chủ theo giá hiệu lực và quy tắc giảm giá sản phẩm, không tin giá do khách gửi. Các bản chụp phụ thu nằm trong \texttt{DongDonHang\_TuyChon}; không cộng chúng lần nữa khi tính tổng đơn.
+
+Với dòng chưa chốt, mỗi lần cấu hình thay đổi, quy trình ghi trong một giao tác cập nhật các lựa chọn rồi tính lại \texttt{DonGia} từ \texttt{DonGiaCoBanLucDat} và tổng phụ thu, sau đó cập nhật dòng đơn. Trigger hiện hành trên \texttt{DongDonHang} mới được kích hoạt để tính lại \texttt{TongTien}. Khi chốt, quy trình phải kiểm tra lại tính hợp lệ, tình trạng bán và giá, ghi các bản chụp cùng đơn giá cuối rồi chốt đơn trong cùng giao tác. Cần quy định quyền ghi để không có đường cập nhật modifier hoặc đơn giá bỏ qua quy trình này. Đơn cũ không có modifier được ánh xạ giá cơ bản bằng đơn giá cũ, sau khi kiểm tra dữ liệu; không tự suy diễn ghi chú.
+
+Câu SQL minh họa sau giả định đã có các bảng và cột đề xuất; đây chỉ là bước tính giá cho một dòng, không phải thủ tục chốt đơn hoàn chỉnh. Biến đầu vào phải là dòng chưa chốt; thủ tục thực tế cần xác thực, kiểm soát đồng thời và bao toàn bộ thao tác trong giao tác như trên.
+\begin{sqlcode}
+DECLARE @MaDonHang VARCHAR(20) = 'DH001', @STTDong INT = 1;
+
+UPDATE d
+SET DonGia = d.DonGiaCoBanLucDat + COALESCE(p.PhuThu, 0)
+FROM dbo.DongDonHang AS d
+OUTER APPLY (
+    SELECT SUM(x.SoLuong * x.GiaCongThemLucDat) AS PhuThu
+    FROM dbo.DongDonHang_TuyChon AS x
+    WHERE x.MaDonHang = d.MaDonHang AND x.STTDong = d.STTDong
+) AS p
+WHERE d.MaDonHang = @MaDonHang AND d.STTDong = @STTDong;
+
+-- DonGia đã bao gồm phụ thu: không cộng bảng modifier lần nữa.
+SELECT MaDonHang, STTDong, SoLuong, DonGia,
+       SoLuong * DonGia AS ThanhTienTruocGiamDonHang
+FROM dbo.DongDonHang
+WHERE MaDonHang = @MaDonHang AND STTDong = @STTDong;
+\end{sqlcode}
+Ví dụ hai ly có giá cơ bản 30.000 đồng/ly, mỗi ly chọn ít đá miễn phí và hai phần trân châu giá 5.000 đồng/phần. Đơn giá lưu là $30.000 + 2 \times 5.000 = 40.000$ đồng/ly; thành tiền trước giảm giá cấp đơn là $2 \times 40.000 = 80.000$ đồng. Cách lưu này giữ tương thích với phép tính \texttt{SUM(SoLuong * DonGia)} hiện có, với điều kiện mọi thay đổi modifier đều cập nhật đơn giá như trên.
+
+\paragraph{Ảnh hưởng đến khuyến mãi và giới hạn.}
+Vì phụ thu nằm trong \texttt{TongTien}, các phép giảm theo tổng đơn hiện hành có thể giảm cả phụ thu. Đây là quy ước thử nghiệm: nếu nghiệp vụ không cho giảm phụ thu hoặc voucher chỉ áp dụng cho một số sản phẩm, cần thiết kế lại cơ sở tính giảm và kiểm thử riêng trước khi triển khai. Cũng cần kiểm tra lại báo cáo, làm tròn và các luồng hoàn tiền; không mặc định rằng mọi truy vấn hiện hữu đều phản ánh đúng chính sách mới. Các ví dụ trên chưa được thực thi trên cơ sở dữ liệu.
