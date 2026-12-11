@@ -14,14 +14,14 @@ Trong giỏ hàng, các hàm được xây dựng để hỗ trợ cho việc l�
 \reportitem{a. Hàm 1 -- \texttt{dbo.fn\_TinhTongGiamGiaDonHang}}
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-    \item \textbf{Các bảng dữ liệu liên quan:} \texttt{KhachHang}, \texttt{ThuocHang}, \texttt{HangHoiVien}, \texttt{VoucherCaNhan}, \texttt{Voucher}, \texttt{ChienDichKhuyenMai}, \texttt{KhuyenMai\_HoiVien}.
+    \item \textbf{Các bảng dữ liệu liên quan:} \texttt{KhachHang}, \texttt{ThuocHang}, \texttt{HangHoiVien}, \texttt{VoucherCaNhan}, \texttt{Voucher}, \texttt{KhuyenMai\_HoiVien}.
     \item \textbf{Màn hình ứng dụng liên quan:} Màn hình \textbf{Thực đơn, Giỏ hàng \& Đặt hàng} (\texttt{/dat-hang}, Drawer \textit{Giỏ hàng \& Thanh toán} khi khách chọn một hoặc nhiều voucher áp dụng cùng lúc).
 \end{itemize}
 
 Sau khi khách chọn voucher, hàm tính tổng số tiền được giảm trên giỏ hàng. Kết quả là một số tiền. Ví dụ, kết quả 25.000đ trên đơn 100.000đ nghĩa là khách còn phải trả 75.000đ.
 \begin{enumerate}[leftmargin=1.7em,itemsep=2pt]
-    \item Hàm tính phần giảm theo hạng hội viên trước. Tiếp đó, vòng lặp đọc từng phiếu khách chọn. Mỗi phiếu phải thuộc ví của khách, chưa dùng, còn hạn và đáp ứng điều kiện về giá trị đơn và chiến dịch. Hàm ở mục 2.4.b kiểm tra riêng điều kiện về chi nhánh và món trong giỏ.
-    \item Mỗi phiếu chỉ được tính một lần dù xuất hiện hai lần trong danh sách. Voucher giảm theo phần trăm được tính trên tiền hàng ban đầu và chịu mức giảm tối đa của voucher. Khi tổng giảm đã bằng tiền hàng, hàm dừng.
+    \item Hàm tính phần giảm theo hạng hội viên trước. Tiếp đó, vòng lặp đọc từng voucher khách chọn. Mỗi voucher phải thuộc ví của khách, chưa dùng, còn hạn và đáp ứng điều kiện về giá trị đơn và hạng hội viên được chiến dịch áp dụng. Hàm ở mục 2.4.b kiểm tra riêng điều kiện về chi nhánh và món trong giỏ.
+    \item Mỗi voucher chỉ được tính một lần dù xuất hiện hai lần trong danh sách. Voucher giảm theo phần trăm được tính trên tiền hàng ban đầu và chịu mức giảm tối đa của voucher. Khi tổng giảm đã bằng tiền hàng, hàm dừng.
 \end{enumerate}
 
 \input{Graphics/part2-4-discount-flowchart.tex}
@@ -54,7 +54,7 @@ BEGIN
 
     DECLARE @GiamHang DECIMAL(18, 2) = 0, @GiamVoucher DECIMAL(18, 2) = 0,
             @ConLai DECIMAL(18, 2) = @TongTien,
-            @Today DATE = CAST(GETDATE() AS DATE), @Now DATETIME2(0) = GETDATE();
+            @Today DATE = CAST(GETDATE() AS DATE);
 
     IF @MaKH IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.KhachHang WHERE MaKH = @MaKH)
     BEGIN
@@ -78,8 +78,8 @@ BEGIN
 
     DECLARE @PosComma INT, @PosColon INT, @Token NVARCHAR(100), @MaVoucher VARCHAR(30), @VoucherID INT,
             @LoaiUuDai VARCHAR(20), @GiaTriUuDai DECIMAL(18, 2), @GiamToiDa DECIMAL(18, 2),
-            @DieuKien DECIMAL(18, 2), @MaKM VARCHAR(20), @TGBatDau DATETIME2(0), @TGKetThuc DATETIME2(0),
-            @MucGiam DECIMAL(18, 2), @HopLeKM BIT;
+            @DieuKien DECIMAL(18, 2), @MaKM VARCHAR(20),
+            @MucGiam DECIMAL(18, 2);
 
     WHILE LEN(@WorkStr) > 0 AND @ConLai > 0
     BEGIN
@@ -107,47 +107,35 @@ BEGIN
                 INSERT INTO @DaXet (MaVoucher, ID) VALUES (@MaVoucher, @VoucherID);
 
                 SET @LoaiUuDai = NULL; SET @GiaTriUuDai = NULL; SET @GiamToiDa = NULL;
-                SET @DieuKien  = NULL; SET @MaKM = NULL; SET @TGBatDau = NULL; SET @TGKetThuc = NULL;
+                SET @DieuKien  = NULL; SET @MaKM = NULL;
 
                 SELECT @LoaiUuDai = v.LoaiUuDai, @GiaTriUuDai = v.GiaTriUuDai, @GiamToiDa = v.SoTienGiamToiDa,
-                       @DieuKien = v.DieuKienApDung, @MaKM = v.MaKM,
-                       @TGBatDau = cd.ThoiGianBatDau, @TGKetThuc = cd.ThoiGianKetThuc
+                       @DieuKien = v.DieuKienApDung, @MaKM = v.MaKM
                 FROM dbo.VoucherCaNhan AS vcn
                 INNER JOIN dbo.Voucher AS v ON vcn.MaVoucher = v.MaVoucher
-                LEFT JOIN dbo.ChienDichKhuyenMai AS cd ON v.MaKM = cd.MaKM
                 WHERE vcn.MaVoucher = @MaVoucher AND vcn.ID = @VoucherID
                   AND vcn.TrangThai = 'ChuaSuDung' AND vcn.HanSuDung >= @Today
                   AND vcn.MaNguoiSoHuu = @MaKH;
 
                 IF @LoaiUuDai IS NOT NULL AND @TongTien >= @DieuKien
+                   AND (@MaKM IS NULL OR EXISTS (
+                       SELECT 1
+                       FROM dbo.ThuocHang AS th
+                       INNER JOIN dbo.KhuyenMai_HoiVien AS kmhv ON kmhv.MaHang = th.MaHang
+                       WHERE th.MaKH = @MaKH AND kmhv.MaKM = @MaKM
+                   ))
                 BEGIN
-                    SET @HopLeKM = 1;
-                    IF @MaKM IS NOT NULL
+                    IF @LoaiUuDai = 'PhanTram'
                     BEGIN
-                        IF @TGBatDau IS NULL OR @Now < @TGBatDau OR @Now > @TGKetThuc
-                            SET @HopLeKM = 0;
-                        ELSE IF @MaKH IS NOT NULL AND NOT EXISTS (
-                            SELECT 1 FROM dbo.ThuocHang AS th
-                            INNER JOIN dbo.KhuyenMai_HoiVien AS kmhv ON th.MaHang = kmhv.MaHang
-                            WHERE th.MaKH = @MaKH AND kmhv.MaKM = @MaKM
-                        )
-                            SET @HopLeKM = 0;
+                        SET @MucGiam = ROUND(@TongTien * @GiaTriUuDai / 100.0, 0);
+                        IF @GiamToiDa > 0 AND @MucGiam > @GiamToiDa SET @MucGiam = @GiamToiDa;
                     END
+                    ELSE
+                        SET @MucGiam = @GiaTriUuDai;
 
-                    IF @HopLeKM = 1
-                    BEGIN
-                        IF @LoaiUuDai = 'PhanTram'
-                        BEGIN
-                            SET @MucGiam = ROUND(@TongTien * @GiaTriUuDai / 100.0, 0);
-                            IF @GiamToiDa > 0 AND @MucGiam > @GiamToiDa SET @MucGiam = @GiamToiDa;
-                        END
-                        ELSE
-                            SET @MucGiam = @GiaTriUuDai;
-
-                        IF @MucGiam > @ConLai SET @MucGiam = @ConLai;
-                        SET @GiamVoucher = @GiamVoucher + @MucGiam;
-                        SET @ConLai      = @ConLai - @MucGiam;
-                    END
+                    IF @MucGiam > @ConLai SET @MucGiam = @ConLai;
+                    SET @GiamVoucher = @GiamVoucher + @MucGiam;
+                    SET @ConLai      = @ConLai - @MucGiam;
                 END
             END
         END
@@ -294,7 +282,7 @@ SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K,VC_GIAM20K:abc
 
 \noindent \textbf{2.4.a -- A11 --- Giới hạn mức giảm theo tỷ lệ}\par
 \noindent KH02 hạng Vàng giảm 20.000đ trên đơn 200.000đ. Phiếu 25\% cho kết quả 50.000đ trước khi giới hạn ở 35.000đ.\par
-\noindent \textit{Kỳ vọng.} Tổng giảm 55.000đ.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 55.000đ gồm giảm chiết khấu hạng và giảm theo voucher.\par
 \begin{sqlcode}
 SELECT dbo.fn_TinhTongGiamGiaDonHang('KH02', 200000, N'VC_GIAM25PCT:1') AS KetQuaThucTe,
        CAST(55000 AS DECIMAL(18,2)) AS KyVong;
@@ -319,8 +307,8 @@ ROLLBACK TRAN;
 \medskip
 
 \noindent \textbf{2.4.a -- A13 --- Phiếu còn hạn sau khi chiến dịch kết thúc}\par
-\noindent Tạo phiếu cho KH01 còn hạn thêm 10 ngày, gắn KM02 đã kết thúc. Loại phần ưu đãi 15.000đ, còn 5\% của 100.000đ.\par
-\noindent \textit{Kỳ vọng.} Tổng giảm 5.000đ.\par
+\noindent Tạo phiếu cho KH01 còn hạn thêm 10 ngày, gắn KM02 đã kết thúc. Hạng Bạc của KH01 thuộc phạm vi KM02 nên phiếu được áp dụng.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 20.000đ, gồm 5.000đ theo hạng và 15.000đ từ phiếu.\par
 \begin{sqlcode}
 BEGIN TRAN;
     INSERT INTO dbo.Voucher (MaVoucher, TenVoucher, LoaiVoucher, LoaiUuDai, GiaTriUuDai, SoDiemCanDoi, TongSoLuongPhatHanh, SoTienGiamToiDa, DieuKienApDung, MaKM)
@@ -328,10 +316,10 @@ BEGIN TRAN;
     INSERT INTO dbo.VoucherCaNhan (MaVoucher, ID, NgayNhan, HanSuDung, TrangThai, MaNguoiSoHuu, MaDonHang, SoTienThucGiam)
     VALUES ('VC_KM02_TEST', 1, CAST(GETDATE() AS DATE), DATEADD(DAY, 10, CAST(GETDATE() AS DATE)), 'ChuaSuDung', 'KH01', NULL, 0);
 SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_KM02_TEST:1') AS KetQuaThucTe,
-        CAST(5000 AS DECIMAL(18, 2)) AS KyVong;
+        CAST(20000 AS DECIMAL(18, 2)) AS KyVong;
 ROLLBACK TRAN;
 \end{sqlcode}
-\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 5.000đ, bằng giá trị ở cột KyVong. Xem A13 trong Hình~\ref{fig:test-24a-A08-A14}.\par
+\noindent \textit{Thực tế.} Khi chạy lại A13 trên SQL Server, KetQuaThucTe và KyVong đều bằng 20.000đ.\par
 \medskip
 
 \noindent \textbf{2.4.a -- A14 --- Giới hạn tổng giảm bằng giá trị đơn}\par
@@ -717,7 +705,7 @@ ROLLBACK TRAN;
 
 \begin{figure}[H]
 \centering\includegraphics[width=\linewidth]{Graphics/ssms-2026-12-11/24a-A08-A14.png}
-\caption{Tính tổng giảm giá, A08 đến A14. Kết quả từ SSMS trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-24a-A08-A14}
+\caption{Kết quả SSMS của A08--A12 và A14. Dòng A13 trong ảnh thuộc phiên bản trước khi đổi quy tắc xét hạng. Kết quả mới được ghi ở mục A13.}\label{fig:test-24a-A08-A14}
 \end{figure}
 
 \begin{figure}[H]

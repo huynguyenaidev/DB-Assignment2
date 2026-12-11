@@ -1,44 +1,35 @@
-% Native TikZ flowchart for dbo.sp_BaoCaoHoatDongHoiVien (Section 2.3.b)
 \begin{figure}[H]
 \centering
-\begin{adjustbox}{max width=\linewidth,max totalheight=0.82\textheight,center}
-\begin{tikzpicture}[node distance=4.5mm,
-  every node/.style={font=\small,align=center},
-  process/.style={rectangle,rounded corners=2pt,draw=sqlborder,fill=sqlbg,text width=7.6cm,minimum height=8mm,inner sep=4pt},
-  terminal/.style={process,rounded corners=10pt,fill=flowbg},
-  decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
-  failure/.style={process,text width=2.8cm,fill=placeholderbg},
-  arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
-\node[terminal] (S) {EXEC sp\_BaoCaoHoatDongHoiVien};
-\node[decision,below=of S] (C1) {Tìm thấy @MaKH trong KhachHang?};
-\node[decision,below=of C1] (C2) {Hai ngày khác NULL và @TuNgay $\le$ @DenNgay?};
-\node[process,below=of C2] (OP) {OPEN cur\_DonHang trên các đơn DaThanhToan của @MaKH có ngày đặt trong kỳ. FETCH NEXT.};
-\node[decision,below=of OP] (L1) {@@FETCH\_STATUS = 0?};
-\node[process,below=of L1] (Q1) {SUM(SoLuong) theo đơn. Tính TienThucTra từ TongTien trừ giảm hạng lúc đặt và voucher DaSuDung, thấp nhất là 0.};
-\node[process,below=of Q1] (Q2) {Phân loại theo TongTien. INSERT @ChiTietDon và cộng dồn số liệu kỳ.};
-\node[process,below=of Q2] (CL) {CLOSE và DEALLOCATE con trỏ. Xếp loại theo @TongSoDon và @TongTienHangKy.};
-\node[process,below=of CL] (OUT) {SELECT tổng hợp kỳ, sau đó SELECT từng đơn từ @ChiTietDon.};
-\node[terminal,below=of OUT] (END) {Kết thúc};
-
-\node[failure,right=16mm of C1] (E1) {THROW 50061};
-\node[failure,right=16mm of C2] (E2) {THROW 50062};
-
-\coordinate (bypass) at ([xshift=-10mm]current bounding box.west);
-\coordinate (loopback) at ([xshift=10mm]Q2.east);
-
-\draw[arrow] (S.south) -- (C1.north);
-\draw[arrow] (C1.east) -- node[above,font=\scriptsize] {Sai} (E1.west);
-\draw[arrow] (C1.south) -- node[right,font=\scriptsize] {Đúng} (C2.north);
-\draw[arrow] (C2.east) -- node[above,font=\scriptsize] {Sai} (E2.west);
-\draw[arrow] (C2.south) -- node[right,font=\scriptsize] {Đúng} (OP.north);
-\draw[arrow] (OP.south) -- (L1.north);
-\draw[arrow] (L1.south) -- node[right,font=\scriptsize] {Đúng} (Q1.north);
-\draw[arrow] (Q1.south) -- (Q2.north);
-\draw[arrow] (Q2.east) -- (loopback) |- node[near start,right,font=\scriptsize] {FETCH NEXT} (L1.east);
-\draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Sai} (bypass |- L1.west) |- (CL.west);
-\draw[arrow] (CL.south) -- (OUT.north);
-\draw[arrow] (OUT.south) -- (END.north);
+\input{Graphics/part2-flowchart-styles.tex}
+\begin{adjustbox}{max width=\linewidth,max totalheight=0.83\textheight,center}
+\begin{tikzpicture}[db flow]
+\node[db end] (S) {Bắt đầu};
+\node[db test,below=of S] (K) {Tìm thấy khách hàng?};
+\node[db test,below=of K] (D) {Có đủ hai ngày và\\ngày đầu $\le$ ngày cuối?};
+\node[db step,below=of D] (O) {Lọc đơn đã thanh toán của khách trong kỳ. Đọc đơn đầu tiên.};
+\node[db test,below=of O] (L) {Đọc được một đơn?};
+\node[db step,below=of L] (P) {Đếm số món. Giảm giá theo chiết khấu hạng tại lúc đặt và giá trị voucher đã áp dụng. Giới hạn tiền thực trả ở mức thấp nhất là 0.};
+\node[db step,below=of P] (A) {Phân loại theo tiền hàng trước giảm. Lưu chi tiết và cộng vào tổng kỳ.};
+\node[db step,below=of A] (N) {Đọc đơn tiếp theo.};
+\node[db step,below=of N] (C) {Đóng con trỏ. Xếp loại hoạt động theo số đơn và tổng tiền hàng trước giảm.};
+\node[db io,below=of C] (R) {Trả bảng tổng hợp kỳ\\và bảng chi tiết từng đơn};
+\node[db end,below=of R] (E) {Kết thúc};
+\node[db stop,right=15mm of K] (EK) {Dừng với lỗi 50061};
+\node[db stop,right=15mm of D] (ED) {Dừng với lỗi 50062};
+\draw[db arrow] (S.south) -- (K.north);
+\draw[db arrow] (K.east) -- node[db label,above] {Không} (EK.west);
+\draw[db arrow] (K.south) -- node[db label,right] {Có} (D.north);
+\draw[db arrow] (D.east) -- node[db label,above] {Không} (ED.west);
+\draw[db arrow] (D.south) -- node[db label,right] {Có} (O.north);
+\draw[db arrow] (O.south) -- (L.north);
+\draw[db arrow] (L.south) -- node[db label,right] {Có} (P.north);
+\draw[db arrow] (P.south) -- (A.north);
+\draw[db arrow] (A.south) -- (N.north);
+\draw[db arrow] (N.east) -- (3.6,0 |- N.east) |- (L.east);
+\draw[db arrow] (L.west) -- node[db label,above] {Không} (-3.7,0 |- L.west) |- (C.west);
+\draw[db arrow] (C.south) -- (R.north);
+\draw[db arrow] (R.south) -- (E.north);
 \end{tikzpicture}
 \end{adjustbox}
-\caption{Flowchart xử lý Thủ tục 2: tổng hợp hoạt động hội viên}
+\caption{Tổng hợp hoạt động hội viên trong kỳ}
 \end{figure}

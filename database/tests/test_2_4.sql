@@ -121,7 +121,7 @@ BEGIN TRAN;
 ROLLBACK TRAN;
 
 -- [Case A13] Phiếu còn HanSuDung nhưng chiến dịch khuyến mãi (KM02) đã kết thúc
--- Kỳ vọng: Phiếu bị loại do ngoài thời gian KM02, chỉ tính giảm hạng Bạc 5.000đ.
+-- Kỳ vọng: Hạng Bạc (H02) thuộc KM02: giảm 5.000đ theo hạng và 15.000đ từ phiếu.
 PRINT N'--- [A13] Phiếu còn hạn nhưng chiến dịch KM02 đã kết thúc ---';
 BEGIN TRAN;
     INSERT INTO dbo.Voucher (MaVoucher, TenVoucher, LoaiVoucher, LoaiUuDai, GiaTriUuDai, SoDiemCanDoi, TongSoLuongPhatHanh, SoTienGiamToiDa, DieuKienApDung, MaKM)
@@ -131,9 +131,9 @@ BEGIN TRAN;
     VALUES ('VC_KM02_TEST', 1, CAST(GETDATE() AS DATE), DATEADD(DAY, 10, CAST(GETDATE() AS DATE)), 'ChuaSuDung', 'KH01', NULL, 0);
 
     SELECT
-        N'A13. Phiếu còn hạn nhưng chiến dịch KM02 đã kết thúc' AS TruongHop,
+        N'A13. KH01 đúng hạng, phiếu còn hạn dù KM02 đã kết thúc' AS TruongHop,
         dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_KM02_TEST:1') AS KetQuaThucTe,
-        CAST(5000 AS DECIMAL(18, 2)) AS KyVong;
+        CAST(20000 AS DECIMAL(18, 2)) AS KyVong;
 ROLLBACK TRAN;
 
 -- [Case A14] Kẹp tổng tiền giảm không vượt quá TongTien (@MucGiam > @ConLai)

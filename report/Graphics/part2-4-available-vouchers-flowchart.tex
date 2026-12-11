@@ -1,52 +1,34 @@
-% Native TikZ flowchart for dbo.fn_LayVoucherKhaDungChoDonHang (Section 2.4.b)
 \begin{figure}[H]
 \centering
-\begin{adjustbox}{max width=\linewidth,max totalheight=0.82\textheight,center}
-\begin{tikzpicture}[node distance=4.5mm,
-  every node/.style={font=\small,align=center},
-  process/.style={rectangle,rounded corners=2pt,draw=sqlborder,fill=sqlbg,text width=7.6cm,minimum height=8mm,inner sep=4pt},
-  terminal/.style={process,rounded corners=10pt,fill=flowbg},
-  decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
-  failure/.style={process,text width=3.2cm,fill=placeholderbg},
-  arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
-\node[terminal] (S) {Gọi fn\_LayVoucherKhaDungChoDonHang};
-\node[decision,below=of S] (C1) {Đơn tồn tại, có MaKH, TongTien \textgreater{} 0, chưa HoanThanh và chưa DaThanhToan?};
-\node[process,below=of C1] (OP) {OPEN cur\_VoucherVi trên các phiếu ChuaSuDung của khách. FETCH NEXT.};
-\node[decision,below=of OP] (L1) {@@FETCH\_STATUS = 0?};
-\node[decision,below=of L1] (C2) {HanSuDung còn hiệu lực và (MaKM IS NULL hoặc chiến dịch còn hiệu lực, đúng hạng)?};
-\node[decision,below=of C2] (C3) {Voucher không giới hạn chi nhánh hoặc MaChiNhanh của đơn thuộc phạm vi?};
-\node[decision,below=of C3] (CP) {Voucher không giới hạn món hoặc EXISTS dòng đơn khớp cả MaSanPham và size?};
-\node[decision,below=of CP] (C4) {@TongTien $\ge$ @DieuKien?};
-\node[process,below=of C4] (I1) {Phiếu phần trăm: làm tròn mức giảm và áp trần nếu có. Phiếu cố định: lấy mệnh giá. Giới hạn ở tổng tiền đơn, ghi vào @KetQua với CoTheApDung = 1.};
-\node[process,below=of I1] (CL) {CLOSE và DEALLOCATE con trỏ. RETURN bảng @KetQua.};
-\node[terminal,below=of CL] (END) {Kết thúc};
-
-\node[failure,right=16mm of C1] (R0) {RETURN bảng rỗng};
-\node[failure,right=16mm of C3] (I0) {INSERT @KetQua với CoTheApDung = 0, mức giảm 0 và lý do đầu tiên.};
-
-\coordinate (bypassL) at ([xshift=-10mm]current bounding box.west);
-\coordinate (mergeI0) at ([xshift=-4mm]I0.west);
-\coordinate (loopR) at ([xshift=8mm]I0.east);
-
-\draw[arrow] (S.south) -- (C1.north);
-\draw[arrow] (C1.east) -- node[above,font=\scriptsize] {Sai} (R0.west);
-\draw[arrow] (C1.south) -- node[right,font=\scriptsize] {Đúng} (OP.north);
-\draw[arrow] (OP.south) -- (L1.north);
-\draw[arrow] (L1.south) -- node[right,font=\scriptsize] {Đúng} (C2.north);
-\draw[arrow] (C2.east) -- node[above,font=\scriptsize,pos=0.4] {Sai} (mergeI0 |- C2.east) |- (I0.west);
-\draw[arrow] (C2.south) -- node[right,font=\scriptsize] {Đúng} (C3.north);
-\draw[arrow] (C3.east) -- node[above,font=\scriptsize] {Sai} (I0.west);
-\draw[arrow] (C3.south) -- node[right,font=\scriptsize] {Đúng} (CP.north);
-\draw[arrow] (CP.east) -- node[above,font=\scriptsize] {Sai} (mergeI0 |- CP.east) |- (I0.west);
-\draw[arrow] (CP.south) -- node[right,font=\scriptsize] {Đúng} (C4.north);
-\draw[arrow] (C4.east) -- node[below,font=\scriptsize,pos=0.4] {Sai} (mergeI0 |- C4.east) |- (I0.west);
-\draw[arrow] (C4.south) -- node[right,font=\scriptsize] {Đúng} (I1.north);
-\draw (I0.east) -- (loopR);
-\draw[arrow] (loopR) |- node[near start,right,font=\scriptsize] {FETCH NEXT} (L1.east);
-\draw (I1.east) -| (loopR);
-\draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Sai} (bypassL |- L1.west) |- (CL.west);
-\draw[arrow] (CL.south) -- (END.north);
+\input{Graphics/part2-flowchart-styles.tex}
+\begin{adjustbox}{max width=\linewidth,max totalheight=0.83\textheight,center}
+\begin{tikzpicture}[db flow]
+\node[db end] (S) {Bắt đầu};
+\node[db test,below=of S] (D) {Đơn tồn tại, có khách, tổng tiền dương,\\chưa hoàn thành và chưa thanh toán?};
+\node[db step,below=of D] (O) {Mở danh sách phiếu chưa dùng của khách. Đọc phiếu đầu tiên.};
+\node[db test,below=of O] (L) {Đọc được một phiếu?};
+\node[db step,below=of L] (V) {Xét lần lượt: hạn phiếu, thời gian chiến dịch, hạng hội viên, chi nhánh, món và size, rồi giá trị đơn tối thiểu.};
+\node[db test,below=of V] (K) {Đạt mọi điều kiện?};
+\node[db step,below=of K] (A) {Tính mức giảm. Với phần trăm, làm tròn và áp trần nếu có. Giới hạn mức giảm ở tổng tiền đơn.};
+\node[db step,below=of A] (N) {Ghi kết quả của phiếu. Đọc phiếu kế tiếp.};
+\node[db io,below=of N] (R) {Trả bảng kết quả\\mỗi phiếu đã xét một dòng};
+\node[db end,below=of R] (E) {Kết thúc};
+\node[db stop,right=12mm of D] (Z) {Trả bảng rỗng và kết thúc};
+\node[db step,right=14mm of K] (F) {Đặt mức giảm bằng 0. Ghi lý do đầu tiên khiến phiếu bị loại.};
+\draw[db arrow] (S.south) -- (D.north);
+\draw[db arrow] (D.east) -- node[db label,above] {Không} (Z.west);
+\draw[db arrow] (D.south) -- node[db label,right] {Có} (O.north);
+\draw[db arrow] (O.south) -- (L.north);
+\draw[db arrow] (L.south) -- node[db label,right] {Có} (V.north);
+\draw[db arrow] (V.south) -- (K.north);
+\draw[db arrow] (K.east) -- node[db label,above] {Không} (F.west);
+\draw[db arrow] (K.south) -- node[db label,right] {Có} (A.north);
+\draw[db arrow] (A.south) -- (N.north);
+\draw[db arrow] (F.south) |- (N.east);
+\draw[db arrow] (N.west) -- (-3.8,0 |- N.west) |- (L.west);
+\draw[db arrow] (L.east) -- node[db label,above,pos=.15] {Không} (9,0 |- L.east) |- (R.east);
+\draw[db arrow] (R.south) -- (E.north);
 \end{tikzpicture}
 \end{adjustbox}
-\caption{Flowchart xử lý Hàm 2: xét voucher theo đơn hàng}
+\caption{Xét từng voucher trong ví cho đơn hàng}
 \end{figure}
