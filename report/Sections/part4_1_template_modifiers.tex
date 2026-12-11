@@ -2,7 +2,7 @@
 \clearpage
 \subsection{Mô hình thử nghiệm: mẫu tùy chọn dùng chung}
 
-\paragraph{Phạm vi và động cơ.}
+\subsubsection{Phạm vi và động cơ}
 Do các lý do về phạm vi làm việc và yêu cầu đề bài, \texttt{DongDonHang.GhiChu} lưu tự do các yêu cầu như ``ít đá'', ``không đá'', hoặc không đường, ít đường, 30\% đường, 50\% đường,... không thể bảo đảm lựa chọn hợp lệ, tính phụ thu nhất quán, thống kê chính xác, và setup hàng loạt khi có thay đổi. Để giải quyết vấn đề trên, thành viên đề xuất thử nghiệm cách giải quyết như sau:
 
 \begin{itemize}[leftmargin=1.5em]
@@ -15,19 +15,32 @@ Do các lý do về phạm vi làm việc và yêu cầu đề bài, \texttt{Don
 \item Kiểm tra lựa chọn hợp lệ và tình trạng topping tại chi nhánh trước khi chốt đơn; giữ ghi chú cho các yêu cầu ngoại lệ.
 \end{itemize}
 
-\paragraph{Phạm vi thử nghiệm.}
+\subsubsection{Phạm vi thử nghiệm}
 Các bảng và câu lệnh dưới đây chỉ là thiết kế đề xuất, chưa được thêm vào cơ sở dữ liệu hoặc ứng dụng hiện hành. Trong mô hình hiện tại, \texttt{DoAn\_Topping} và \texttt{DoUong\_Topping} quy định topping tương thích cho từng loại món; \texttt{Topping} đồng thời là một phân loại của \texttt{SanPham}. Mô hình mới dùng cùng một cơ chế nhóm modifier cho cả lựa chọn pha chế và topping, nhưng vẫn giữ danh tính sản phẩm của topping.
 
-\paragraph{Lược đồ quan hệ đề xuất.}
+\subsubsection{Lược đồ quan hệ đề xuất}
+Thuộc tính khóa chính được gạch chân; FK được liệt kê dưới từng bảng.
 \begin{itemize}[leftmargin=1.5em]
-\item \texttt{NhomTuyChon(MaNhom, TenNhom, SoChonToiThieu, SoChonToiDa, TrangThai)}: PK là \texttt{MaNhom}. Mỗi nhóm là một mẫu dùng chung, lưu tên, trạng thái và giới hạn số loại lựa chọn khác nhau được chọn.
-\item \texttt{TuyChon(MaTuyChon, MaNhom, TenTuyChon, GiaCongThem, ThuTu, TrangThai, MaTopping, SizeTopping)}: PK là \texttt{MaTuyChon}, \texttt{MaNhom} là FK đến nhóm. Cặp \texttt{(MaTopping, SizeTopping)} hoặc cùng NULL cho lựa chọn thông thường, hoặc cùng khác NULL và là FK đến \texttt{Topping(MaSanPham, size)}. \texttt{GiaCongThem} là phụ thu cho một đơn vị lựa chọn, kể cả topping; không cộng thêm giá bán lẻ của topping.
-\item \texttt{SanPham\_NhomTuyChon(MaSanPham, size, MaNhom)}: PK gồm ba cột; hai cột đầu là FK đến \texttt{SanPham(MaSanPham, size)}, cột cuối là FK đến nhóm. Bảng này thể hiện quan hệ nhiều--nhiều giữa biến thể sản phẩm và nhóm mẫu.
-\item \texttt{DongDonHang\_TuyChon(MaDonHang, STTDong, MaTuyChon, SoLuong, TenNhomLucDat, TenTuyChonLucDat, GiaCongThemLucDat)}: PK gồm ba cột đầu; \texttt{(MaDonHang, STTDong)} là FK đến \texttt{DongDonHang} và \texttt{MaTuyChon} là FK đến lựa chọn. \texttt{SoLuong} là số đơn vị của lựa chọn trên mỗi sản phẩm trong dòng; tên và giá phụ thu là bản chụp khi chốt đơn.
+\item \texttt{NhomTuyChon(}\underline{\texttt{MaNhom}}\texttt{, TenNhom, SoChonToiThieu, SoChonToiDa, TrangThai)}
+\item \texttt{TuyChon(}\underline{\texttt{MaTuyChon}}\texttt{, MaNhom, TenTuyChon, GiaCongThem, ThuTu, TrangThai, MaTopping, SizeTopping)}
+    \begin{itemize}
+    \item FK: \texttt{MaNhom} $\rightarrow$ \texttt{NhomTuyChon(MaNhom)}.
+    \item FK: \texttt{(MaTopping, SizeTopping)} $\rightarrow$ \texttt{Topping(MaSanPham, size)}; cặp này có thể cùng NULL.
+    \end{itemize}
+\item \texttt{SanPham\_NhomTuyChon(}\underline{\texttt{MaSanPham, size, MaNhom}}\texttt{)}
+    \begin{itemize}
+    \item FK: \texttt{(MaSanPham, size)} $\rightarrow$ \texttt{SanPham(MaSanPham, size)}.
+    \item FK: \texttt{MaNhom} $\rightarrow$ \texttt{NhomTuyChon(MaNhom)}.
+    \end{itemize}
+\item \texttt{DongDonHang\_TuyChon(}\underline{\texttt{MaDonHang, STTDong, MaTuyChon}}\texttt{, SoLuong, TenNhomLucDat, TenTuyChonLucDat, GiaCongThemLucDat)}
+    \begin{itemize}
+    \item FK: \texttt{(MaDonHang, STTDong)} $\rightarrow$ \texttt{DongDonHang(MaDonHang, STTDong)}.
+    \item FK: \texttt{MaTuyChon} $\rightarrow$ \texttt{TuyChon(MaTuyChon)}.
+    \end{itemize}
 \end{itemize}
 Một nhóm mức đá có giới hạn 1--1 và các lựa chọn bình thường, ít đá, không đá. Một nhóm topping có giới hạn 0--3 và các lựa chọn liên kết tới trân châu, thạch dừa, v.v. Giới hạn 3 đếm ba loại topping khác nhau, không giới hạn tổng số phần. 
 
-\paragraph{Quy tắc xử lý và bảo toàn lịch sử.}
+\subsubsection{Quy tắc xử lý và bảo toàn lịch sử}
 \begin{itemize}[leftmargin=1.5em]
 \item Dùng \texttt{CHECK} để bảo đảm $0 \leq$ tối thiểu $\leq$ tối đa, số lượng $>0$, phụ thu $\geq 0$ và hai cột topping cùng NULL hoặc cùng khác NULL. PK ngăn một lựa chọn xuất hiện hai lần trên cùng dòng; số phần được thể hiện bằng \texttt{SoLuong}.
 \item Khi chốt đơn, kiểm tra từng nhóm đang hoạt động gắn với biến thể, kể cả nhóm chưa được chọn: số loại lựa chọn phải nằm trong giới hạn. Mỗi lựa chọn phải thuộc nhóm hợp lệ, đang hoạt động; topping liên kết phải có trạng thái \texttt{ConMon} tại chi nhánh trong \texttt{ChiNhanhBaoGomSP}. Nếu nhóm bắt buộc không đủ lựa chọn khả dụng, không cho chốt món.
@@ -35,7 +48,7 @@ Một nhóm mức đá có giới hạn 1--1 và các lựa chọn bình thườ
 \item Một dòng có nhiều đơn vị áp dụng cùng cấu hình cho mọi đơn vị; hai ly cùng loại nhưng khác mức đá cần hai dòng riêng. \texttt{GhiChu} vẫn dùng cho yêu cầu ngoại lệ; ghi chú cũ không tự động trở thành dữ liệu có cấu trúc.
 \end{itemize}
 
-\paragraph{Ánh xạ và ảnh hưởng dự kiến.}
+\subsubsection{Ánh xạ và ảnh hưởng dự kiến}
 \begin{itemize}[leftmargin=1.5em]
 \item Với mỗi biến thể đồ ăn hoặc đồ uống, tập topping hiện có trong \texttt{DoAn\_Topping} hoặc \texttt{DoUong\_Topping} được chuyển thành các lựa chọn trong nhóm topping gắn với biến thể đó. Các biến thể có cùng tập và quy tắc có thể chia sẻ một nhóm. Đối chiếu toàn bộ cặp tương thích sau chuyển đổi trước khi ngừng dùng hai bảng cũ; không duy trì hai nguồn cấu hình độc lập.
 
@@ -46,7 +59,7 @@ Một nhóm mức đá có giới hạn 1--1 và các lựa chọn bình thườ
 \item \texttt{ComboBaoGomSP} mô tả thành phần combo nhưng chưa xác định lựa chọn cho từng thành phần trong dòng đơn. Muốn tùy chỉnh riêng từng món trong combo cần thêm mô hình thành phần của dòng đơn; thiết kế hiện tại chỉ gắn modifier trực tiếp vào dòng combo.
 \end{itemize}
 
-\paragraph{Ví dụ truy vấn thực đơn.}
+\subsubsection{Ví dụ truy vấn thực đơn}
 Các câu T-SQL dưới đây giả định các bảng đề xuất đã được tạo trong môi trường thử nghiệm, không chạy trực tiếp trên lược đồ cơ sở hiện tại. Truy vấn liệt kê lựa chọn đang hoạt động cho biến thể và chi nhánh; topping không có hàng tại chi nhánh bị loại. Tính khả dụng vẫn phải kiểm tra lại khi chốt đơn.
 \begin{sqlcode}
 DECLARE @MaSP VARCHAR(20) = 'SP01', @Size VARCHAR(20) = 'M',
@@ -67,12 +80,12 @@ ORDER BY n.MaNhom, t.ThuTu, t.MaTuyChon;
 \end{sqlcode}
 Nếu một nhóm bắt buộc không còn lựa chọn khả dụng, hệ thống phải báo không thể cấu hình món, thay vì bỏ qua yêu cầu bắt buộc.
 
-\paragraph{Quy ước giá và ví dụ tính tiền.}
+\subsubsection{Quy ước giá và ví dụ tính tiền}
 Chọn phương án tương thích với cách tính hiện hành: \texttt{DongDonHang.DonGia} là đơn giá cuối cùng của một sản phẩm, đã bao gồm phụ thu modifier. Đề xuất bổ sung \texttt{DongDonHang.DonGiaCoBanLucDat DECIMAL(18,2)} làm bản chụp giá cơ bản sau giảm giá sản phẩm, chưa gồm modifier. Giá cơ bản này được lấy và xác thực từ máy chủ theo giá hiệu lực và quy tắc giảm giá sản phẩm, không tin giá do khách gửi. Các bản chụp phụ thu nằm trong \texttt{DongDonHang\_TuyChon}; không cộng chúng lần nữa khi tính tổng đơn.
 
 Với dòng chưa chốt, mỗi lần cấu hình thay đổi, quy trình ghi trong một giao tác cập nhật các lựa chọn rồi tính lại \texttt{DonGia} từ \texttt{DonGiaCoBanLucDat} và tổng phụ thu, sau đó cập nhật dòng đơn. Trigger hiện hành trên \texttt{DongDonHang} mới được kích hoạt để tính lại \texttt{TongTien}. Khi chốt, quy trình phải kiểm tra lại tính hợp lệ, tình trạng bán và giá, ghi các bản chụp cùng đơn giá cuối rồi chốt đơn trong cùng giao tác. Cần quy định quyền ghi để không có đường cập nhật modifier hoặc đơn giá bỏ qua quy trình này. Đơn cũ không có modifier được ánh xạ giá cơ bản bằng đơn giá cũ, sau khi kiểm tra dữ liệu; không tự suy diễn ghi chú.
 
-Câu SQL minh họa sau giả định đã có các bảng và cột đề xuất; đây chỉ là bước tính giá cho một dòng, không phải thủ tục chốt đơn hoàn chỉnh. Biến đầu vào phải là dòng chưa chốt; thủ tục thực tế cần xác thực, kiểm soát đồng thời và bao toàn bộ thao tác trong giao tác như trên.
+Câu SQL minh họa sau giả định đã có các bảng và cột đề xuất để tính giá cuối cùng cho một dòng đơn đã chốt.
 \begin{sqlcode}
 DECLARE @MaDonHang VARCHAR(20) = 'DH001', @STTDong INT = 1;
 
@@ -92,7 +105,14 @@ SELECT MaDonHang, STTDong, SoLuong, DonGia,
 FROM dbo.DongDonHang
 WHERE MaDonHang = @MaDonHang AND STTDong = @STTDong;
 \end{sqlcode}
-Ví dụ hai ly có giá cơ bản 30.000 đồng/ly, mỗi ly chọn ít đá miễn phí và hai phần trân châu giá 5.000 đồng/phần. Đơn giá lưu là $30.000 + 2 \times 5.000 = 40.000$ đồng/ly; thành tiền trước giảm giá cấp đơn là $2 \times 40.000 = 80.000$ đồng. Cách lưu này giữ tương thích với phép tính \texttt{SUM(SoLuong * DonGia)} hiện có, với điều kiện mọi thay đổi modifier đều cập nhật đơn giá như trên.
+Ví dụ:
+\begin{itemize}[leftmargin=1.5em]
+\item Hai ly có giá cơ bản 30.000 đồng/ly. Mỗi ly chọn ít đá miễn phí và hai phần trân châu giá 5.000 đồng/phần.
+\item Đơn giá lưu là $30.000 + 2 \times 5.000 = 40.000$ đồng/ly.
+\item Thành tiền trước giảm giá cả đơn là $2 \times 40.000 = 80.000$ đồng.
+\end{itemize}
 
-\paragraph{Ảnh hưởng đến khuyến mãi và giới hạn.}
-Vì phụ thu nằm trong \texttt{TongTien}, các phép giảm theo tổng đơn hiện hành có thể giảm cả phụ thu. Đây là quy ước thử nghiệm: nếu nghiệp vụ không cho giảm phụ thu hoặc voucher chỉ áp dụng cho một số sản phẩm, cần thiết kế lại cơ sở tính giảm và kiểm thử riêng trước khi triển khai. Cũng cần kiểm tra lại báo cáo, làm tròn và các luồng hoàn tiền; không mặc định rằng mọi truy vấn hiện hữu đều phản ánh đúng chính sách mới. Các ví dụ trên chưa được thực thi trên cơ sở dữ liệu.
+Cách lưu này giữ tương thích với phép tính \texttt{SUM(SoLuong * DonGia)} hiện có, với điều kiện mọi thay đổi modifier đều cập nhật đơn giá như trên.
+
+\subsubsection{Ảnh hưởng đến khuyến mãi và hạn chế}
+Vì phụ thu nằm trong \texttt{TongTien}, các phép giảm theo tổng đơn hiện hành có thể giảm cả phụ thu. Đây là quy ước thử nghiệm. Để hoàn thiện mô hình, cần xác định thêm phần chỉnh sửa nghiệp vụ cũng như các câu lệnh SQL liên quan để cho phù hợp với mô hình mới.
