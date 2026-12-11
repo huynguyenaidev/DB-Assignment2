@@ -20,7 +20,7 @@ Màn hình hội viên sử dụng hai thủ tục. Thủ tục đầu tiên đ�
 
 Khi hội viên bấm \textit{Đổi ngay}, thủ tục dùng điểm thưởng để cấp voucher vào ví. Ví dụ, KH04 chọn hai phiếu giảm 20.000đ. Mỗi phiếu cần 50 điểm, nên khách cần 100 điểm để đổi cả hai.
 \begin{enumerate}[leftmargin=1.7em,itemsep=2pt]
-    \item Thủ tục kiểm tra thông tin khách hàng, loại voucher, số lượng và thời hạn sử dụngyêu cầu. Nếu voucher thuộc một chiến dịch, khách còn phải đúng hạng và đổi trong thời gian chiến dịch diễn ra.
+    \item Thủ tục kiểm tra thông tin khách hàng, loại voucher, số lượng và thời hạn sử dụng yêu cầu. Nếu voucher thuộc một chiến dịch, khách còn phải đúng hạng và đổi trong thời gian chiến dịch diễn ra.
     \item Khi khách đủ điểm, thủ tục kiểm tra số phiếu còn được phép phát hành. Vòng lặp tạo từng phiếu với một ID riêng để sau này khách có thể dùng từng phiếu cho những đơn khác nhau.
     \item Việc cấp phiếu và trừ điểm được ghi trong cùng một giao dịch. Nếu có lỗi giữa chừng, SQL Server hoàn tác cả hai. Kết quả cho biết số điểm còn lại và danh sách phiếu vừa cấp.
 \end{enumerate}

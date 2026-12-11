@@ -1,0 +1,125 @@
+CẬP NHẬT DỰ ÁN DATABASE – PHẦN 2.3 & 2.4
+
+========================================
+
+
+
+I. THAY ĐỔI CHÍNH
+
+-----------------
+
+1. Quy tắc dùng voucher (Hàm 2.4.a & 2.4.b):
+
+   - Không còn loại voucher khi chiến dịch đã kết thúc.
+
+   - Chỉ cần thỏa: chưa dùng, còn HanSuDung, đúng hạng hội viên và đạt điều kiện đơn hàng.
+
+
+II. CẬP NHẬT DANH SÁCH CA KIỂM THỬ
+
+-------------------------
+
+[2.3.a] sp_DoiDiemLayVoucher
+
+- A01: SoLuongDoi = 0 -> Lỗi 50051
+
+- A02: SoNgayHieuLuc = 0 -> Lỗi 50051
+
+- A03: MaKH = KH999 không tồn tại -> Lỗi 50052
+
+- A04: MaVoucher không tồn tại -> Lỗi 50053
+
+- A05: Đổi voucher tặng (SoDiemCanDoi = 0) -> Lỗi 50054
+
+- A06: KH03 sai hạng áp dụng KM01 -> Lỗi 50055
+
+- A07: Voucher thuộc KM02 đã kết thúc -> Lỗi 50055
+
+- A08: Đổi vượt số lượng phát hành còn lại -> Lỗi 50056
+
+- A09: KH03 không đủ điểm (90 < 120) -> Lỗi 50057
+
+- A10: KH04 đổi 2 phiếu VC_GIAM20K -> Thành công, trừ 100 điểm thưởng
+
+- A11: KH01 nhập mã chữ thường/khoảng trắng -> Chuẩn hóa, tạo phiếu thành công (7 ngày)
+
+- A12: TongSoLuongPhatHanh = 0 -> Không giới hạn, tạo 2 phiếu
+
+
+
+[2.3.b] sp_BaoCaoHoatDongHoiVien
+
+- B01: MaKH = KH999 không tồn tại -> Lỗi 50061
+
+- B02: TuNgay > DenNgay -> Lỗi 50062
+
+- B03: TuNgay = NULL -> Lỗi 50062
+
+- B04: KH02 (2026) -> 2 đơn, 52 món, thực trả 2.235.100đ, Khách hàng VIP
+
+- B05: KH01 (2026) -> Chỉ tính DH001 đã thanh toán (64.550đ)
+
+- B06: KH04 (2026) -> DH005 (272.000đ) -> Đơn trung bình
+
+- B07: KH03 (2026) -> DH004 (1.480.000đ) -> Đơn giá trị cao
+
+- B08: KH03 (2025) -> 0 đơn, 0đ -> Chưa phát sinh giao dịch
+
+- B09: KH01 (2025) -> DH008 trước khi lên hạng Bạc -> Thực trả 64.000đ
+
+- B10: TuNgay = DenNgay = 2026-12-02 -> Chỉ lấy DH001
+
+- B11: Giảm giá > tiền hàng (DH_TEST_CLAMP) -> TienThucTra = 0đ
+
+
+
+[2.4.a] fn_TinhTongGiamGiaDonHang
+
+- A01: TongTien âm -> 0đ
+
+- A02: Khách vãng lai dùng voucher -> 0đ
+
+- A03a/b: MaKH rỗng hoặc không tồn tại -> 0đ
+
+- A04: KH03 (0%), không voucher -> 0đ
+
+- A05a/b: Voucher hết hạn hoặc đã dùng -> Chỉ giảm hạng (5.000đ)
+
+- A06: Không đạt giá trị tối thiểu -> Chỉ giảm hạng (2.000đ)
+
+- A07: Dùng voucher của người khác -> Chỉ giảm hạng (5.000đ)
+
+- A08: Dùng 2 voucher hợp lệ -> 50.000đ
+
+- A09: Trùng voucher -> Tính 1 lần (25.000đ)
+
+- A10: Chuỗi voucher lẫn token lỗi -> Bỏ qua lỗi, tính mã hợp lệ (25.000đ)
+
+- A11: KH02 + voucher 25% áp trần -> 55.000đ
+
+- A12: HanSuDung = ngày hiện tại -> Hợp lệ (25.000đ)
+
+- A13: KM02 đã kết thúc nhưng voucher còn hạn -> Hợp lệ (20.000đ)
+
+- A14: Tổng giảm vượt TongTien -> Giới hạn bằng 100.000đ
+
+
+
+[2.4.b] fn_LayVoucherKhaDungChoDonHang
+
+- B01..B05b: Đơn NULL, không tồn tại, vãng lai, đã thanh toán, 0đ, chưa thanh toán -> Bảng rỗng
+
+- B06: DH007 -> Loại voucher hết hạn / sai SP / chưa đạt mức tối thiểu
+
+- B07: DH_TEST_KH01 -> VC_GIAM20K hợp lệ (giảm 20.000đ)
+
+- B08: DH_TEST_KH02 (CN03) -> Loại VC_GIAM25PCT (sai CN), VC_GIOIHAN hợp lệ (30.000đ)
+
+- B09: DH_TEST_SP -> Loại voucher sai phạm vi sản phẩm
+
+- B10: KM02 đã kết thúc, voucher còn hạn -> CoTheApDung = 1, giảm 15.000đ
+
+- B11: KH03 sai hạng hội viên KM01 -> CoTheApDung = 0
+
+- B12: HanSuDung = ngày hiện tại -> CoTheApDung = 1, giảm 20.000đ
+
