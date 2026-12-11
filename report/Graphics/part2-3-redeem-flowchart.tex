@@ -17,7 +17,8 @@
 \node[decision,below=of C4] (C5) {DiemThuong đủ cho SoDiemCanDoi $\times$ SoLuongDoi?};
 \node[process,below=of C5] (T1) {BEGIN TRAN. Đếm phiếu đã cấp theo MaVoucher với UPDLOCK, HOLDLOCK.};
 \node[decision,below=of T1] (C6) {Hạn mức \textgreater{} 0 và số đã cấp + @SoLuongDoi vượt hạn mức?};
-\node[decision,below=of C6] (L1) {@i $\le$ @SoLuongDoi?};
+\node[process,below=of C6] (INIT) {Lấy ID lớn nhất của mã voucher, cộng 1 (bắt đầu từ 1 nếu chưa có phiếu). Tính hạn sử dụng và đặt @i = 1.};
+\node[decision,below=of INIT] (L1) {@i $\le$ @SoLuongDoi?};
 \node[process,below=of L1] (I1) {INSERT VoucherCaNhan và @VoucherMoi. Tăng @NextID và @i.};
 \node[process,below=of I1] (U1) {UPDATE KhachHang: trừ @TongDiemCan khỏi DiemThuong.};
 \node[process,below=of U1] (CM) {COMMIT. SELECT thông tin hội viên và các phiếu trong @VoucherMoi.};
@@ -46,7 +47,8 @@
 \draw[arrow] (C5.south) -- node[right,font=\scriptsize] {Đúng} (T1.north);
 \draw[arrow] (T1.south) -- (C6.north);
 \draw[arrow] (C6.east) -- node[above,font=\scriptsize] {Đúng} (E6.west);
-\draw[arrow] (C6.south) -- node[right,font=\scriptsize] {Sai} (L1.north);
+\draw[arrow] (C6.south) -- node[right,font=\scriptsize] {Sai} (INIT.north);
+\draw[arrow] (INIT.south) -- (L1.north);
 \draw[arrow] (L1.south) -- node[right,font=\scriptsize] {Đúng} (I1.north);
 \draw[arrow] (I1.east) -- (loopback) |- (L1.east);
 \draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Sai} (bypass |- L1.west) |- (U1.west);

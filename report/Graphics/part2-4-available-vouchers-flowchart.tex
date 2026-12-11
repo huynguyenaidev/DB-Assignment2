@@ -17,7 +17,7 @@
 \node[decision,below=of C2] (C3) {Voucher không giới hạn chi nhánh hoặc MaChiNhanh của đơn thuộc phạm vi?};
 \node[decision,below=of C3] (CP) {Voucher không giới hạn món hoặc EXISTS dòng đơn khớp cả MaSanPham và size?};
 \node[decision,below=of CP] (C4) {@TongTien $\ge$ @DieuKien?};
-\node[process,below=of C4] (I1) {INSERT @KetQua với CoTheApDung = 1 và MucGiamDuKien đã tính.};
+\node[process,below=of C4] (I1) {Phiếu phần trăm: làm tròn mức giảm và áp trần nếu có. Phiếu cố định: lấy mệnh giá. Giới hạn ở tổng tiền đơn, ghi vào @KetQua với CoTheApDung = 1.};
 \node[process,below=of I1] (CL) {CLOSE và DEALLOCATE con trỏ. RETURN bảng @KetQua.};
 \node[terminal,below=of CL] (END) {Kết thúc};
 

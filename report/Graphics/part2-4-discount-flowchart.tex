@@ -13,8 +13,9 @@
 \node[decision,below=of S] (C1) {@TongTien IS NOT NULL và @TongTien \textgreater{} 0?};
 \node[decision,below=of C1] (C2) {EXISTS khách hàng có MaKH = @MaKH?};
 \node[process,below=of C2] (H1) {Lấy TiLeChietKhau của hạng cao nhất. Tính @GiamHang và cập nhật @ConLai.};
-\node[decision,below=of H1] (L1) {LEN(@WorkStr) \textgreater{} 0 và @ConLai \textgreater{} 0?};
-\node[decision,below=of L1] (P1) {Đọc cặp MaVoucher:ID. ID đổi được sang INT và cặp đúng định dạng, chưa có trong @DaXet?};
+\node[process,below=of H1] (INIT) {Nạp danh sách voucher vào @WorkStr. Khởi tạo @DaXet rỗng.};
+\node[decision,below=of INIT] (L1) {LEN(@WorkStr) \textgreater{} 0 và @ConLai \textgreater{} 0?};
+\node[decision,below=of L1] (P1) {Tách và bỏ mục đầu khỏi @WorkStr. ID đổi được sang INT và cặp đúng định dạng, chưa có trong @DaXet?};
 \node[decision,below=of P1] (C3) {Sau khi ghi @DaXet: phiếu đúng chủ, ChuaSuDung, còn hạn, đủ mức đơn và hợp lệ theo chiến dịch (nếu có)?};
 \node[process,below=of C3] (M1) {PhanTram: tính trên @TongTien, làm tròn và áp trần nếu có. Tiền cố định: lấy GiaTriUuDai.};
 \node[process,below=of M1] (U1) {Giới hạn @MucGiam ở @ConLai. Cộng vào @GiamVoucher và trừ khỏi @ConLai.};
@@ -30,15 +31,16 @@
 \draw[arrow] (C1.east) -- node[above,font=\scriptsize] {Sai} (R0.west);
 \draw[arrow] (C1.south) -- node[right,font=\scriptsize] {Đúng} (C2.north);
 \draw[arrow] (C2.south) -- node[right,font=\scriptsize] {Đúng} (H1.north);
-\draw[arrow] (C2.west) -- node[above,font=\scriptsize,pos=0.4] {Sai} (bypassL2 |- C2.west) |- (L1.west);
-\draw[arrow] (H1.south) -- (L1.north);
+\draw[arrow] (C2.west) -- node[above,font=\scriptsize,pos=0.4] {Sai} (bypassL2 |- C2.west) |- (INIT.west);
+\draw[arrow] (H1.south) -- (INIT.north);
+\draw[arrow] (INIT.south) -- (L1.north);
 \draw[arrow] (L1.south) -- node[right,font=\scriptsize] {Đúng} (P1.north);
 \draw[arrow] (P1.east) -- node[above,font=\scriptsize] {Sai} (loopR |- P1.east) |- (L1.east);
 \draw[arrow] (P1.south) -- node[right,font=\scriptsize] {Đúng} (C3.north);
 \draw[arrow] (C3.east) -- node[above,font=\scriptsize,pos=0.35] {Sai} (loopR |- C3.east) |- (L1.east);
 \draw[arrow] (C3.south) -- node[right,font=\scriptsize] {Đúng} (M1.north);
 \draw[arrow] (M1.south) -- (U1.north);
-\draw[arrow] (U1.east) -| (loopR) |- (L1.east);
+\draw[arrow] (U1.east) -| (loopR |- L1.east) -- (L1.east);
 \draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Sai} (bypassL |- L1.west) |- (RET.west);
 \end{tikzpicture}
 \end{adjustbox}
