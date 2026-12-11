@@ -14,6 +14,8 @@ I. THAY ĐỔI CHÍNH
 
    - Chỉ cần thỏa: chưa dùng, còn HanSuDung, đúng hạng hội viên và đạt điều kiện đơn hàng.
 
+2. Thêm phần 4.5: Đề xuất và nghiên cứu Data Model ngoài phạm vi đã cho của BTL: Template Modifiers
+
 
 II. CẬP NHẬT DANH SÁCH CA KIỂM THỬ
 
