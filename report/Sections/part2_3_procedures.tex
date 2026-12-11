@@ -178,83 +178,223 @@ Sau khi thực thi tệp \texttt{07\_procedures.sql} trên SSMS, thủ tục \te
 
 % \screenshotplaceholder{Chụp bao quát toàn màn hình SSMS sau khi chạy đoạn tạo dbo.sp\_DoiDiemLayVoucher: thấy rõ Object Explorer (mục Stored Procedures đã Refresh), khung Query và thông báo "Commands completed successfully." ở khung Messages.}{Kết quả tạo Thủ tục \texttt{sp\_DoiDiemLayVoucher} trên DBMS}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]
-        {Graphics/part2-3-create_procedures_1.png}
-    \caption{Kết quả tạo Thủ tục
-        \texttt{sp\_DoiDiemLayVoucher} trên DBMS}
-    \label{fig:sp-doidiemlayvoucher-create}
-\end{figure}
+Xem Hình~\ref{fig:sp-doidiemlayvoucher-create}.
 
 
-\paragraph{Các câu lệnh thực thi thủ tục trường hợp báo lỗi:}
+\paragraph{Kiểm thử trên dữ liệu mẫu}
+\noindent Các ca dưới đây dùng dữ liệu từ \texttt{02\_seed\_data.sql}. Mỗi đoạn SQL được chạy riêng trong cơ sở dữ liệu đã nạp dữ liệu mẫu và cài đặt thủ tục.\par
+
+\noindent \textbf{2.3.a -- A01 --- Số lượng bằng 0}\par
+\noindent KH01 yêu cầu đổi 0 phiếu VC\_GIAM20K. Số phiếu cấp phải là số nguyên dương.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50051 vì số lượng bằng 0.\par
 \begin{sqlcode}
--- Kiểm thử 7 trường hợp báo lỗi (50051..50057) trích từ database/tests/test_2_3.sql
-EXEC dbo.sp_DoiDiemLayVoucher @MaKH = 'KH01',  @MaVoucher = 'VC_GIAM20K',       @SoLuongDoi = 0; -- Lỗi 50051
-EXEC dbo.sp_DoiDiemLayVoucher @MaKH = 'KH999', @MaVoucher = 'VC_GIAM20K',       @SoLuongDoi = 1; -- Lỗi 50052
-EXEC dbo.sp_DoiDiemLayVoucher @MaKH = 'KH01',  @MaVoucher = 'VC_KHONG_TON_TAI', @SoLuongDoi = 1; -- Lỗi 50053
-EXEC dbo.sp_DoiDiemLayVoucher @MaKH = 'KH01',  @MaVoucher = 'VC_TANG_KM01',     @SoLuongDoi = 1; -- Lỗi 50054
-EXEC dbo.sp_DoiDiemLayVoucher @MaKH = 'KH03',  @MaVoucher = 'VC_GIAM25PCT',     @SoLuongDoi = 1; -- Lỗi 50055
-EXEC dbo.sp_DoiDiemLayVoucher @MaKH = 'KH01',  @MaVoucher = 'VC_GIOIHAN',       @SoLuongDoi = 2; -- Lỗi 50056
-EXEC dbo.sp_DoiDiemLayVoucher @MaKH = 'KH03',  @MaVoucher = 'VC_GIAM50K',       @SoLuongDoi = 1; -- Lỗi 50057
+BEGIN TRY
+    EXEC dbo.sp_DoiDiemLayVoucher
+        @MaKH      = 'KH01',
+        @MaVoucher = 'VC_GIAM20K',
+        @SoLuongDoi = 0;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
 \end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50051 với thông báo “Số lượng voucher đổi và số ngày hiệu lực phải lớn hơn 0”. Xem A01 trong Hình~\ref{fig:test-23a-A01-A09}.\par
+\medskip
 
-\paragraph{Kết quả khi dữ liệu không hợp lệ}
-KH03 có 90 điểm, trong khi một phiếu \texttt{VC\_GIAM50K} cần 120 điểm. Thủ tục báo lỗi 50057 và giữ nguyên số dư. Với \texttt{VC\_GIOIHAN}, KH01 đủ điểm nhưng số phiếu yêu cầu vượt hạn mức phát hành nên nhận lỗi 50056. Các lệnh còn lại kiểm tra mã khách, mã voucher và điều kiện chiến dịch.
-
-% \screenshotplaceholder{Chụp màn hình SSMS chạy Phần A (các khối TRY/CATCH lỗi 50051--50057) trong database/tests/test\_2\_3.sql kèm kết quả SELECT dữ liệu mẫu của KhachHang, Voucher và VoucherCaNhan để đối chiếu điều kiện báo lỗi.}{Kết quả kiểm tra \texttt{sp\_DoiDiemLayVoucher} -- trường hợp báo lỗi và dữ liệu mẫu}
-
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]
-        {Graphics/part2-3-procedure1-error.png}
-    \caption{Kết quả kiểm tra \texttt{sp\_DoiDiemLayVoucher} -- trường hợp báo lỗi với dữ liệu mẫu}
-    \label{fig:sp-doidiemlayvoucher-error}
-\end{figure}
-
-
-
-\paragraph{Các câu lệnh thực thi thủ tục trường hợp đúng:}
+\noindent \textbf{2.3.a -- A02 --- Thời hạn bằng 0}\par
+\noindent KH01 đổi một phiếu, nhưng yêu cầu hiệu lực 0 ngày. Số lượng hợp lệ để cô lập điều kiện về thời hạn.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50051 vì số ngày hiệu lực bằng 0.\par
 \begin{sqlcode}
--- Dữ liệu trước khi đổi điểm của KH04 (DiemThuong = 200, DiemTichLuy = 220)
-SELECT * FROM dbo.KhachHang     WHERE MaKH = 'KH04';
-SELECT * FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04';
+BEGIN TRY
+    EXEC dbo.sp_DoiDiemLayVoucher
+        @MaKH          = 'KH01',
+        @MaVoucher     = 'VC_GIAM20K',
+        @SoLuongDoi    = 1,
+        @SoNgayHieuLuc = 0;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50051 với thông báo “Số lượng voucher đổi và số ngày hiệu lực phải lớn hơn 0”. Xem A02 trong Hình~\ref{fig:test-23a-A01-A09}.\par
+\medskip
 
--- Thực thi đổi 2 voucher VC_GIAM20K (tốn 2 x 50 = 100 điểm thưởng) cho KH04
+\noindent \textbf{2.3.a -- A03 --- Khách hàng không tồn tại}\par
+\noindent Mã voucher và số lượng hợp lệ, nhưng dữ liệu mẫu không có KH999.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50052 khi tra khách hàng.\par
+\begin{sqlcode}
+BEGIN TRY
+    EXEC dbo.sp_DoiDiemLayVoucher
+        @MaKH       = 'KH999',
+        @MaVoucher  = 'VC_GIAM20K',
+        @SoLuongDoi = 1;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50052 với thông báo “Không tìm thấy khách hàng trong bảng KhachHang”. Xem A03 trong Hình~\ref{fig:test-23a-A01-A09}.\par
+\medskip
+
+\noindent \textbf{2.3.a -- A04 --- Mã voucher không tồn tại}\par
+\noindent KH01 có trong hệ thống và yêu cầu một phiếu mang mã VC\_KHONG\_TON\_TAI.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50053 khi tra bảng Voucher.\par
+\begin{sqlcode}
+BEGIN TRY
+    EXEC dbo.sp_DoiDiemLayVoucher
+        @MaKH       = 'KH01',
+        @MaVoucher  = 'VC_KHONG_TON_TAI',
+        @SoLuongDoi = 1;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50053 với thông báo “Mã voucher không tồn tại trong bảng Voucher”. Xem A04 trong Hình~\ref{fig:test-23a-A01-A09}.\par
+\medskip
+
+\noindent \textbf{2.3.a -- A05 --- Dùng điểm đổi phiếu tặng}\par
+\noindent VC\_TANG\_KM01 có chi phí đổi bằng 0. Thử đổi một phiếu bằng điểm của KH01.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50054 đối với phiếu tặng sự kiện.\par
+\begin{sqlcode}
+BEGIN TRY
+    EXEC dbo.sp_DoiDiemLayVoucher
+        @MaKH       = 'KH01',
+        @MaVoucher  = 'VC_TANG_KM01',
+        @SoLuongDoi = 1;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50054 với thông báo “Voucher này là voucher tặng sự kiện (SoDiemCanDoi = 0), không hỗ trợ đổi bằng điểm thưởng”. Xem A05 trong Hình~\ref{fig:test-23a-A01-A09}.\par
+\medskip
+
+\noindent \textbf{2.3.a -- A06 --- Hạng hội viên ngoài phạm vi}\par
+\noindent KM01 đang diễn ra vào ngày chạy. KH03 thuộc H01, trong khi chiến dịch nhận H02 đến H04.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50055 với thông báo về hạng hội viên.\par
+\begin{sqlcode}
+BEGIN TRY
+    EXEC dbo.sp_DoiDiemLayVoucher
+        @MaKH       = 'KH03',
+        @MaVoucher  = 'VC_GIAM25PCT',
+        @SoLuongDoi = 1;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50055 với thông báo “Hạng hội viên hiện tại của khách hàng không thuộc phạm vi áp dụng của chiến dịch khuyến mãi”. Xem A06 trong Hình~\ref{fig:test-23a-A01-A09}.\par
+\medskip
+
+\noindent \textbf{2.3.a -- A07 --- Chiến dịch đã kết thúc}\par
+\noindent Tạo phiếu thử thuộc KM02 đã kết thúc ngày 31/08/2026. KH01 yêu cầu đổi một phiếu sau ngày kết thúc.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50055 với thông báo về thời gian chiến dịch.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    INSERT INTO dbo.Voucher (MaVoucher, TenVoucher, LoaiVoucher, LoaiUuDai, GiaTriUuDai, SoDiemCanDoi, TongSoLuongPhatHanh, SoTienGiamToiDa, DieuKienApDung, MaKM)
+    VALUES ('VC_KM02_TEST', N'Voucher KM02 đã hết hạn', 'ChienDich', 'TienCoDinh', 15000, 30, 10, 15000, 50000, 'KM02');
+    BEGIN TRY
+        EXEC dbo.sp_DoiDiemLayVoucher
+            @MaKH       = 'KH01',
+            @MaVoucher  = 'VC_KM02_TEST',
+            @SoLuongDoi = 1;
+    END TRY
+    BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+    END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50055 với thông báo “Chiến dịch khuyến mãi của voucher này đã hết hạn hoặc chưa bắt đầu”. Xem A07 trong Hình~\ref{fig:test-23a-A01-A09}.\par
+\medskip
+
+\noindent \textbf{2.3.a -- A08 --- Vượt số suất còn lại}\par
+\noindent VC\_GIOIHAN giới hạn hai suất và đã cấp một. KH01 đủ điểm nhưng yêu cầu thêm hai suất.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50056 vì tổng sau khi cấp sẽ là 3, vượt giới hạn 2.\par
+\begin{sqlcode}
+BEGIN TRY
+    EXEC dbo.sp_DoiDiemLayVoucher
+        @MaKH       = 'KH01',
+        @MaVoucher  = 'VC_GIOIHAN',
+        @SoLuongDoi = 2;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50056 với thông báo “Vượt quá tổng số lượng phát hành tối đa (TongSoLuongPhatHanh) của voucher”. Xem A08 trong Hình~\ref{fig:test-23a-A01-A09}.\par
+\medskip
+
+\noindent \textbf{2.3.a -- A09 --- Điểm thưởng không đủ}\par
+\noindent KH03 có 90 điểm thưởng. Một phiếu VC\_GIAM50K cần 120 điểm, thiếu 30 điểm.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50057 khi so sánh số dư với chi phí đổi.\par
+\begin{sqlcode}
+BEGIN TRY
+    EXEC dbo.sp_DoiDiemLayVoucher
+        @MaKH       = 'KH03',
+        @MaVoucher  = 'VC_GIAM50K',
+        @SoLuongDoi = 1;
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50057 với thông báo “Khách hàng không đủ điểm thưởng để đổi số lượng voucher yêu cầu”. Xem A09 trong Hình~\ref{fig:test-23a-A01-A09}.\par
+\medskip
+
+\noindent \textbf{2.3.a -- A10 --- Đổi hai phiếu phổ thông}\par
+\noindent KH04 có 200 điểm thưởng, 220 điểm tích lũy và hạng H01. Đổi hai phiếu giá 50 điểm/phiếu, hiệu lực 30 ngày.\par
+\noindent \textit{Kỳ vọng.} Số dư còn 100 điểm, điểm tích lũy và hạng giữ nguyên, ví tăng đúng hai phiếu.\par
+\begin{sqlcode}
+BEGIN TRAN;
+SELECT N'Trước khi đổi' AS ThoiDiem, * FROM dbo.KhachHang     WHERE MaKH = 'KH04';
+SELECT N'Trước khi đổi' AS ThoiDiem, * FROM dbo.ThuocHang     WHERE MaKH = 'KH04';
+SELECT N'Trước khi đổi' AS ThoiDiem, * FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04';
 EXEC dbo.sp_DoiDiemLayVoucher
     @MaKH          = 'KH04',
     @MaVoucher     = 'VC_GIAM20K',
     @SoLuongDoi    = 2,
     @SoNgayHieuLuc = 30;
-
--- Dữ liệu sau khi thực thi
-SELECT * FROM dbo.KhachHang     WHERE MaKH = 'KH04';
-SELECT * FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04';
-
--- Khôi phục lại dữ liệu mẫu ban đầu của KH04
-DELETE FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04' AND MaVoucher = 'VC_GIAM20K';
-UPDATE dbo.KhachHang          SET DiemThuong = 200 WHERE MaKH = 'KH04';
+SELECT N'Sau khi đổi' AS ThoiDiem, * FROM dbo.KhachHang     WHERE MaKH = 'KH04';
+SELECT N'Sau khi đổi' AS ThoiDiem, * FROM dbo.ThuocHang     WHERE MaKH = 'KH04';
+SELECT N'Sau khi đổi' AS ThoiDiem, * FROM dbo.VoucherCaNhan WHERE MaNguoiSoHuu = 'KH04';
+ROLLBACK TRAN;
 \end{sqlcode}
+\noindent \textit{Thực tế.} Trước/sau lần lượt là 200/100 điểm thưởng và 220/220 điểm tích lũy, cùng hạng H01. Hai phiếu ID 4 và 5 đều ChuaSuDung, từ 11/12/2026 đến 10/01/2027. Xem A10 trong Hình~\ref{fig:test-23a-A10}.\par
+\medskip
 
-\paragraph{Kết quả trên dữ liệu mẫu}
-Đọc hai bảng kết quả của KH04. Bảng thứ nhất cho thấy số dư giảm từ 200 xuống 100 điểm. Bảng thứ hai có hai dòng cùng mã \texttt{VC\_GIAM20K}, mang ID 4 và 5. Đây là hai phiếu riêng, mỗi phiếu có hạn dùng 30 ngày.
+\noindent \textbf{2.3.a -- A11 --- Chuẩn hóa mã và tính hạn 7 ngày}\par
+\noindent Truyền mã KH01 và mã voucher KM01 bằng chữ thường có khoảng trắng. KH01 hạng Bạc đủ điều kiện và có 280 điểm.\par
+\noindent \textit{Kỳ vọng.} Nhận một phiếu, trừ 80 điểm còn 200, hạn dùng sau ngày nhận 7 ngày.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    EXEC dbo.sp_DoiDiemLayVoucher
+        @MaKH          = '  kh01  ',
+        @MaVoucher     = ' vc_giam25pct ',
+        @SoLuongDoi    = 1,
+        @SoNgayHieuLuc = 7;
+IF @@TRANCOUNT > 0 ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Kết quả ghi KH01 còn 200 điểm, VC\_GIAM25PCT ID 3 có ngày nhận 11/12 và hạn 18/12/2026. Xem A11 trong Hình~\ref{fig:test-23a-A11-A12}.\par
+\medskip
 
-% \screenshotplaceholder{Chụp bao quát màn hình SSMS hiển thị kết quả chạy đúng cho KH04 trong test\_2\_3.sql: thấy rõ 2 bảng kết quả trả về từ sp\_DoiDiemLayVoucher cùng bảng KhachHang, VoucherCaNhan trước và sau khi thực thi.}{Kết quả kiểm tra \texttt{sp\_DoiDiemLayVoucher} -- trường hợp đúng}
+\noindent \textbf{2.3.a -- A12 --- Không giới hạn số lượng phát hành}\par
+\noindent Tạo voucher có tổng số lượng phát hành bằng 0, giá đổi 20 điểm. KH04 đổi hai phiếu có hiệu lực 14 ngày.\par
+\noindent \textit{Kỳ vọng.} Cho phép cấp cả hai phiếu, trừ 40 điểm còn 160.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    INSERT INTO dbo.Voucher (MaVoucher, TenVoucher, LoaiVoucher, LoaiUuDai, GiaTriUuDai, SoDiemCanDoi, TongSoLuongPhatHanh, SoTienGiamToiDa, DieuKienApDung, MaKM)
+    VALUES ('VC_UNLIMIT_TEST', N'Voucher không giới hạn phát hành', 'PhoThong', 'TienCoDinh', 10000, 20, 0, 10000, 30000, NULL);
+    EXEC dbo.sp_DoiDiemLayVoucher
+        @MaKH          = 'KH04',
+        @MaVoucher     = 'VC_UNLIMIT_TEST',
+        @SoLuongDoi    = 2,
+        @SoNgayHieuLuc = 14;
+IF @@TRANCOUNT > 0 ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Hai phiếu ID 1 và 2 cùng hết hạn 25/12/2026, đúng 14 ngày sau khi nhận. Số điểm đã trừ là 40. Xem A12 trong Hình~\ref{fig:test-23a-A11-A12}.\par
+\medskip
 
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]
-        {Graphics/part2-3-procedure1-correct.png}
-    \caption{Kết quả kiểm tra \texttt{sp\_DoiDiemLayVoucher} -- trường hợp đúng}
-    \label{fig:sp-doidiemlayvoucher-correct}
-\end{figure}
-
-
-
-% ---------------------------------------------------------------------
 \reportitem{b. Thủ tục 2 -- \texttt{dbo.sp\_BaoCaoHoatDongHoiVien}}
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
@@ -395,6 +535,195 @@ Thực thi khối lệnh tạo \texttt{dbo.sp\_BaoCaoHoatDongHoiVien} trên SSMS
 
 
 
+Xem Hình~\ref{fig:sp-baocaohoatdonghoivien-create}.
+
+\paragraph{Kiểm thử trên dữ liệu mẫu}
+\noindent Các ca dưới đây dùng dữ liệu từ \texttt{02\_seed\_data.sql}. Mỗi đoạn SQL được chạy riêng trong cơ sở dữ liệu đã nạp dữ liệu mẫu và cài đặt thủ tục.\par
+
+\noindent \textbf{2.3.b -- B01 --- Tra báo cáo cho khách không tồn tại}\par
+\noindent Chọn kỳ hợp lệ từ 01/01 đến 31/12/2026 nhưng dùng mã KH999.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50061 khi tra khách hàng.\par
+\begin{sqlcode}
+BEGIN TRY
+    EXEC dbo.sp_BaoCaoHoatDongHoiVien
+        @MaKH    = 'KH999',
+        @TuNgay  = '2026-01-01',
+        @DenNgay = '2026-12-31';
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50061 với thông báo “Không tìm thấy mã khách hàng trong bảng KhachHang”. Xem B01 trong Hình~\ref{fig:test-23b-B01-B03}.\par
+\medskip
+
+\noindent \textbf{2.3.b -- B02 --- Khoảng ngày đảo ngược}\par
+\noindent KH01 tồn tại. Đặt ngày bắt đầu 31/12/2026 muộn hơn ngày kết thúc 01/01/2026.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50062 khi kiểm tra khoảng ngày.\par
+\begin{sqlcode}
+BEGIN TRY
+    EXEC dbo.sp_BaoCaoHoatDongHoiVien
+        @MaKH    = 'KH01',
+        @TuNgay  = '2026-12-31',
+        @DenNgay = '2026-01-01';
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50062 với thông báo “Khoảng thời gian báo cáo không hợp lệ (TuNgay và DenNgay không được rỗng và TuNgay <= DenNgay)”. Xem B02 trong Hình~\ref{fig:test-23b-B01-B03}.\par
+\medskip
+
+\noindent \textbf{2.3.b -- B03 --- Thiếu ngày bắt đầu}\par
+\noindent KH01 tồn tại, ngày kết thúc hợp lệ nhưng ngày bắt đầu là NULL.\par
+\noindent \textit{Kỳ vọng.} Thủ tục báo lỗi 50062 khi thiếu đầu mút của khoảng ngày.\par
+\begin{sqlcode}
+BEGIN TRY
+    EXEC dbo.sp_BaoCaoHoatDongHoiVien
+        @MaKH    = 'KH01',
+        @TuNgay  = NULL,
+        @DenNgay = '2026-12-31';
+END TRY
+BEGIN CATCH
+    SELECT ERROR_NUMBER() AS MaLoi, ERROR_MESSAGE() AS ThongBao;
+END CATCH;
+\end{sqlcode}
+\noindent \textit{Thực tế.} SQL Server trả 50062 với thông báo “Khoảng thời gian báo cáo không hợp lệ (TuNgay và DenNgay không được rỗng và TuNgay <= DenNgay)”. Xem B03 trong Hình~\ref{fig:test-23b-B01-B03}.\par
+\medskip
+
+\noindent \textbf{2.3.b -- B04 --- Tổng hợp hai đơn của khách VIP}\par
+\noindent Xét hai đơn đã thanh toán của KH02 năm 2026. Tổng tiền hàng là 2.539.000đ, giảm hạng Vàng 253.900đ và giảm voucher 50.000đ.\par
+\noindent \textit{Kỳ vọng.} Hai đơn, thực trả 2.235.100đ, xếp loại VIP theo tổng tiền hàng.\par
+\begin{sqlcode}
+EXEC dbo.sp_BaoCaoHoatDongHoiVien
+    @MaKH    = 'KH02',
+    @TuNgay  = '2026-01-01',
+    @DenNgay = '2026-12-31';
+\end{sqlcode}
+\noindent \textit{Thực tế.} Tổng hợp ghi 2 đơn, 52 món, thực trả 2.235.100đ. Chi tiết gồm DH003 trả 1.205.500đ và DH002 trả 1.029.600đ, cộng đúng tổng kỳ. Xem B04 trong Hình~\ref{fig:test-23b-B04-B07}.\par
+\medskip
+
+\noindent \textbf{2.3.b -- B05 --- Loại đơn chưa thanh toán}\par
+\noindent KH01 có DH001 đã thanh toán và DH007 chưa thanh toán trong năm 2026. DH001 có tiền hàng 89.000đ.\par
+\noindent \textit{Kỳ vọng.} Chỉ tính DH001. Trừ 4.450đ theo hạng và 20.000đ voucher còn 64.550đ.\par
+\begin{sqlcode}
+EXEC dbo.sp_BaoCaoHoatDongHoiVien
+    @MaKH    = 'KH01',
+    @TuNgay  = '2026-01-01',
+    @DenNgay = '2026-12-31';
+\end{sqlcode}
+\noindent \textit{Thực tế.} Bảng tổng hợp có 1 đơn, thực trả 64.550đ, khách hàng tiềm năng. Bảng chi tiết chỉ có DH001, loại đơn nhỏ. Xem B05 trong Hình~\ref{fig:test-23b-B04-B07}.\par
+\medskip
+
+\noindent \textbf{2.3.b -- B06 --- Phân loại đơn trung bình}\par
+\noindent KH04 có DH005 trị giá 272.000đ, hạng Thành viên chiết khấu 0\%, không dùng voucher.\par
+\noindent \textit{Kỳ vọng.} Thực trả bằng tiền hàng, phân loại đơn trung bình và khách hàng tiềm năng.\par
+\begin{sqlcode}
+EXEC dbo.sp_BaoCaoHoatDongHoiVien
+    @MaKH    = 'KH04',
+    @TuNgay  = '2026-01-01',
+    @DenNgay = '2026-12-31';
+\end{sqlcode}
+\noindent \textit{Thực tế.} Bảng kỳ có 1 đơn, 8 món, thực trả 272.000đ. Dòng DH005 ghi giảm voucher 0đ và loại đơn trung bình. Xem B06 trong Hình~\ref{fig:test-23b-B04-B07}.\par
+\medskip
+
+\noindent \textbf{2.3.b -- B07 --- Khách hàng thân thiết với một đơn lớn}\par
+\noindent DH004 của KH03 có tiền hàng 1.480.000đ trong năm 2026, không có giảm hạng hoặc voucher.\par
+\noindent \textit{Kỳ vọng.} Đơn giá trị cao, khách hàng thân thiết, thực trả 1.480.000đ.\par
+\begin{sqlcode}
+EXEC dbo.sp_BaoCaoHoatDongHoiVien
+    @MaKH    = 'KH03',
+    @TuNgay  = '2026-01-01',
+    @DenNgay = '2026-12-31';
+\end{sqlcode}
+\noindent \textit{Thực tế.} Bảng kỳ ghi 1 đơn, 34 món, xếp loại thân thiết. Dòng DH004 ghi thực trả 1.480.000đ và loại đơn giá trị cao. Xem B07 trong Hình~\ref{fig:test-23b-B04-B07}.\par
+\medskip
+
+\noindent \textbf{2.3.b -- B08 --- Kỳ báo cáo không có giao dịch}\par
+\noindent Lập báo cáo năm 2025 cho KH03. Không có đơn đã thanh toán trong khoảng này.\par
+\noindent \textit{Kỳ vọng.} Một dòng tổng hợp có các tổng bằng 0, xếp loại chưa phát sinh giao dịch. Bảng chi tiết rỗng.\par
+\begin{sqlcode}
+EXEC dbo.sp_BaoCaoHoatDongHoiVien
+    @MaKH    = 'KH03',
+    @TuNgay  = '2025-01-01',
+    @DenNgay = '2025-12-31';
+\end{sqlcode}
+\noindent \textit{Thực tế.} Dòng KH03 ghi 0 đơn, 0 món, 0đ và 0 điểm. Tập chi tiết chỉ có tiêu đề cột. Xem B08 trong Hình~\ref{fig:test-23b-B08-B11}.\par
+\medskip
+
+\noindent \textbf{2.3.b -- B09 --- Đơn phát sinh trước lần lên hạng đầu tiên}\par
+\noindent DH008 đặt ngày 20/12/2025, trước khi KH01 có hạng đầu tiên. Giá trị đơn là 64.000đ.\par
+\noindent \textit{Kỳ vọng.} Giảm hạng bằng 0, thực trả đủ 64.000đ.\par
+\begin{sqlcode}
+EXEC dbo.sp_BaoCaoHoatDongHoiVien
+    @MaKH    = 'KH01',
+    @TuNgay  = '2025-01-01',
+    @DenNgay = '2025-12-31';
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cả tổng thực trả trong kỳ và dòng DH008 đều ghi 64.000đ. Chiết khấu hạng Bạc hiện tại không được tính hồi tố. Xem B09 trong Hình~\ref{fig:test-23b-B08-B11}.\par
+\medskip
+
+\noindent \textbf{2.3.b -- B10 --- Hai đầu mút cùng một ngày}\par
+\noindent Đặt cả hai mốc là 02/12/2026. DH001 của KH01 được đặt lúc 09:15 hôm đó.\par
+\noindent \textit{Kỳ vọng.} Lấy được DH001 trong kỳ một ngày, tổng thực trả 64.550đ.\par
+\begin{sqlcode}
+EXEC dbo.sp_BaoCaoHoatDongHoiVien
+    @MaKH    = 'KH01',
+    @TuNgay  = '2026-12-02',
+    @DenNgay = '2026-12-02';
+\end{sqlcode}
+\noindent \textit{Thực tế.} Hai ngày trên dòng tổng hợp trùng nhau. Tập chi tiết có đúng DH001 lúc 09:15 và thực trả 64.550đ. Xem B10 trong Hình~\ref{fig:test-23b-B08-B11}.\par
+\medskip
+
+\noindent \textbf{2.3.b -- B11 --- Chặn tiền thực trả âm}\par
+\noindent Tạo một đơn 10.000đ của KH01 và gắn phiếu đã dùng giảm 20.000đ. Sau giảm hạng 500đ, phép trừ cho kết quả âm 10.500đ.\par
+\noindent \textit{Kỳ vọng.} Tiền thực trả của đơn và của kỳ cùng bằng 0đ.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    INSERT INTO dbo.DonHang (MaDonHang, ThoiGianDat, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, MaKH, MaNV, MaChiNhanh)
+    VALUES ('DH_TEST_CLAMP', '2026-12-08 10:00:00', 'TaiQuay', 'TienMat', 'DangChon', 'ChuaThanhToan', 'KH01', 'NV01', 'CN01');
+    INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, MaSanPham, size)
+    VALUES ('DH_TEST_CLAMP', 1, 1, 10000, 'SP05', 'Standard');
+    UPDATE dbo.DonHang
+    SET TongTien = 10000, TrangThaiDon = 'HoanThanh', TrangThaiThanhToan = 'DaThanhToan'
+    WHERE MaDonHang = 'DH_TEST_CLAMP';
+    INSERT INTO dbo.VoucherCaNhan (MaVoucher, ID, NgayNhan, HanSuDung, TrangThai, MaNguoiSoHuu, MaDonHang, SoTienThucGiam)
+    VALUES ('VC_GIAM20K', 99, '2026-12-01', '2027-06-30', 'DaSuDung', 'KH01', 'DH_TEST_CLAMP', 20000);
+    EXEC dbo.sp_BaoCaoHoatDongHoiVien
+        @MaKH    = 'KH01',
+        @TuNgay  = '2026-12-08',
+        @DenNgay = '2026-12-08';
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Dòng DH\_TEST\_CLAMP ghi tiền hàng 10.000đ, giảm voucher 20.000đ và thực trả 0đ. Bảng tổng hợp của ngày 08/12 cũng ghi thực trả 0đ. Xem B11 trong Hình~\ref{fig:test-23b-B08-B11}.\par
+\medskip
+
+\clearpage
+\paragraph{Hình minh chứng phần 2.3}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+        {Graphics/part2-3-create_procedures_1.png}
+    \caption{Kết quả tạo Thủ tục
+        \texttt{sp\_DoiDiemLayVoucher} trên DBMS}
+    \label{fig:sp-doidiemlayvoucher-create}
+\end{figure}
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23a-A01-A09.png}
+\caption{Đổi điểm lấy voucher, A01 đến A09. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23a-A01-A09}
+\end{figure}
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23a-A10.png}
+\caption{Đổi điểm lấy voucher, A10. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23a-A10}
+\end{figure}
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23a-A11-A12.png}
+\caption{Đổi điểm lấy voucher, A11 đến A12. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23a-A11-A12}
+\end{figure}
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]
@@ -403,71 +732,18 @@ Thực thi khối lệnh tạo \texttt{dbo.sp\_BaoCaoHoatDongHoiVien} trên SSMS
     \label{fig:sp-baocaohoatdonghoivien-create}
 \end{figure}
 
-\paragraph{Các câu lệnh thực thi thủ tục trường hợp báo lỗi:}
-\begin{sqlcode}
--- [LỖI 50061] Khách hàng không tồn tại
-EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH999', @TuNgay = '2026-01-01', @DenNgay = '2026-12-31';
-
--- [LỖI 50062] Khoảng thời gian không hợp lệ (TuNgay > DenNgay)
-EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH01',  @TuNgay = '2026-12-31', @DenNgay = '2026-01-01';
-\end{sqlcode}
-
-\paragraph{Kết quả khi dữ liệu không hợp lệ}
-Khi truyền mã khách hàng không tồn tại (\texttt{KH999}) hoặc ngày bắt đầu lớn hơn ngày kết thúc, thủ tục dừng xử lý ngay ở bước kiểm tra đầu vào và thông báo chính xác lỗi \texttt{50061} và \texttt{50062}.
-
-% \screenshotplaceholder{Chụp màn hình SSMS chạy Phần B lỗi 50061 và 50062 trong test\_2\_3.sql (tab Messages) kèm bảng dữ liệu mẫu KhachHang để đối chiếu.}{Kết quả kiểm tra \texttt{sp\_BaoCaoHoatDongHoiVien} -- trường hợp báo lỗi và dữ liệu mẫu}
-
-
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]
-        {Graphics/part2-3-procedure2-error.png}
-    \caption{Kết quả kiểm tra \texttt{sp\_BaoCaoHoatDongHoiVien} -- trường hợp báo lỗi và dữ liệu mẫu}
-    \label{fig:sp-baocaohoatdonghoivien-error}
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23b-B01-B03.png}
+\caption{Báo cáo hội viên, B01 đến B03. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23b-B01-B03}
 \end{figure}
 
-
-
-
-\paragraph{Các câu lệnh thực thi thủ tục trường hợp đúng:}
-\begin{sqlcode}
--- Báo cáo năm 2026 của KH02, KH01, KH04 và năm 2025 của KH03
-EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH02', @TuNgay = '2026-01-01', @DenNgay = '2026-12-31';
-EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH01', @TuNgay = '2026-01-01', @DenNgay = '2026-12-31';
-EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH04', @TuNgay = '2026-01-01', @DenNgay = '2026-12-31';
-EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH03', @TuNgay = '2025-01-01', @DenNgay = '2025-12-31';
-EXEC dbo.sp_BaoCaoHoatDongHoiVien @MaKH = 'KH01', @TuNgay = '2025-01-01', @DenNgay = '2025-12-31';
-\end{sqlcode}
-
-\paragraph{Kết quả trên dữ liệu mẫu}
-Đơn DH001 có tiền hàng 89.000đ, giảm hạng Bạc 4.450đ và giảm voucher 20.000đ, còn 64.550đ. Đơn DH008 được đặt trước lần lên hạng đầu tiên của KH01 nên khách trả đủ 64.000đ. Với KH02, hai đơn trong năm 2026 được giảm tổng cộng 253.900đ theo hạng Vàng và 50.000đ từ voucher.
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Kết quả dự kiến của \texttt{dbo.sp\_BaoCaoHoatDongHoiVien} trên dữ liệu mẫu}
-    \label{tab:ket-qua-sp-baocao}
-    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.2cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{2.2cm} r r r r >{\raggedright\arraybackslash}X}
-        \toprule
-        \textbf{MaKH} & \textbf{Kỳ báo cáo} & \textbf{Đơn hợp lệ} & \textbf{Tổng hàng} & \textbf{Giảm VC} & \textbf{Thực trả} & \textbf{Điểm} & \textbf{Xếp loại hoạt động} \\
-        \midrule
-        \texttt{KH02} & 01/01--31/12/2026 & \texttt{DH002}, \texttt{DH003} & 2,539,000 & 50,000 & 2,235,100 & 253 & Khách hàng VIP \\
-        \texttt{KH01} & 01/01--31/12/2026 & \texttt{DH001} & 89,000 & 20,000 & 64,550 & 8 & Khách hàng tiềm năng \\
-        \texttt{KH04} & 01/01--31/12/2026 & \texttt{DH005} & 272,000 & 0 & 272,000 & 27 & Khách hàng tiềm năng \\
-        \texttt{KH01} & 01/01--31/12/2025 & \texttt{DH008} & 64,000 & 0 & 64,000 & 6 & Khách hàng tiềm năng \\
-        \texttt{KH03} & 01/01--31/12/2025 & \textit{(Không có)} & 0 & 0 & 0 & 0 & Chưa phát sinh giao dịch \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-% \screenshotplaceholder{Chụp bao quát màn hình SSMS hiển thị 2 tập kết quả trả về (Tổng hợp kỳ và Chi tiết từng đơn) khi chạy sp\_BaoCaoHoatDongHoiVien cho KH02, KH01, KH04, KH03.}{Kết quả kiểm tra \texttt{sp\_BaoCaoHoatDongHoiVien} -- trường hợp đúng}
-
-
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23b-B04-B07.png}
+\caption{Báo cáo hội viên, B04 đến B07. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23b-B04-B07}
+\end{figure}
 
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]
-        {Graphics/part2-3-procedure2-correct.png}
-    \caption{Tổng hợp theo kỳ và chi tiết từng đơn. DH001 được giảm theo hạng Bạc. DH008 được đặt trước lần lên hạng đầu tiên của KH01.}
-    \label{fig:sp-baocaohoatdonghoivien-correct}
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23b-B08-B11.png}
+\caption{Báo cáo hội viên, B08 đến B11. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23b-B08-B11}
 \end{figure}
+\clearpage

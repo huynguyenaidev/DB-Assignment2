@@ -164,107 +164,196 @@ Sau khi thực thi tệp \texttt{08\_functions.sql}, hàm \texttt{dbo.fn\_TinhTo
 % \screenshotplaceholder{Chụp bao quát màn hình SSMS minh họa việc tạo thành công dbo.fn\_TinhTongGiamGiaDonHang (Object Explorer mở rộng Scalar-valued Functions + Query + Messages).}{Kết quả tạo Hàm \texttt{fn\_TinhTongGiamGiaDonHang} trên DBMS}
 
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]
-        {Graphics/part2-4-function1-create.png}
-    \caption{Kết quả tạo Hàm \texttt{fn\_TinhTongGiamGiaDonHang} trên DBMS}
-    \label{fig:sp-function1-create}
-\end{figure}
+Xem Hình~\ref{fig:sp-function1-create}.
 
 
 
 
-\paragraph{Các câu lệnh thực thi hàm trường hợp không hợp lệ / biên:}
+\paragraph{Kiểm thử trên dữ liệu mẫu}
+\noindent Các ca dưới đây dùng dữ liệu từ \texttt{02\_seed\_data.sql}. Mỗi đoạn SQL được chạy riêng trong cơ sở dữ liệu đã nạp dữ liệu mẫu và cài đặt hàm.\par
+
+\noindent \textbf{2.4.a -- A01 --- Tổng tiền âm}\par
+\noindent Đơn âm 50.000đ dù KH01 sở hữu phiếu hợp lệ. Hàm dừng trước bước tính chiết khấu.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 0đ.\par
 \begin{sqlcode}
-SELECT dbo.fn_TinhTongGiamGiaDonHang(NULL, 100000, N'VC_GIAM20K:1') AS KhachVangLai,
-       dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K:1') AS ChuVoucher;
-
-SELECT N'1. Tổng tiền <= 0 (trả về 0)' AS TruongHop,
-       dbo.fn_TinhTongGiamGiaDonHang('KH01', -50000, N'VC_GIAM20K:1') AS TongTienGiam
-UNION ALL
-SELECT N'2. Khách vãng lai (MaKH NULL), không voucher (trả về 0)',
-       dbo.fn_TinhTongGiamGiaDonHang(NULL, 100000, NULL)
-UNION ALL
-SELECT N'3. KH01 + voucher quá hạn & đã dùng (chỉ tính hạng 5%)',
-       dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_TANG_KM01:1,VC_GIAM20K:3')
-UNION ALL
-SELECT N'4. KH01 đơn 40K < điều kiện 60K của VC_GIAM20K:1 (chỉ tính hạng 5%)',
-       dbo.fn_TinhTongGiamGiaDonHang('KH01', 40000, N'VC_GIAM20K:1')
-UNION ALL
-SELECT N'5. KH01 dùng nhầm voucher của KH02 -> bị loại, chỉ tính hạng 5%',
-       dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM25PCT:1');
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', -50000, N'VC_GIAM20K:1') AS KetQuaThucTe,
+       CAST(0 AS DECIMAL(18,2)) AS KyVong;
 \end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 0đ, bằng giá trị ở cột KyVong. Xem A01 trong Hình~\ref{fig:test-24a-A01-A07}.\par
+\medskip
 
-\paragraph{Kết quả khi dữ liệu không hợp lệ}
-Với cùng đơn 100.000đ và voucher \texttt{VC\_GIAM20K:1}, khách vãng lai được giảm 0đ. Chủ ví KH01 được giảm 25.000đ, gồm 5.000đ theo hạng Bạc và 20.000đ từ voucher. Khi voucher hết hạn, đã dùng hoặc thuộc ví khác, KH01 chỉ còn phần giảm theo hạng.
-
-% \screenshotplaceholder{Chụp màn hình SSMS hiển thị kết quả SELECT dữ liệu mẫu (ThuocHang/HangHoiVien, VoucherCaNhan/Voucher) và kết quả 5 trường hợp biên/không hợp lệ của fn\_TinhTongGiamGiaDonHang.}{Kết quả kiểm tra \texttt{fn\_TinhTongGiamGiaDonHang} -- trường hợp không hợp lệ và dữ liệu mẫu}
-
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]
-        {Graphics/part2-4-function1-error.png}
-    \caption{Kết quả kiểm tra \texttt{fn\_TinhTongGiamGiaDonHang} -- trường hợp không hợp lệ và dữ liệu mẫu}
-    \label{fig:sp-function1-error}
-\end{figure}
-
-
-
-
-
-\paragraph{Các câu lệnh thực thi hàm trường hợp đúng:}
+\noindent \textbf{2.4.a -- A02 --- Khách vãng lai truyền voucher}\par
+\noindent Mã khách NULL trên đơn 100.000đ. Phiếu thuộc ví KH01 nên người đặt không được hưởng giảm hạng hoặc voucher.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 0đ.\par
 \begin{sqlcode}
-SELECT N'6. KH01 (Bạc 5%) + cộng dồn VC_GIAM20K:1 & VC_GIAM25PCT:2' AS TruongHop,
-       dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K:1,VC_GIAM25PCT:2') AS TongTienGiam
-UNION ALL
-SELECT N'7. KH01 truyền trùng VC_GIAM20K:1 hai lần (chống trùng)',
-       dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K:1,VC_GIAM20K:1')
-UNION ALL
-SELECT N'8. KH02 (Vàng 10%) + VC_GIAM25PCT:1 (25% của 200K cắt trần 35K)',
-       dbo.fn_TinhTongGiamGiaDonHang('KH02', 200000, N'VC_GIAM25PCT:1');
+SELECT dbo.fn_TinhTongGiamGiaDonHang(NULL, 100000, N'VC_GIAM20K:1') AS KetQuaThucTe,
+       CAST(0 AS DECIMAL(18,2)) AS KyVong;
 \end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 0đ, bằng giá trị ở cột KyVong. Xem A02 trong Hình~\ref{fig:test-24a-A01-A07}.\par
+\medskip
 
-\paragraph{Kết quả trên dữ liệu mẫu}
-Ở ca 6, KH01 được giảm 5.000đ theo hạng, 20.000đ từ phiếu thứ nhất và 25.000đ từ phiếu thứ hai, tổng cộng 50.000đ. Ca 7 nhập cùng một phiếu hai lần nên tổng giảm vẫn là 25.000đ. Ở ca 8, 25\% của 200.000đ là 50.000đ, nhưng voucher chỉ cho giảm tối đa 35.000đ. Cộng thêm 20.000đ theo hạng Vàng, KH02 được giảm 55.000đ.
+\noindent \textbf{2.4.a -- A03a --- Chuỗi rỗng ở mã khách}\par
+\noindent Truyền chuỗi rỗng với cùng đơn và voucher của KH01. Sau chuẩn hóa, khách được xử lý như khách vãng lai.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 0đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('', 100000, N'VC_GIAM20K:1') AS KetQuaThucTe,
+       CAST(0 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 0đ, bằng giá trị ở cột KyVong. Xem A03a trong Hình~\ref{fig:test-24a-A01-A07}.\par
+\medskip
 
-\begin{table}[H]
-    \centering
-    \footnotesize
-    \caption{Tổng hợp kết quả kiểm thử \texttt{dbo.fn\_TinhTongGiamGiaDonHang}}
-    \label{tab:ket-qua-fn1}
-    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{5.5cm} r >{\raggedright\arraybackslash}X}
-        \toprule
-        \textbf{Đầu vào kiểm thử} & \textbf{TongTienGiam} & \textbf{Diễn giải kết quả} \\
-        \midrule
-        \texttt{('KH01', -50000, 'VC\_GIAM20K:1')} & 0.00 & Tổng tiền $\le 0 \rightarrow$ trả về \texttt{0} \\
-        \texttt{(NULL, 100000, NULL)} & 0.00 & Khách vãng lai không có voucher $\rightarrow 0$ \\
-        \texttt{('KH01', 100000, 'VC\_TANG\_KM01:1,VC\_GIAM20K:3')} & 5,000.00 & Loại voucher quá hạn \& đã dùng, giữ 5\% hạng Bạc \\
-        \texttt{('KH01', 40000, 'VC\_GIAM20K:1')} & 2,000.00 & Chưa đạt tối thiểu 60K, giữ 5\% hạng Bạc \\
-        \texttt{('KH01', 100000, 'VC\_GIAM25PCT:1')} & 5,000.00 & Loại voucher của \texttt{KH02}, giữ 5\% hạng Bạc \\
-        \texttt{('KH01', 100000, 'VC\_GIAM20K:1,VC\_GIAM25PCT:2')} & 50,000.00 & $5.000 + 20.000 + 25.000$ \\
-        \texttt{('KH01', 100000, 'VC\_GIAM20K:1,VC\_GIAM20K:1')} & 25,000.00 & Chống áp dụng trùng lặp cùng 1 voucher \\
-        \texttt{('KH02', 200000, 'VC\_GIAM25PCT:1')} & 55,000.00 & $20.000$ (10\% hạng Vàng) $+ 35.000$ (cắt trần 35K) \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
+\noindent \textbf{2.4.a -- A03b --- Mã khách ngoài hệ thống}\par
+\noindent Truyền KH999 với đơn 100.000đ. Mã này không có hạng hội viên và không sở hữu phiếu được truyền.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 0đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH999', 100000, N'VC_GIAM20K:1') AS KetQuaThucTe,
+       CAST(0 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 0đ, bằng giá trị ở cột KyVong. Xem A03b trong Hình~\ref{fig:test-24a-A01-A07}.\par
+\medskip
 
-% \screenshotplaceholder{Chụp bao quát màn hình SSMS minh họa kết quả thực thi đầy đủ 8 trường hợp trong Phần A của database/tests/test\_2\_4.sql.}{Kết quả kiểm tra \texttt{fn\_TinhTongGiamGiaDonHang} -- trường hợp đúng}
+\noindent \textbf{2.4.a -- A04 --- Hạng có tỷ lệ chiết khấu bằng 0}\par
+\noindent KH03 thuộc hạng Thành viên, đơn 100.000đ, danh sách voucher NULL. Cả hai thành phần giảm đều bằng 0.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 0đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH03', 100000, NULL) AS KetQuaThucTe,
+       CAST(0 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 0đ, bằng giá trị ở cột KyVong. Xem A04 trong Hình~\ref{fig:test-24a-A01-A07}.\par
+\medskip
 
+\noindent \textbf{2.4.a -- A05a --- Phiếu quá hạn}\par
+\noindent Phiếu VC\_TANG\_KM01 ID 1 của KH01 vẫn mang trạng thái chưa sử dụng nhưng đã quá ngày hết hạn. Chỉ còn 5\% của 100.000đ.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 5.000đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_TANG_KM01:1') AS KetQuaThucTe,
+       CAST(5000 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 5.000đ, bằng giá trị ở cột KyVong. Xem A05a trong Hình~\ref{fig:test-24a-A01-A07}.\par
+\medskip
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]
-        {Graphics/part2-4-function1-correct.png}
-    \caption{Kết quả kiểm tra \texttt{fn\_TinhTongGiamGiaDonHang} -- trường hợp đúng}
-    \label{fig:sp-function1-correct}
-\end{figure}
+\noindent \textbf{2.4.a -- A05b --- Phiếu đã sử dụng}\par
+\noindent Phiếu VC\_GIAM20K ID 3 của KH01 còn hạn nhưng đã dùng cho DH001. Đơn 100.000đ chỉ hưởng 5\% hạng Bạc.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 5.000đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K:3') AS KetQuaThucTe,
+       CAST(5000 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 5.000đ, bằng giá trị ở cột KyVong. Xem A05b trong Hình~\ref{fig:test-24a-A01-A07}.\par
+\medskip
 
+\noindent \textbf{2.4.a -- A06 --- Chưa đạt tiền đơn tối thiểu}\par
+\noindent KH01 mua 40.000đ, dưới ngưỡng 60.000đ của phiếu 20.000đ. Giảm hạng bằng 5\% của 40.000đ.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 2.000đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 40000, N'VC_GIAM20K:1') AS KetQuaThucTe,
+       CAST(2000 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 2.000đ, bằng giá trị ở cột KyVong. Xem A06 trong Hình~\ref{fig:test-24a-A01-A07}.\par
+\medskip
 
+\noindent \textbf{2.4.a -- A07 --- Phiếu thuộc khách hàng khác}\par
+\noindent KH01 truyền ID 1 của VC\_GIAM25PCT thuộc ví KH02. Trên đơn 100.000đ, KH01 chỉ được giảm 5\% theo hạng.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 5.000đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM25PCT:1') AS KetQuaThucTe,
+       CAST(5000 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 5.000đ, bằng giá trị ở cột KyVong. Xem A07 trong Hình~\ref{fig:test-24a-A01-A07}.\par
+\medskip
 
+\noindent \textbf{2.4.a -- A08 --- Cộng dồn hai loại ưu đãi}\par
+\noindent KH01 có hai phiếu hợp lệ cho đơn 100.000đ. Cộng 5.000đ theo hạng, 20.000đ cố định và 25.000đ theo tỷ lệ.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 50.000đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K:1,VC_GIAM25PCT:2') AS KetQuaThucTe,
+       CAST(50000 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 50.000đ, bằng giá trị ở cột KyVong. Xem A08 trong Hình~\ref{fig:test-24a-A08-A14}.\par
+\medskip
 
-% ---------------------------------------------------------------------
+\noindent \textbf{2.4.a -- A09 --- Lặp cùng một phiếu}\par
+\noindent Danh sách lặp đúng cặp mã và ID của phiếu 20.000đ. Trên đơn 100.000đ, chỉ cộng một lần với 5.000đ giảm hạng.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 25.000đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K:1,VC_GIAM20K:1') AS KetQuaThucTe,
+       CAST(25000 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 25.000đ, bằng giá trị ở cột KyVong. Xem A09 trong Hình~\ref{fig:test-24a-A08-A14}.\par
+\medskip
+
+\noindent \textbf{2.4.a -- A10 --- Danh sách có phần tử sai định dạng}\par
+\noindent Trộn mã thiếu ID, ID không phải số, mã không tồn tại và một mã hợp lệ có chữ thường cùng khoảng trắng. Chỉ phần tử cuối đóng góp 20.000đ, cộng giảm hạng 5.000đ.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 25.000đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_GIAM20K,VC_GIAM20K:abc,VC_KHONG_CO:1,  vc_giam20k:1  ') AS KetQuaThucTe,
+       CAST(25000 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 25.000đ, bằng giá trị ở cột KyVong. Xem A10 trong Hình~\ref{fig:test-24a-A08-A14}.\par
+\medskip
+
+\noindent \textbf{2.4.a -- A11 --- Giới hạn mức giảm theo tỷ lệ}\par
+\noindent KH02 hạng Vàng giảm 20.000đ trên đơn 200.000đ. Phiếu 25\% cho kết quả 50.000đ trước khi giới hạn ở 35.000đ.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 55.000đ.\par
+\begin{sqlcode}
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH02', 200000, N'VC_GIAM25PCT:1') AS KetQuaThucTe,
+       CAST(55000 AS DECIMAL(18,2)) AS KyVong;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 55.000đ, bằng giá trị ở cột KyVong. Xem A11 trong Hình~\ref{fig:test-24a-A08-A14}.\par
+\medskip
+
+\noindent \textbf{2.4.a -- A12 --- Ngày hết hạn bằng ngày chạy}\par
+\noindent Tạo phiếu 20.000đ cho KH01 với ngày nhận và hạn dùng cùng là ngày chạy. Trên đơn 100.000đ, cộng đủ phiếu với 5.000đ theo hạng.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 25.000đ.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    DECLARE @IdA12 INT = (SELECT ISNULL(MAX(ID), 0) + 1 FROM dbo.VoucherCaNhan WHERE MaVoucher = 'VC_GIAM20K');
+    DECLARE @ListA12 NVARCHAR(100) = N'VC_GIAM20K:' + CAST(@IdA12 AS NVARCHAR(20));
+    INSERT INTO dbo.VoucherCaNhan (MaVoucher, ID, NgayNhan, HanSuDung, TrangThai, MaNguoiSoHuu, MaDonHang, SoTienThucGiam)
+    VALUES ('VC_GIAM20K', @IdA12, CAST(GETDATE() AS DATE), CAST(GETDATE() AS DATE), 'ChuaSuDung', 'KH01', NULL, 0);
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, @ListA12) AS KetQuaThucTe,
+        CAST(25000 AS DECIMAL(18, 2)) AS KyVong;
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 25.000đ, bằng giá trị ở cột KyVong. Xem A12 trong Hình~\ref{fig:test-24a-A08-A14}.\par
+\medskip
+
+\noindent \textbf{2.4.a -- A13 --- Phiếu còn hạn sau khi chiến dịch kết thúc}\par
+\noindent Tạo phiếu cho KH01 còn hạn thêm 10 ngày, gắn KM02 đã kết thúc. Loại phần ưu đãi 15.000đ, còn 5\% của 100.000đ.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 5.000đ.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    INSERT INTO dbo.Voucher (MaVoucher, TenVoucher, LoaiVoucher, LoaiUuDai, GiaTriUuDai, SoDiemCanDoi, TongSoLuongPhatHanh, SoTienGiamToiDa, DieuKienApDung, MaKM)
+    VALUES ('VC_KM02_TEST', N'Voucher KM02 hết hạn chiến dịch', 'ChienDich', 'TienCoDinh', 15000, 30, 10, 15000, 50000, 'KM02');
+    INSERT INTO dbo.VoucherCaNhan (MaVoucher, ID, NgayNhan, HanSuDung, TrangThai, MaNguoiSoHuu, MaDonHang, SoTienThucGiam)
+    VALUES ('VC_KM02_TEST', 1, CAST(GETDATE() AS DATE), DATEADD(DAY, 10, CAST(GETDATE() AS DATE)), 'ChuaSuDung', 'KH01', NULL, 0);
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, N'VC_KM02_TEST:1') AS KetQuaThucTe,
+        CAST(5000 AS DECIMAL(18, 2)) AS KyVong;
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 5.000đ, bằng giá trị ở cột KyVong. Xem A13 trong Hình~\ref{fig:test-24a-A08-A14}.\par
+\medskip
+
+\noindent \textbf{2.4.a -- A14 --- Giới hạn tổng giảm bằng giá trị đơn}\par
+\noindent Trên đơn 100.000đ, sau giảm hạng 5.000đ và phiếu 80.000đ chỉ còn 15.000đ. Phiếu thứ hai trị giá 20.000đ chỉ được giảm thêm 15.000đ.\par
+\noindent \textit{Kỳ vọng.} Tổng giảm 100.000đ.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    DECLARE @IdA14 INT = (SELECT ISNULL(MAX(ID), 0) + 1 FROM dbo.VoucherCaNhan WHERE MaVoucher = 'VC_GIAM20K');
+    DECLARE @ListA14 NVARCHAR(200) = N'VC_CAP_TEST:1,VC_GIAM20K:' + CAST(@IdA14 AS NVARCHAR(20));
+    INSERT INTO dbo.Voucher (MaVoucher, TenVoucher, LoaiVoucher, LoaiUuDai, GiaTriUuDai, SoDiemCanDoi, TongSoLuongPhatHanh, SoTienGiamToiDa, DieuKienApDung, MaKM)
+    VALUES ('VC_CAP_TEST', N'Voucher test kẹp trần TongTien', 'PhoThong', 'TienCoDinh', 80000, 50, 10, 80000, 50000, NULL);
+    INSERT INTO dbo.VoucherCaNhan (MaVoucher, ID, NgayNhan, HanSuDung, TrangThai, MaNguoiSoHuu, MaDonHang, SoTienThucGiam)
+    VALUES
+        ('VC_CAP_TEST', 1,      CAST(GETDATE() AS DATE), DATEADD(DAY, 10, CAST(GETDATE() AS DATE)), 'ChuaSuDung', 'KH01', NULL, 0),
+        ('VC_GIAM20K',  @IdA14, CAST(GETDATE() AS DATE), DATEADD(DAY, 10, CAST(GETDATE() AS DATE)), 'ChuaSuDung', 'KH01', NULL, 0);
+SELECT dbo.fn_TinhTongGiamGiaDonHang('KH01', 100000, @ListA14) AS KetQuaThucTe,
+        CAST(100000 AS DECIMAL(18, 2)) AS KyVong;
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Cột KetQuaThucTe trả 100.000đ, bằng giá trị ở cột KyVong. Xem A14 trong Hình~\ref{fig:test-24a-A08-A14}.\par
+\medskip
+
 \reportitem{b. Hàm 2 -- \texttt{dbo.fn\_LayVoucherKhaDungChoDonHang}}
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
@@ -407,6 +496,225 @@ Hàm \texttt{dbo.fn\_LayVoucherKhaDungChoDonHang} sau khi biên dịch thành c�
 % \screenshotplaceholder{Chụp bao quát màn hình SSMS minh họa việc tạo thành công dbo.fn\_LayVoucherKhaDungChoDonHang (Object Explorer mở rộng Table-valued Functions + Query + Messages).}{Kết quả tạo Hàm \texttt{fn\_LayVoucherKhaDungChoDonHang} trên DBMS}
 
 
+Xem Hình~\ref{fig:sp-function2-create}.
+
+
+
+
+\paragraph{Kiểm thử trên dữ liệu mẫu}
+\noindent Các ca dưới đây dùng dữ liệu từ \texttt{02\_seed\_data.sql}. Mỗi đoạn SQL được chạy riêng trong cơ sở dữ liệu đã nạp dữ liệu mẫu và cài đặt hàm.\par
+
+\noindent \textbf{2.4.b -- B01 --- Mã đơn NULL}\par
+\noindent Truyền NULL trực tiếp. Hàm dừng trước bước tra đơn hàng.\par
+\noindent \textit{Kỳ vọng.} Không có dòng voucher.\par
+\begin{sqlcode}
+SELECT COUNT(*) AS SoDong
+FROM dbo.fn_LayVoucherKhaDungChoDonHang(NULL);
+\end{sqlcode}
+\noindent \textit{Thực tế.} COUNT(*) trả 0. Xem B01 trong Hình~\ref{fig:test-24b-B01-B05b}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B02 --- Mã đơn không tồn tại}\par
+\noindent DH999 không khớp đơn nào trong dữ liệu mẫu. Hàm không thể xác định chi nhánh hoặc chủ ví.\par
+\noindent \textit{Kỳ vọng.} Không có dòng voucher.\par
+\begin{sqlcode}
+SELECT COUNT(*) AS SoDong
+FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH999');
+\end{sqlcode}
+\noindent \textit{Thực tế.} COUNT(*) trả 0 cho DH999. Xem B02 trong Hình~\ref{fig:test-24b-B01-B05b}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B03 --- Đơn của khách vãng lai}\par
+\noindent DH006 không có mã hội viên để tra ví. Đơn mẫu đồng thời đã hoàn thành và đã thanh toán.\par
+\noindent \textit{Kỳ vọng.} Tập voucher của đơn rỗng.\par
+\begin{sqlcode}
+SELECT COUNT(*) AS SoDong
+FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH006');
+\end{sqlcode}
+\noindent \textit{Thực tế.} COUNT(*) trả 0. Dữ liệu này đồng thời thỏa nhiều điều kiện thoát sớm. Xem B03 trong Hình~\ref{fig:test-24b-B01-B05b}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B04 --- Đơn đã thanh toán}\par
+\noindent DH001 của KH01 đã thanh toán và hoàn thành. Đơn không còn ở giai đoạn chọn voucher.\par
+\noindent \textit{Kỳ vọng.} Tập voucher của đơn rỗng.\par
+\begin{sqlcode}
+SELECT COUNT(*) AS SoDong
+FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH001');
+\end{sqlcode}
+\noindent \textit{Thực tế.} COUNT(*) trả 0 cho DH001. Hai trạng thái cùng hiện diện trong dữ liệu mẫu. Xem B04 trong Hình~\ref{fig:test-24b-B01-B05b}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B05a --- Giỏ hàng có tổng tiền bằng 0}\par
+\noindent Tạo đơn của KH01 đang chọn, chưa thanh toán, tổng tiền 0đ. Khách có ví nhưng giỏ chưa phát sinh tiền hàng.\par
+\noindent \textit{Kỳ vọng.} Không liệt kê phiếu cho đơn này.\par
+\begin{sqlcode}
+BEGIN TRAN;
+INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
+VALUES
+('DH_TEST_EMPTY', 'UngDung', 'ChuyenKhoan', 'DangChon',  'ChuaThanhToan', 0,     'KH01', 'NV01', 'CN01');
+SELECT COUNT(*) AS SoDong
+FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_EMPTY');
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} COUNT(*) trả 0 cho DH\_TEST\_EMPTY. Xem B05a trong Hình~\ref{fig:test-24b-B01-B05b}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B05b --- Đơn hoàn thành nhưng chưa thanh toán}\par
+\noindent Tạo đơn KH01 có tiền hàng 70.000đ, trạng thái HoanThanh và ChuaThanhToan để tách điều kiện hoàn thành.\par
+\noindent \textit{Kỳ vọng.} Không liệt kê phiếu dù tổng tiền dương.\par
+\begin{sqlcode}
+BEGIN TRAN;
+INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
+VALUES
+('DH_TEST_DONE',  'TaiQuay', 'TienMat',     'HoanThanh', 'ChuaThanhToan', 70000, 'KH01', 'NV01', 'CN01');
+SELECT COUNT(*) AS SoDong
+FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_DONE');
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} COUNT(*) trả 0 cho DH\_TEST\_DONE. Xem B05b trong Hình~\ref{fig:test-24b-B01-B05b}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B06 --- Ba lý do từ chối trên cùng đơn}\par
+\noindent DH007 của KH01 tại CN01 trị giá 35.000đ, chỉ mua SP01/M. Kiểm tra riêng kết quả từng phiếu trong ví.\par
+\noindent \textit{Kỳ vọng.} Phiếu tặng đã hết hạn, phiếu 20.000đ thiếu mức chi tối thiểu, phiếu 25\% không khớp sản phẩm và size.\par
+\begin{sqlcode}
+SELECT * FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH007');
+\end{sqlcode}
+\noindent \textit{Thực tế.} Ba dòng đều có cờ 0, mức giảm 0đ. Lý do tương ứng là hết hạn cho VC\_TANG\_KM01, cần tối thiểu 60.000đ cho VC\_GIAM20K và sai phạm vi sản phẩm cho VC\_GIAM25PCT. Xem B06 trong Hình~\ref{fig:test-24b-B06-B08}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B07 --- Đủ điều kiện nhận ưu đãi cố định}\par
+\noindent KH01 mua hai SP01/M tại CN01 với tổng tiền 70.000đ, vượt ngưỡng 60.000đ của VC\_GIAM20K.\par
+\noindent \textit{Kỳ vọng.} Phiếu VC\_GIAM20K ID 1 có cờ 1, giảm dự kiến 20.000đ và lý do NULL.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
+    VALUES ('DH_TEST_KH01', 'UngDung', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', 0, 'KH01', 'NV01', 'CN01');
+    INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, MaSanPham, size)
+    VALUES ('DH_TEST_KH01', 1, 2, 35000, 'SP01', 'M');
+    UPDATE dbo.DonHang SET TongTien = 70000 WHERE MaDonHang = 'DH_TEST_KH01';
+SELECT *
+    FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_KH01');
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Đúng dòng ID 1 có cả ba giá trị trên. Hai phiếu còn lại vẫn có cờ 0. Xem B07 trong Hình~\ref{fig:test-24b-B06-B08}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B08 --- Phân biệt phạm vi chi nhánh giữa hai phiếu}\par
+\noindent KH02 mua SP01/L tại CN03, đơn 90.000đ. Phiếu 25\% chỉ nhận CN01 và CN02. phiếu VC\_GIOIHAN không giới hạn chi nhánh và yêu cầu tối thiểu 80.000đ.\par
+\noindent \textit{Kỳ vọng.} Phiếu 25\% bị từ chối do sai chi nhánh. Phiếu VC\_GIOIHAN được giảm 30.000đ.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
+    VALUES ('DH_TEST_KH02', 'TaiQuay', 'TienMat', 'DangChon', 'ChuaThanhToan', 0, 'KH02', 'NV03', 'CN03');
+    INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, MaSanPham, size)
+    VALUES ('DH_TEST_KH02', 1, 2, 45000, 'SP01', 'L');
+    UPDATE dbo.DonHang SET TongTien = 90000 WHERE MaDonHang = 'DH_TEST_KH02';
+SELECT *
+    FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_KH02');
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} ID 1 của VC\_GIAM25PCT có cờ 0 và lý do về chi nhánh. ID 1 của VC\_GIOIHAN có cờ 1, mức giảm 30.000đ, lý do NULL. Xem B08 trong Hình~\ref{fig:test-24b-B06-B08}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B09 --- Đúng chi nhánh nhưng sai sản phẩm}\par
+\noindent KH01 mua SP05/Standard tại CN01, đơn 100.000đ. Hai phiếu giảm 20.000đ và 25\% đều đạt ngưỡng tiền và đúng chi nhánh.\par
+\noindent \textit{Kỳ vọng.} Cả hai phiếu bị loại tại điều kiện phạm vi sản phẩm.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
+    VALUES ('DH_TEST_SP', 'UngDung', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', 0, 'KH01', 'NV01', 'CN01');
+    INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, MaSanPham, size)
+    VALUES ('DH_TEST_SP', 1, 10, 10000, 'SP05', 'Standard');
+    UPDATE dbo.DonHang SET TongTien = 100000 WHERE MaDonHang = 'DH_TEST_SP';
+SELECT *
+    FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_SP');
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Hai dòng VC\_GIAM20K và VC\_GIAM25PCT cùng ghi cờ 0, mức giảm 0đ và lý do đơn chưa có sản phẩm thuộc phạm vi áp dụng. Xem B09 trong Hình~\ref{fig:test-24b-B09-B12}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B10 --- Chiến dịch hết hạn trước phiếu}\par
+\noindent Cấp cho KH03 phiếu thử còn hạn thêm 10 ngày nhưng thuộc KM02 đã kết thúc. Tạo đơn 70.000đ tại CN01.\par
+\noindent \textit{Kỳ vọng.} Loại phiếu do thời gian chiến dịch dù phiếu cá nhân còn hạn.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    INSERT INTO dbo.Voucher (MaVoucher, TenVoucher, LoaiVoucher, LoaiUuDai, GiaTriUuDai, SoDiemCanDoi, TongSoLuongPhatHanh, SoTienGiamToiDa, DieuKienApDung, MaKM)
+    VALUES ('VC_KM02_TEST', N'Voucher KM02 hết hạn chiến dịch', 'ChienDich', 'TienCoDinh', 15000, 30, 10, 15000, 50000, 'KM02');
+    INSERT INTO dbo.VoucherCaNhan (MaVoucher, ID, NgayNhan, HanSuDung, TrangThai, MaNguoiSoHuu, MaDonHang, SoTienThucGiam)
+    VALUES ('VC_KM02_TEST', 1, CAST(GETDATE() AS DATE), DATEADD(DAY, 10, CAST(GETDATE() AS DATE)), 'ChuaSuDung', 'KH03', NULL, 0);
+    INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
+    VALUES ('DH_TEST_KM02', 'UngDung', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', 0, 'KH03', 'NV01', 'CN01');
+    INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, MaSanPham, size)
+    VALUES ('DH_TEST_KM02', 1, 2, 35000, 'SP01', 'M');
+    UPDATE dbo.DonHang SET TongTien = 70000 WHERE MaDonHang = 'DH_TEST_KM02';
+SELECT *
+    FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_KM02');
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Dòng VC\_KM02\_TEST có hạn 21/12/2026, cờ 0, giảm 0đ và lý do chiến dịch chưa bắt đầu hoặc đã kết thúc. Xem B10 trong Hình~\ref{fig:test-24b-B09-B12}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B11 --- Hạng hội viên không được tham gia}\par
+\noindent Cấp VC\_GIAM25PCT cho KH03 hạng H01. Đơn 90.000đ tại CN01 có SP01/L, phù hợp phạm vi chi nhánh và sản phẩm.\par
+\noindent \textit{Kỳ vọng.} Loại phiếu vì KM01 chỉ dành cho hạng H02 đến H04.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    DECLARE @IdB11 INT = (SELECT ISNULL(MAX(ID), 0) + 1 FROM dbo.VoucherCaNhan WHERE MaVoucher = 'VC_GIAM25PCT');
+    INSERT INTO dbo.VoucherCaNhan (MaVoucher, ID, NgayNhan, HanSuDung, TrangThai, MaNguoiSoHuu, MaDonHang, SoTienThucGiam)
+    VALUES ('VC_GIAM25PCT', @IdB11, CAST(GETDATE() AS DATE), DATEADD(DAY, 10, CAST(GETDATE() AS DATE)), 'ChuaSuDung', 'KH03', NULL, 0);
+    INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
+    VALUES ('DH_TEST_HANG', 'UngDung', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', 0, 'KH03', 'NV01', 'CN01');
+    INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, MaSanPham, size)
+    VALUES ('DH_TEST_HANG', 1, 2, 45000, 'SP01', 'L');
+    UPDATE dbo.DonHang SET TongTien = 90000 WHERE MaDonHang = 'DH_TEST_HANG';
+SELECT *
+    FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_HANG');
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Phiếu ID 3 có cờ 0, giảm 0đ, lý do hạng hội viên hiện tại ngoài phạm vi chiến dịch. Xem B11 trong Hình~\ref{fig:test-24b-B09-B12}.\par
+\medskip
+
+\noindent \textbf{2.4.b -- B12 --- Áp dụng phiếu trong ngày hết hạn}\par
+\noindent KH03 có phiếu VC\_GIAM20K hết hạn đúng ngày chạy. Đơn 70.000đ tại CN01 có SP01/M, đạt điều kiện chi tiêu và phạm vi.\par
+\noindent \textit{Kỳ vọng.} Phiếu mới có cờ 1, mức giảm 20.000đ và lý do NULL.\par
+\begin{sqlcode}
+BEGIN TRAN;
+    DECLARE @IdB12 INT = (SELECT ISNULL(MAX(ID), 0) + 1 FROM dbo.VoucherCaNhan WHERE MaVoucher = 'VC_GIAM20K');
+    INSERT INTO dbo.VoucherCaNhan (MaVoucher, ID, NgayNhan, HanSuDung, TrangThai, MaNguoiSoHuu, MaDonHang, SoTienThucGiam)
+    VALUES ('VC_GIAM20K', @IdB12, CAST(GETDATE() AS DATE), CAST(GETDATE() AS DATE), 'ChuaSuDung', 'KH03', NULL, 0);
+    INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
+    VALUES ('DH_TEST_BIEN', 'UngDung', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', 0, 'KH03', 'NV01', 'CN01');
+    INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, MaSanPham, size)
+    VALUES ('DH_TEST_BIEN', 1, 2, 35000, 'SP01', 'M');
+    UPDATE dbo.DonHang SET TongTien = 70000 WHERE MaDonHang = 'DH_TEST_BIEN';
+SELECT *
+    FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_BIEN');
+ROLLBACK TRAN;
+\end{sqlcode}
+\noindent \textit{Thực tế.} Dòng ID 4 có hạn 11/12/2026 trùng ngày chạy, cờ 1, giảm 20.000đ và lý do NULL. Xem B12 trong Hình~\ref{fig:test-24b-B09-B12}.\par
+\medskip
+
+\clearpage
+\paragraph{Hình minh chứng phần 2.4}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+        {Graphics/part2-4-function1-create.png}
+    \caption{Kết quả tạo Hàm \texttt{fn\_TinhTongGiamGiaDonHang} trên DBMS}
+    \label{fig:sp-function1-create}
+\end{figure}
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/24a-A01-A07.png}
+\caption{Tính tổng giảm giá, A01 đến A07. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-24a-A01-A07}
+\end{figure}
+
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/24a-A08-A14.png}
+\caption{Tính tổng giảm giá, A08 đến A14. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-24a-A08-A14}
+\end{figure}
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]
@@ -415,96 +723,18 @@ Hàm \texttt{dbo.fn\_LayVoucherKhaDungChoDonHang} sau khi biên dịch thành c�
     \label{fig:sp-function2-create}
 \end{figure}
 
-
-
-
-\paragraph{Các câu lệnh thực thi hàm trường hợp báo lỗi / đầu vào không hợp lệ:}
-\begin{sqlcode}
--- Các trường hợp biên/không hợp lệ đều trả về bảng rỗng (0 dòng)
-SELECT N'NULL'  AS TruongHop, * FROM dbo.fn_LayVoucherKhaDungChoDonHang(NULL)
-UNION ALL
-SELECT N'DH999', * FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH999') -- Đơn không tồn tại
-UNION ALL
-SELECT N'DH006', * FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH006') -- Khách vãng lai (MaKH NULL)
-UNION ALL
-SELECT N'DH001', * FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH001'); -- Đơn đã hoàn thành/thanh toán
-\end{sqlcode}
-
-\paragraph{Kết quả khi dữ liệu không hợp lệ}
-Khi truyền mã đơn \texttt{NULL}, mã không tồn tại (\texttt{DH999}), đơn khách vãng lai (\texttt{DH006}, \texttt{MaKH IS NULL}), hoặc đơn đã hoàn tất (\texttt{DH001}), hàm đều trả về bảng rỗng \texttt{0} dòng, bảo đảm không hiển thị nhầm voucher cho các đơn không hợp lệ.
-
-% \screenshotplaceholder{Chụp màn hình SSMS chạy mục 1 của Phần B trong test\_2\_4.sql (bảng kết quả 0 dòng) kèm dữ liệu mẫu bảng DonHang (DH001, DH006) để đối chiếu.}{Kết quả kiểm tra \texttt{fn\_LayVoucherKhaDungChoDonHang} -- trường hợp không hợp lệ và dữ liệu mẫu}
-
-
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]
-        {Graphics/part2-4-function2-error.png}
-    \caption{Kết quả kiểm tra \texttt{fn\_LayVoucherKhaDungChoDonHang} -- trường hợp không hợp lệ và dữ liệu mẫu}
-    \label{fig:sp-function2-error}
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/24b-B01-B05b.png}
+\caption{Tra voucher theo đơn, B01 đến B05b. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-24b-B01-B05b}
 \end{figure}
 
-
-
-
-\paragraph{Các câu lệnh thực thi hàm trường hợp đúng:}
-\begin{sqlcode}
--- 1. Kiểm tra trên đơn mẫu DH007 (KH01, CN01, 35.000đ, mua SP01/M)
-SELECT * FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH007');
-
--- 2. Kiểm tra đơn đủ điều kiện trong TRANSACTION (tự ROLLBACK cuối test)
-BEGIN TRAN;
-    INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
-    VALUES ('DH_TEST_KH01', 'UngDung', 'ChuyenKhoan', 'DangChon', 'ChuaThanhToan', 70000, 'KH01', 'NV01', 'CN01');
-    INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, MaSanPham, size)
-    VALUES ('DH_TEST_KH01', 1, 2, 35000, 'SP01', 'M');
-    UPDATE dbo.DonHang SET TongTien = 70000 WHERE MaDonHang = 'DH_TEST_KH01';
-
-    SELECT N'Case 3a - DH_TEST_KH01' AS KichBan, *
-    FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_KH01');
-
-    INSERT INTO dbo.DonHang (MaDonHang, KenhDatHang, PTThanhToan, TrangThaiDon, TrangThaiThanhToan, TongTien, MaKH, MaNV, MaChiNhanh)
-    VALUES ('DH_TEST_KH02', 'TaiQuay', 'TienMat', 'DangChon', 'ChuaThanhToan', 90000, 'KH02', 'NV03', 'CN03');
-    INSERT INTO dbo.DongDonHang (MaDonHang, STTDong, SoLuong, DonGia, MaSanPham, size)
-    VALUES ('DH_TEST_KH02', 1, 2, 45000, 'SP01', 'L');
-    UPDATE dbo.DonHang SET TongTien = 90000 WHERE MaDonHang = 'DH_TEST_KH02';
-
-    SELECT N'Case 3b - DH_TEST_KH02' AS KichBan, *
-    FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_KH02');
-ROLLBACK TRAN;
-\end{sqlcode}
-
-\paragraph{Kết quả trên dữ liệu mẫu}
-Ở đơn DH007, tiền hàng là 35.000đ. Phiếu giảm 20.000đ yêu cầu mua ít nhất 60.000đ nên vẫn hiện trong ví với mức giảm 0đ. Ở đơn thử 70.000đ tại cùng chi nhánh, cũng mua món SP01 cỡ M, phiếu này đã dùng được. Phiếu giảm 25\% vẫn chưa dùng được vì SP01 cỡ M nằm ngoài danh sách món áp dụng. Bảng dưới ghi thêm trường hợp chi nhánh CN03 để đối chiếu.
-
-\begin{table}[H]
-    \centering
-    \small
-    \caption{Kết quả dự kiến của \texttt{dbo.fn\_LayVoucherKhaDungChoDonHang}}
-    \label{tab:ket-qua-fn2}
-    \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{2.7cm} c r >{\raggedright\arraybackslash}X}
-        \toprule
-        \textbf{Đơn hàng kiểm thử} & \textbf{Voucher} & \textbf{Hợp lệ} & \textbf{Mức giảm} & \textbf{Lý do không hợp lệ} \\
-        \midrule
-        \texttt{DH007} (\texttt{KH01}, \texttt{CN01}, 35K) & \texttt{VC\_TANG\_KM01\#1} & 0 & 0.00 & Voucher đã hết hạn sử dụng \\
-        \texttt{DH007} (\texttt{KH01}, \texttt{CN01}, 35K) & \texttt{VC\_GIAM20K\#1} & 0 & 0.00 & Cần đơn tối thiểu 60,000đ \\
-        \texttt{DH007} (\texttt{KH01}, \texttt{CN01}, 35K) & \texttt{VC\_GIAM25PCT\#2} & 0 & 0.00 & Đơn hàng chưa có sản phẩm thuộc phạm vi áp dụng voucher \\
-        \texttt{DH\_TEST\_KH01} (\texttt{CN01}, 70K, \texttt{SP01/M}) & \texttt{VC\_GIAM20K\#1} & 1 & 20,000.00 & \textit{(NULL -- hợp lệ)} \\
-        \texttt{DH\_TEST\_KH02} (\texttt{CN03}, 90K, \texttt{SP01/L}) & \texttt{VC\_GIAM25PCT\#1} & 0 & 0.00 & Voucher không áp dụng tại chi nhánh của đơn hàng \\
-        \texttt{DH\_TEST\_KH02} (\texttt{CN03}, 90K, \texttt{SP01/L}) & \texttt{VC\_GIOIHAN\#1} & 1 & 30,000.00 & \textit{(NULL -- hợp lệ)} \\
-        \bottomrule
-    \end{tabularx}
-\end{table}
-
-% \screenshotplaceholder{Chụp bao quát màn hình SSMS hiển thị bảng kết quả trả về của DH007, DH\_TEST\_KH01 và DH\_TEST\_KH02 trong Phần B của database/tests/test\_2\_4.sql.}{Kết quả kiểm tra \texttt{fn\_LayVoucherKhaDungChoDonHang} -- trường hợp đúng}
-
-
-
+\begin{figure}[H]
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/24b-B06-B08.png}
+\caption{Tra voucher theo đơn, B06 đến B08. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-24b-B06-B08}
+\end{figure}
 
 \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.95\textwidth]
-        {Graphics/part2-4-function2-correct.png}
-    \caption{Kết quả kiểm tra \texttt{fn\_LayVoucherKhaDungChoDonHang} -- trường hợp đúng}
-    \label{fig:sp-function2-correct}
+\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/24b-B09-B12.png}
+\caption{Tra voucher theo đơn, B09 đến B12. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-24b-B09-B12}
 \end{figure}
+\clearpage

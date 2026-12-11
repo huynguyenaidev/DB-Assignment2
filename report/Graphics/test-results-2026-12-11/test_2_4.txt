@@ -1,0 +1,94 @@
+Changed database context to 'TestReport_7b80aacc824c'.
+====================================================================
+=== [2.4.a] KIỂM THỬ dbo.fn_TinhTongGiamGiaDonHang               ===
+====================================================================
+MaKH|DiemTichLuy|TenHang|TiLeChietKhau
+----|-----------|-------|-------------
+KH01|340|Bạc|5.00
+KH01|340|Thành viên|.00
+KH02|610|Vàng|10.00
+KH02|610|Bạc|5.00
+KH02|610|Thành viên|.00
+KH03|150|Thành viên|.00
+KH04|220|Thành viên|.00
+MaVoucher|ID|MaNguoiSoHuu|TrangThai|HanSuDung|LoaiUuDai|GiaTriUuDai|SoTienGiamToiDa|DieuKienApDung|MaKM
+---------|--|------------|---------|---------|---------|-----------|---------------|--------------|----
+VC_GIAM20K|1|KH01|ChuaSuDung|2027-06-30|TienCoDinh|20000.00|20000.00|60000.00|NULL
+VC_GIAM20K|2|KH01|HetHan|2026-11-01|TienCoDinh|20000.00|20000.00|60000.00|NULL
+VC_GIAM20K|3|KH01|DaSuDung|2027-06-30|TienCoDinh|20000.00|20000.00|60000.00|NULL
+VC_GIAM25PCT|2|KH01|ChuaSuDung|2027-06-30|PhanTram|25.00|35000.00|50000.00|KM01
+VC_TANG_KM01|1|KH01|ChuaSuDung|2026-11-15|TienCoDinh|15000.00|15000.00|40000.00|KM01
+VC_GIAM25PCT|1|KH02|ChuaSuDung|2027-06-30|PhanTram|25.00|35000.00|50000.00|KM01
+VC_GIAM50K|1|KH02|DaSuDung|2027-06-30|TienCoDinh|50000.00|50000.00|120000.00|NULL
+VC_GIOIHAN|1|KH02|ChuaSuDung|2027-06-30|TienCoDinh|30000.00|30000.00|80000.00|NULL
+TruongHop|KetQuaThucTe|KyVong
+---------|------------|------
+A01. Tổng tiền âm (-50.000đ) -> trả về 0|.00|.00
+A02. Khách vãng lai (MaKH NULL) truyền voucher của KH01 -> bị loại, trả 0|.00|.00
+A03a. MaKH chuỗi rỗng '' -> chuẩn hóa thành NULL, trả 0|.00|.00
+A03b. MaKH không tồn tại (KH999) -> trả 0|.00|.00
+A04. KH03 hạng Thành viên (0%), không voucher -> trả 0|.00|.00
+A05a. KH01 (Bạc 5%) + voucher quá hạn VC_TANG_KM01:1 -> loại voucher, chỉ giảm hạng 5.000đ|5000.00|5000.00
+A05b. KH01 (Bạc 5%) + voucher đã dùng VC_GIAM20K:3 -> loại voucher, chỉ giảm hạng 5.000đ|5000.00|5000.00
+A06. KH01 (Bạc 5%) đơn 40K < tối thiểu 60K của VC_GIAM20K:1 -> chỉ giảm hạng 2.000đ|2000.00|2000.00
+A07. KH01 dùng nhầm voucher của KH02 (VC_GIAM25PCT:1) -> loại voucher, chỉ giảm hạng 5.000đ|5000.00|5000.00
+A08. KH01 (5% = 5K) + cộng dồn 2 voucher VC_GIAM20K:1 (20K) & VC_GIAM25PCT:2 (25K)|50000.00|50000.00
+A09. KH01 truyền trùng VC_GIAM20K:1 hai lần -> chống trùng (@DaXet), chỉ tính 1 lần|25000.00|25000.00
+A10. Chuỗi lẫn token sai định dạng/không tồn tại + chữ thường/khoảng trắng|25000.00|25000.00
+A11. KH02 (Vàng 10% = 20K) + VC_GIAM25PCT:1 (25% của 200K = 50K, cắt trần 35K)|55000.00|55000.00
+--- [A12] Biên HanSuDung = hôm nay (còn hợp lệ) ---
+TruongHop|KetQuaThucTe|KyVong
+---------|------------|------
+A12. Biên HanSuDung = hôm nay (còn hiệu lực)|25000.00|25000.00
+--- [A13] Phiếu còn hạn nhưng chiến dịch KM02 đã kết thúc ---
+TruongHop|KetQuaThucTe|KyVong
+---------|------------|------
+A13. Phiếu còn hạn nhưng chiến dịch KM02 đã kết thúc|5000.00|5000.00
+--- [A14] Kẹp tổng giảm vượt TongTien về đúng 100.000đ ---
+TruongHop|KetQuaThucTe|KyVong
+---------|------------|------
+A14. Tổng giảm (5K + 80K + 20K = 105K) -> kẹp đúng 100.000đ|100000.00|100000.00
+====================================================================
+=== [2.4.b] KIỂM THỬ dbo.fn_LayVoucherKhaDungChoDonHang           ===
+====================================================================
+--- [B01–B04] Đầu vào NULL / không tồn tại / khách vãng lai / đã thanh toán (rỗng) ---
+TruongHop|MaVoucher|ID|TenVoucher|LoaiUuDai|GiaTriUuDai|SoTienGiamToiDa|DieuKienApDung|HanSuDung|CoTheApDung|MucGiamDuKien|LyDoKhongHopLe
+---------|---------|--|----------|---------|-----------|---------------|--------------|---------|-----------|-------------|--------------
+--- [B05] Đơn giỏ rỗng (TongTien = 0) và đơn HoanThanh chưa thanh toán (rỗng) ---
+TruongHop|MaVoucher|ID|TenVoucher|LoaiUuDai|GiaTriUuDai|SoTienGiamToiDa|DieuKienApDung|HanSuDung|CoTheApDung|MucGiamDuKien|LyDoKhongHopLe
+---------|---------|--|----------|---------|-----------|---------------|--------------|---------|-----------|-------------|--------------
+--- [B06] DH007 (35.000đ, SP01/M): 3 phiếu đều chưa đủ điều kiện ---
+KichBan|MaVoucher|ID|TenVoucher|LoaiUuDai|GiaTriUuDai|SoTienGiamToiDa|DieuKienApDung|HanSuDung|CoTheApDung|MucGiamDuKien|LyDoKhongHopLe
+-------|---------|--|----------|---------|-----------|---------------|--------------|---------|-----------|-------------|--------------
+B06. DH007|VC_TANG_KM01|1|Tặng 15.000đ (không đổi điểm)|TienCoDinh|15000.00|15000.00|40000.00|2026-11-15|0|.00|Voucher đã hết hạn sử dụng
+B06. DH007|VC_GIAM25PCT|2|Giảm 25% (tối đa 35.000đ)|PhanTram|25.00|35000.00|50000.00|2027-06-30|0|.00|Đơn hàng chưa có sản phẩm thuộc phạm vi áp dụng voucher
+B06. DH007|VC_GIAM20K|1|Giảm 20.000đ đơn từ 60K|TienCoDinh|20000.00|20000.00|60000.00|2027-06-30|0|.00|Cần đơn tối thiểu 60,000đ
+--- [B07] DH_TEST_KH01 (CN01, 70.000đ, SP01/M): VC_GIAM20K:1 hợp lệ ---
+KichBan|MaVoucher|ID|TenVoucher|LoaiUuDai|GiaTriUuDai|SoTienGiamToiDa|DieuKienApDung|HanSuDung|CoTheApDung|MucGiamDuKien|LyDoKhongHopLe
+-------|---------|--|----------|---------|-----------|---------------|--------------|---------|-----------|-------------|--------------
+B07. DH_TEST_KH01 (CN01, 70K, SP01/M)|VC_TANG_KM01|1|Tặng 15.000đ (không đổi điểm)|TienCoDinh|15000.00|15000.00|40000.00|2026-11-15|0|.00|Voucher đã hết hạn sử dụng
+B07. DH_TEST_KH01 (CN01, 70K, SP01/M)|VC_GIAM25PCT|2|Giảm 25% (tối đa 35.000đ)|PhanTram|25.00|35000.00|50000.00|2027-06-30|0|.00|Đơn hàng chưa có sản phẩm thuộc phạm vi áp dụng voucher
+B07. DH_TEST_KH01 (CN01, 70K, SP01/M)|VC_GIAM20K|1|Giảm 20.000đ đơn từ 60K|TienCoDinh|20000.00|20000.00|60000.00|2027-06-30|1|20000.00|NULL
+--- [B08] DH_TEST_KH02 (CN03, 90.000đ, SP01/L): Nhánh 4 loại CN03 ---
+KichBan|MaVoucher|ID|TenVoucher|LoaiUuDai|GiaTriUuDai|SoTienGiamToiDa|DieuKienApDung|HanSuDung|CoTheApDung|MucGiamDuKien|LyDoKhongHopLe
+-------|---------|--|----------|---------|-----------|---------------|--------------|---------|-----------|-------------|--------------
+B08. DH_TEST_KH02 (CN03, 90K, SP01/L)|VC_GIAM25PCT|1|Giảm 25% (tối đa 35.000đ)|PhanTram|25.00|35000.00|50000.00|2027-06-30|0|.00|Voucher không áp dụng tại chi nhánh của đơn hàng
+B08. DH_TEST_KH02 (CN03, 90K, SP01/L)|VC_GIOIHAN|1|Giảm 30.000đ giới hạn 2 suất|TienCoDinh|30000.00|30000.00|80000.00|2027-06-30|1|30000.00|NULL
+--- [B09] DH_TEST_SP (CN01, 100.000đ, SP05/Standard): Nhánh 5 lỗi phạm vi SP ---
+KichBan|MaVoucher|ID|TenVoucher|LoaiUuDai|GiaTriUuDai|SoTienGiamToiDa|DieuKienApDung|HanSuDung|CoTheApDung|MucGiamDuKien|LyDoKhongHopLe
+-------|---------|--|----------|---------|-----------|---------------|--------------|---------|-----------|-------------|--------------
+B09. DH_TEST_SP (CN01, 100K, SP05/Standard)|VC_TANG_KM01|1|Tặng 15.000đ (không đổi điểm)|TienCoDinh|15000.00|15000.00|40000.00|2026-11-15|0|.00|Voucher đã hết hạn sử dụng
+B09. DH_TEST_SP (CN01, 100K, SP05/Standard)|VC_GIAM25PCT|2|Giảm 25% (tối đa 35.000đ)|PhanTram|25.00|35000.00|50000.00|2027-06-30|0|.00|Đơn hàng chưa có sản phẩm thuộc phạm vi áp dụng voucher
+B09. DH_TEST_SP (CN01, 100K, SP05/Standard)|VC_GIAM20K|1|Giảm 20.000đ đơn từ 60K|TienCoDinh|20000.00|20000.00|60000.00|2027-06-30|0|.00|Đơn hàng chưa có sản phẩm thuộc phạm vi áp dụng voucher
+--- [B10] DH_TEST_KM02: Nhánh 2 chiến dịch KM02 đã kết thúc ---
+KichBan|MaVoucher|ID|TenVoucher|LoaiUuDai|GiaTriUuDai|SoTienGiamToiDa|DieuKienApDung|HanSuDung|CoTheApDung|MucGiamDuKien|LyDoKhongHopLe
+-------|---------|--|----------|---------|-----------|---------------|--------------|---------|-----------|-------------|--------------
+B10. DH_TEST_KM02 (Nhánh 2 - KM02 hết hạn)|VC_KM02_TEST|1|Voucher KM02 hết hạn chiến dịch|TienCoDinh|15000.00|15000.00|50000.00|2026-12-21|0|.00|Chiến dịch khuyến mãi chưa bắt đầu hoặc đã kết thúc
+--- [B11] DH_TEST_HANG: Nhánh 3 hạng H01 của KH03 không thuộc KM01 ---
+KichBan|MaVoucher|ID|TenVoucher|LoaiUuDai|GiaTriUuDai|SoTienGiamToiDa|DieuKienApDung|HanSuDung|CoTheApDung|MucGiamDuKien|LyDoKhongHopLe
+-------|---------|--|----------|---------|-----------|---------------|--------------|---------|-----------|-------------|--------------
+B11. DH_TEST_HANG (Nhánh 3 - H01 không thuộc KM01)|VC_GIAM25PCT|3|Giảm 25% (tối đa 35.000đ)|PhanTram|25.00|35000.00|50000.00|2026-12-21|0|.00|Hạng hội viên hiện tại không thuộc phạm vi chiến dịch
+--- [B12] DH_TEST_BIEN_NGAY: Biên HanSuDung = hôm nay vẫn dùng được ---
+KichBan|MaVoucher|ID|TenVoucher|LoaiUuDai|GiaTriUuDai|SoTienGiamToiDa|DieuKienApDung|HanSuDung|CoTheApDung|MucGiamDuKien|LyDoKhongHopLe
+-------|---------|--|----------|---------|-----------|---------------|--------------|---------|-----------|-------------|--------------
+B12. DH_TEST_BIEN (HanSuDung = hôm nay -> CoTheApDung = 1)|VC_GIAM20K|4|Giảm 20.000đ đơn từ 60K|TienCoDinh|20000.00|20000.00|60000.00|2026-12-11|1|20000.00|NULL

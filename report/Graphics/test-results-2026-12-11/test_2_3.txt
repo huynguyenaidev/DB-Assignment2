@@ -1,0 +1,128 @@
+Changed database context to 'TestReport_7b80aacc824c'.
+====================================================================
+=== [2.3.a] KIỂM THỬ sp_DoiDiemLayVoucher                        ===
+====================================================================
+--- [A01] Lỗi 50051: @SoLuongDoi = 0 ---
+PASS (Bắt lỗi 50051): Lỗi (50051): Số lượng voucher đổi và số ngày hiệu lực phải lớn hơn 0.
+--- [A02] Lỗi 50051: @SoNgayHieuLuc = 0 ---
+PASS (Bắt lỗi 50051): Lỗi (50051): Số lượng voucher đổi và số ngày hiệu lực phải lớn hơn 0.
+--- [A03] Lỗi 50052: @MaKH = KH999 không tồn tại ---
+PASS (Bắt lỗi 50052): Lỗi (50052): Không tìm thấy khách hàng trong bảng KhachHang.
+--- [A04] Lỗi 50053: @MaVoucher = VC_KHONG_TON_TAI ---
+PASS (Bắt lỗi 50053): Lỗi (50053): Mã voucher không tồn tại trong bảng Voucher.
+--- [A05] Lỗi 50054: VC_TANG_KM01 có SoDiemCanDoi = 0 ---
+PASS (Bắt lỗi 50054): Lỗi (50054): Voucher này là voucher tặng sự kiện (SoDiemCanDoi = 0), không hỗ trợ đổi bằng điểm thưởng.
+--- [A06] Lỗi 50055: KH03 (hạng H01) không thuộc phạm vi KM01 ---
+PASS (Bắt lỗi 50055): Lỗi (50055): Hạng hội viên hiện tại của khách hàng không thuộc phạm vi áp dụng của chiến dịch khuyến mãi.
+--- [A07] Lỗi 50055: Voucher thuộc chiến dịch KM02 đã kết thúc ---
+PASS (Bắt lỗi 50055): Lỗi (50055): Chiến dịch khuyến mãi của voucher này đã hết hạn hoặc chưa bắt đầu.
+--- [A08] Lỗi 50056: VC_GIOIHAN chỉ còn 1 suất nhưng đổi 2 phiếu ---
+PASS (Bắt lỗi 50056): Lỗi (50056): Vượt quá tổng số lượng phát hành tối đa (TongSoLuongPhatHanh) của voucher.
+--- [A09] Lỗi 50057: KH03 (90đ) đổi VC_GIAM50K (cần 120đ) ---
+PASS (Bắt lỗi 50057): Lỗi (50057): Khách hàng không đủ điểm thưởng để đổi số lượng voucher yêu cầu.
+--- [A10] Thành công: KH04 đổi 2 phiếu VC_GIAM20K (200đ -> 100đ) ---
+ThoiDiem|MaKH|Email|DiemThuong|DiemTichLuy
+--------|----|-----|----------|-----------
+Trước khi đổi|KH04|vy.tran@hcmut.edu.vn|200|220
+ThoiDiem|MaKH|MaHang|ThoiDiemLenHang
+--------|----|------|---------------
+Trước khi đổi|KH04|H01|2026-10-01 00:00:00
+ThoiDiem|MaVoucher|ID|NgayNhan|HanSuDung|TrangThai|MaNguoiSoHuu|MaDonHang|SoTienThucGiam
+--------|---------|--|--------|---------|---------|------------|---------|--------------
+MaKH|HoTen|SoDiemDaTru|DiemThuongConLai|DiemTichLuy|HangHienTai
+----|-----|-----------|----------------|-----------|-----------
+KH04|Trần Thảo Vy|100|100|220|Thành viên
+MaVoucher|ID|TenVoucher|NgayNhan|HanSuDung|TrangThai
+---------|--|----------|--------|---------|---------
+VC_GIAM20K|4|Giảm 20.000đ đơn từ 60K|2026-12-11|2027-01-10|ChuaSuDung
+VC_GIAM20K|5|Giảm 20.000đ đơn từ 60K|2026-12-11|2027-01-10|ChuaSuDung
+ThoiDiem|MaKH|Email|DiemThuong|DiemTichLuy
+--------|----|-----|----------|-----------
+Sau khi đổi|KH04|vy.tran@hcmut.edu.vn|100|220
+ThoiDiem|MaKH|MaHang|ThoiDiemLenHang
+--------|----|------|---------------
+Sau khi đổi|KH04|H01|2026-10-01 00:00:00
+ThoiDiem|MaVoucher|ID|NgayNhan|HanSuDung|TrangThai|MaNguoiSoHuu|MaDonHang|SoTienThucGiam
+--------|---------|--|--------|---------|---------|------------|---------|--------------
+Sau khi đổi|VC_GIAM20K|4|2026-12-11|2027-01-10|ChuaSuDung|KH04|NULL|.00
+Sau khi đổi|VC_GIAM20K|5|2026-12-11|2027-01-10|ChuaSuDung|KH04|NULL|.00
+--- [A11] Thành công: KH01 đổi VC_GIAM25PCT (KM01) với chuỗi thô & hiệu lực 7 ngày ---
+MaKH|HoTen|SoDiemDaTru|DiemThuongConLai|DiemTichLuy|HangHienTai
+----|-----|-----------|----------------|-----------|-----------
+KH01|Nguyễn Đình Huy|80|200|340|Bạc
+MaVoucher|ID|TenVoucher|NgayNhan|HanSuDung|TrangThai
+---------|--|----------|--------|---------|---------
+VC_GIAM25PCT|3|Giảm 25% (tối đa 35.000đ)|2026-12-11|2026-12-18|ChuaSuDung
+--- [A12] Thành công: Voucher không giới hạn phát hành (TongSoLuongPhatHanh = 0) ---
+MaKH|HoTen|SoDiemDaTru|DiemThuongConLai|DiemTichLuy|HangHienTai
+----|-----|-----------|----------------|-----------|-----------
+KH04|Trần Thảo Vy|40|160|220|Thành viên
+MaVoucher|ID|TenVoucher|NgayNhan|HanSuDung|TrangThai
+---------|--|----------|--------|---------|---------
+VC_UNLIMIT_TEST|1|Voucher không giới hạn phát hành|2026-12-11|2026-12-25|ChuaSuDung
+VC_UNLIMIT_TEST|2|Voucher không giới hạn phát hành|2026-12-11|2026-12-25|ChuaSuDung
+====================================================================
+=== [2.3.b] KIỂM THỬ sp_BaoCaoHoatDongHoiVien                    ===
+====================================================================
+--- [B01] Lỗi 50061: @MaKH = KH999 không tồn tại ---
+PASS (Bắt lỗi 50061): Lỗi (50061): Không tìm thấy mã khách hàng trong bảng KhachHang.
+--- [B02] Lỗi 50062: TuNgay (2026-12-31) > DenNgay (2026-01-01) ---
+PASS (Bắt lỗi 50062): Lỗi (50062): Khoảng thời gian báo cáo không hợp lệ (TuNgay và DenNgay không được rỗng và TuNgay <= DenNgay).
+--- [B03] Lỗi 50062: @TuNgay = NULL ---
+PASS (Bắt lỗi 50062): Lỗi (50062): Khoảng thời gian báo cáo không hợp lệ (TuNgay và DenNgay không được rỗng và TuNgay <= DenNgay).
+--- [B04] KH02 năm 2026 (Khách hàng VIP, tổng thực trả 2.235.100đ) ---
+MaKH|HoTen|TuNgay|DenNgay|TongSoDonDaThanhToan|TongSoLuongMon|TongTienHang|TongTienGiamVoucher|TongTienThucTra|TongDiemTichLuyTrongKy|XepLoaiHoatDong
+----|-----|------|-------|--------------------|--------------|------------|-------------------|---------------|----------------------|---------------
+KH02|Võ Văn Gia Khánh|2026-01-01|2026-12-31|2|52|2539000.00|50000.00|2235100.00|253|Khách hàng VIP
+MaDonHang|ThoiGianDat|TenChiNhanh|SoLuongMon|TongTienHang|TienGiamVoucher|TienThucTra|DiemNhanDuoc|PhanLoaiDon
+---------|-----------|-----------|----------|------------|---------------|-----------|------------|-----------
+DH003|2026-12-04 16:00:00|CN Lý Thường Kiệt (Q.10)|31|1395000.00|50000.00|1205500.00|139|Đơn giá trị cao
+DH002|2026-12-03 14:20:00|CN Nguyễn Huệ (Q.1)|21|1144000.00|.00|1029600.00|114|Đơn giá trị cao
+--- [B05] KH01 năm 2026 (DH001 còn 64.550đ, bỏ qua DH007 chưa thanh toán) ---
+MaKH|HoTen|TuNgay|DenNgay|TongSoDonDaThanhToan|TongSoLuongMon|TongTienHang|TongTienGiamVoucher|TongTienThucTra|TongDiemTichLuyTrongKy|XepLoaiHoatDong
+----|-----|------|-------|--------------------|--------------|------------|-------------------|---------------|----------------------|---------------
+KH01|Nguyễn Đình Huy|2026-01-01|2026-12-31|1|3|89000.00|20000.00|64550.00|8|Khách hàng tiềm năng
+MaDonHang|ThoiGianDat|TenChiNhanh|SoLuongMon|TongTienHang|TienGiamVoucher|TienThucTra|DiemNhanDuoc|PhanLoaiDon
+---------|-----------|-----------|----------|------------|---------------|-----------|------------|-----------
+DH001|2026-12-02 09:15:00|CN Lý Thường Kiệt (Q.10)|3|89000.00|20000.00|64550.00|8|Đơn nhỏ
+--- [B06] KH04 năm 2026 (DH005 = 272.000đ, Đơn trung bình) ---
+MaKH|HoTen|TuNgay|DenNgay|TongSoDonDaThanhToan|TongSoLuongMon|TongTienHang|TongTienGiamVoucher|TongTienThucTra|TongDiemTichLuyTrongKy|XepLoaiHoatDong
+----|-----|------|-------|--------------------|--------------|------------|-------------------|---------------|----------------------|---------------
+KH04|Trần Thảo Vy|2026-01-01|2026-12-31|1|8|272000.00|.00|272000.00|27|Khách hàng tiềm năng
+MaDonHang|ThoiGianDat|TenChiNhanh|SoLuongMon|TongTienHang|TienGiamVoucher|TienThucTra|DiemNhanDuoc|PhanLoaiDon
+---------|-----------|-----------|----------|------------|---------------|-----------|------------|-----------
+DH005|2026-12-06 11:10:00|CN Phú Nhuận (Q. Phú Nhuận)|8|272000.00|.00|272000.00|27|Đơn trung bình
+--- [B07] KH03 năm 2026 (DH004 = 1.480.000đ, Khách hàng thân thiết) ---
+MaKH|HoTen|TuNgay|DenNgay|TongSoDonDaThanhToan|TongSoLuongMon|TongTienHang|TongTienGiamVoucher|TongTienThucTra|TongDiemTichLuyTrongKy|XepLoaiHoatDong
+----|-----|------|-------|--------------------|--------------|------------|-------------------|---------------|----------------------|---------------
+KH03|Nguyễn An Nhật|2026-01-01|2026-12-31|1|34|1480000.00|.00|1480000.00|148|Khách hàng thân thiết
+MaDonHang|ThoiGianDat|TenChiNhanh|SoLuongMon|TongTienHang|TienGiamVoucher|TienThucTra|DiemNhanDuoc|PhanLoaiDon
+---------|-----------|-----------|----------|------------|---------------|-----------|------------|-----------
+DH004|2026-12-05 10:30:00|CN Lý Thường Kiệt (Q.10)|34|1480000.00|.00|1480000.00|148|Đơn giá trị cao
+--- [B08] KH03 năm 2025 (0 đơn -> Chưa phát sinh giao dịch) ---
+MaKH|HoTen|TuNgay|DenNgay|TongSoDonDaThanhToan|TongSoLuongMon|TongTienHang|TongTienGiamVoucher|TongTienThucTra|TongDiemTichLuyTrongKy|XepLoaiHoatDong
+----|-----|------|-------|--------------------|--------------|------------|-------------------|---------------|----------------------|---------------
+KH03|Nguyễn An Nhật|2025-01-01|2025-12-31|0|0|.00|.00|.00|0|Chưa phát sinh giao dịch
+MaDonHang|ThoiGianDat|TenChiNhanh|SoLuongMon|TongTienHang|TienGiamVoucher|TienThucTra|DiemNhanDuoc|PhanLoaiDon
+---------|-----------|-----------|----------|------------|---------------|-----------|------------|-----------
+--- [B09] KH01 năm 2025 (DH008 trước ngày lên hạng đầu tiên -> 64.000đ) ---
+MaKH|HoTen|TuNgay|DenNgay|TongSoDonDaThanhToan|TongSoLuongMon|TongTienHang|TongTienGiamVoucher|TongTienThucTra|TongDiemTichLuyTrongKy|XepLoaiHoatDong
+----|-----|------|-------|--------------------|--------------|------------|-------------------|---------------|----------------------|---------------
+KH01|Nguyễn Đình Huy|2025-01-01|2025-12-31|1|2|64000.00|.00|64000.00|6|Khách hàng tiềm năng
+MaDonHang|ThoiGianDat|TenChiNhanh|SoLuongMon|TongTienHang|TienGiamVoucher|TienThucTra|DiemNhanDuoc|PhanLoaiDon
+---------|-----------|-----------|----------|------------|---------------|-----------|------------|-----------
+DH008|2025-12-20 10:00:00|CN Nguyễn Huệ (Q.1)|2|64000.00|.00|64000.00|6|Đơn nhỏ
+--- [B10] Biên ngày trùng khớp (2026-12-02 .. 2026-12-02 cho KH01) ---
+MaKH|HoTen|TuNgay|DenNgay|TongSoDonDaThanhToan|TongSoLuongMon|TongTienHang|TongTienGiamVoucher|TongTienThucTra|TongDiemTichLuyTrongKy|XepLoaiHoatDong
+----|-----|------|-------|--------------------|--------------|------------|-------------------|---------------|----------------------|---------------
+KH01|Nguyễn Đình Huy|2026-12-02|2026-12-02|1|3|89000.00|20000.00|64550.00|8|Khách hàng tiềm năng
+MaDonHang|ThoiGianDat|TenChiNhanh|SoLuongMon|TongTienHang|TienGiamVoucher|TienThucTra|DiemNhanDuoc|PhanLoaiDon
+---------|-----------|-----------|----------|------------|---------------|-----------|------------|-----------
+DH001|2026-12-02 09:15:00|CN Lý Thường Kiệt (Q.10)|3|89000.00|20000.00|64550.00|8|Đơn nhỏ
+--- [B11] Kẹp TienThucTra < 0 về 0 ---
+MaKH|HoTen|TuNgay|DenNgay|TongSoDonDaThanhToan|TongSoLuongMon|TongTienHang|TongTienGiamVoucher|TongTienThucTra|TongDiemTichLuyTrongKy|XepLoaiHoatDong
+----|-----|------|-------|--------------------|--------------|------------|-------------------|---------------|----------------------|---------------
+KH01|Nguyễn Đình Huy|2026-12-08|2026-12-08|1|1|10000.00|20000.00|.00|0|Khách hàng tiềm năng
+MaDonHang|ThoiGianDat|TenChiNhanh|SoLuongMon|TongTienHang|TienGiamVoucher|TienThucTra|DiemNhanDuoc|PhanLoaiDon
+---------|-----------|-----------|----------|------------|---------------|-----------|------------|-----------
+DH_TEST_CLAMP|2026-12-08 10:00:00|CN Lý Thường Kiệt (Q.10)|1|10000.00|20000.00|.00|0|Đơn nhỏ
