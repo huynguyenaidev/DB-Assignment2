@@ -668,6 +668,8 @@ GO
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa câu lệnh tạo bảng thực thi thành công và các bảng dữ liệu được tạo:}
 
+Tập lệnh \texttt{01\_create\_table.sql} được thực thi hoàn tất trên cơ sở dữ liệu \texttt{AssignmentDB} (tab \textit{Messages} báo \texttt{Commands completed successfully}). Ở khung \textit{Object Explorer} bên trái, toàn bộ \textbf{31 bảng dữ liệu} (từ \texttt{dbo.CaLamViec} đến \texttt{dbo.VoucherCaNhan}) đã được khởi tạo đầy đủ cùng các khóa chính, khóa ngoại, giá trị mặc định và chỉ mục duy nhất.
+
 \reportscreenshot{Graphics/01.png}{Ảnh chụp bao quát màn hình SSMS minh họa thực thi thành công câu lệnh tạo bảng}
 
 Database Diagram được tạo trực tiếp từ \texttt{AssignmentDB} trên SSMS xác nhận toàn bộ các liên kết khóa ngoại giữa 31 bảng đã được thiết lập đầy đủ.
@@ -680,6 +682,54 @@ Sau khi tạo cấu trúc bảng và ràng buộc, tập lệnh nạp dữ liệ
 
 \paragraph{Kết quả các màn hình hiển thị từ DBMS minh họa các ràng buộc được áp dụng:}
 
-Toàn bộ 28 ràng buộc kiểm tra (\texttt{CHECK constraint}) trên các bảng đã được áp dụng thành công trong \texttt{AssignmentDB}. Kịch bản kiểm thử chủ động chèn hoặc cập nhật dữ liệu vi phạm từng ràng buộc cho thấy SQL Server đều tự động từ chối thao tác và báo lỗi.
+Toàn bộ \textbf{28 ràng buộc kiểm tra (\texttt{CHECK constraint})} trên các bảng đã được áp dụng thành công trong \texttt{AssignmentDB}. Để kiểm chứng thực tế mà không làm thay đổi dữ liệu mẫu, kịch bản \texttt{database/\allowbreak{}tests/\allowbreak{}test\_\allowbreak{}1\_\allowbreak{}1.sql} bọc từng thao tác \texttt{INSERT}/\texttt{UPDATE} vi phạm vào khối \texttt{BEGIN TRY ... BEGIN TRAN ... ROLLBACK TRAN ... BEGIN CATCH}. Kết quả trên tab \textit{Messages} của SSMS xác nhận SQL Server tự động chặn đúng \textbf{28/28 trường hợp} với mã lỗi \textbf{547} (\textit{CHECK constraint conflict}, \texttt{PASS = 28 / 28 | FAIL = 0}), tóm tắt như Bảng dưới đây:
+
+\begingroup
+\footnotesize
+\setstretch{1.05}
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.05\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}p{0.47\linewidth}>{\raggedright\arraybackslash}p{0.10\linewidth}@{}}
+\caption{Tóm tắt 28 ca kiểm thử ràng buộc \texttt{CHECK} trong \texttt{test\_1\_1.sql}} \\
+\toprule
+\textbf{STT} & \textbf{Ràng buộc \texttt{CHECK}} & \textbf{Thao tác \& dữ liệu vi phạm} & \textbf{Kết quả} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{STT} & \textbf{Ràng buộc \texttt{CHECK}} & \textbf{Thao tác \& dữ liệu vi phạm} & \textbf{Kết quả} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+01 & \texttt{CK\_ChiNhanh\_TrangThai} & \texttt{INSERT ChiNhanh}: \texttt{TrangThai = 'KhongHopLe'} & Lỗi 547 \\
+02 & \texttt{CK\_ChiNhanh\_GioHoatDong} & \texttt{INSERT ChiNhanh}: \texttt{GioDongCua ('07:00') <= GioMoCua ('22:00')} & Lỗi 547 \\
+03 & \texttt{CK\_ChiNhanh\_ToaDo} & \texttt{UPDATE ChiNhanh (CN01)}: \texttt{KinhDo = 200} (ngoài \texttt{[-180, 180]}) & Lỗi 547 \\
+04 & \texttt{CK\_ChiNhanh\_QuanLy\_\allowbreak{}NgayBoNhiem} & \texttt{UPDATE ChiNhanh (CN01)}: \texttt{NgayBoNhiem = NULL} khi có \texttt{MaQuanLy} & Lỗi 547 \\
+05 & \texttt{CK\_NguoiDung\_GioiTinh} & \texttt{UPDATE NguoiDung (KH01)}: \texttt{GioiTinh = N'SaiGT'} & Lỗi 547 \\
+06 & \texttt{CK\_NguoiDung\_NgaySinh} & \texttt{UPDATE NguoiDung (KH01)}: \texttt{NgaySinh = '2099-01-01'} & Lỗi 547 \\
+07 & \texttt{CK\_NhanVien\_CCCD} & \texttt{UPDATE NhanVien (NV01)}: \texttt{CCCD = '12345ABC'} (không đủ 12 số) & Lỗi 547 \\
+08 & \texttt{CK\_NhanVien\_TrangThai} & \texttt{UPDATE NhanVien (NV01)}: \texttt{TrangThai = 'SaiTrangThai'} & Lỗi 547 \\
+09 & \texttt{CK\_NhanVien\_GiamSat} & \texttt{UPDATE NhanVien (NV01)}: \texttt{MaNguoiGiamSat = 'NV01'} (tự giám sát) & Lỗi 547 \\
+10 & \texttt{CK\_NhanVien\_BangCap\_\allowbreak{}NamCap} & \texttt{UPDATE NhanVien\_BangCap (NV01)}: \texttt{NamCap = 1900} ($< 1950$) & Lỗi 547 \\
+11 & \texttt{CK\_PhanCongCa\_TrangThai} & \texttt{UPDATE PhanCongCa (NV02)}: \texttt{TrangThai = 'SaiTrangThai'} & Lỗi 547 \\
+12 & \texttt{CK\_KhachHang\_Diem} & \texttt{UPDATE KhachHang (KH01)}: \texttt{DiemThuong = -10} ($< 0$) & Lỗi 547 \\
+13 & \texttt{CK\_HangHoiVien\_ChinhSach} & \texttt{UPDATE HangHoiVien (H01)}: \texttt{TiLeChietKhau = 120.00} ($> 100\%$) & Lỗi 547 \\
+14 & \texttt{CK\_ChienDichKM\_ThoiGian} & \texttt{INSERT ChienDichKhuyenMai}: kết thúc (\texttt{12-01}) $\le$ bắt đầu (\texttt{12-31}) & Lỗi 547 \\
+15 & \texttt{CK\_Voucher\_Loai} & \texttt{INSERT Voucher}: \texttt{LoaiVoucher = 'ChienDich'} nhưng \texttt{MaKM = NULL} & Lỗi 547 \\
+16 & \texttt{CK\_Voucher\_GiaTri} & \texttt{INSERT Voucher}: \texttt{LoaiUuDai = 'PhanTram'}, \texttt{GiaTriUuDai = 150} & Lỗi 547 \\
+17 & \texttt{CK\_VoucherCaNhan\_HopLe} & \texttt{INSERT VoucherCaNhan}: \texttt{HanSuDung ('12-01') < NgayNhan ('12-10')} & Lỗi 547 \\
+18 & \texttt{CK\_SanPham\_Size\_GiaGiam} & \texttt{INSERT SanPham}: \texttt{size = 'XXL'} (ngoài \texttt{S/M/L/Standard}) & Lỗi 547 \\
+19 & \texttt{CK\_LichSuGia\_MucGia} & \texttt{INSERT LichSuGia (SP01/M)}: \texttt{MucGiaApDung = 0} ($\le 0$) & Lỗi 547 \\
+20 & \texttt{CK\_DoAn\_ThongTin} & \texttt{UPDATE DoAn (SP04)}: \texttt{HanSuDung = '2026-11-01'} ($<$ \texttt{NgayNhap}) & Lỗi 547 \\
+21 & \texttt{CK\_Topping\_TrongLuong} & \texttt{UPDATE Topping (SP05)}: \texttt{TrongLuong = 0} ($\le 0$) & Lỗi 547 \\
+22 & \texttt{CK\_DoUong\_DungTich} & \texttt{UPDATE DoUong (SP01/M)}: \texttt{DungTich = -100} ($\le 0$) & Lỗi 547 \\
+23 & \texttt{CK\_ComboBaoGomSP\_HopLe} & \texttt{INSERT ComboBaoGomSP}: \texttt{CB01/Standard} chứa chính nó & Lỗi 547 \\
+24 & \texttt{CK\_ChiNhanhBaoGomSP\_\allowbreak{}TrangThai} & \texttt{UPDATE ChiNhanhBaoGomSP}: \texttt{TrangThai = 'SaiTrangThai'} & Lỗi 547 \\
+25 & \texttt{CK\_DonHang\_TrangThai\_Kenh} & \texttt{UPDATE DonHang (DH007)}: \texttt{PTThanhToan = 'Crypto'} & Lỗi 547 \\
+26 & \texttt{CK\_DonHang\_DanhGia\_\allowbreak{}Diem\_Tien} & \texttt{UPDATE DonHang (DH001)}: \texttt{SoSao = 6} (ngoài \texttt{1..5}) & Lỗi 547 \\
+27 & \texttt{CK\_DonHang\_NguoiDat} & \texttt{INSERT DonHang}: \texttt{KenhDatHang = 'UngDung'} nhưng \texttt{MaKH = NULL} & Lỗi 547 \\
+28 & \texttt{CK\_DongDonHang\_HopLe} & \texttt{INSERT DongDonHang (DH007)}: \texttt{SoLuong = 0} ($\le 0$) & Lỗi 547 \\
+\end{longtable}
+\endgroup
 
 \reportscreenshot{Graphics/04.png}{Kết quả kiểm thử 28/28 ràng buộc CHECK bị SQL Server chặn bằng lỗi 547 trên tab Messages của SSMS}
