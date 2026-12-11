@@ -196,7 +196,6 @@ BEGIN
         RETURN;
 
     DECLARE @Today DATE         = CAST(GETDATE() AS DATE);
-    DECLARE @Now   DATETIME2(0) = GETDATE();
 
     DECLARE @MaVoucher   VARCHAR(30);
     DECLARE @VoucherID   INT;
@@ -207,8 +206,6 @@ BEGIN
     DECLARE @DieuKien    DECIMAL(18, 2);
     DECLARE @HanSuDung   DATE;
     DECLARE @MaKM        VARCHAR(20);
-    DECLARE @TGBatDau    DATETIME2(0);
-    DECLARE @TGKetThuc   DATETIME2(0);
 
     DECLARE @CoTheApDung BIT;
     DECLARE @MucGiam     DECIMAL(18, 2);
@@ -224,14 +221,10 @@ BEGIN
             v.SoTienGiamToiDa,
             v.DieuKienApDung,
             vcn.HanSuDung,
-            v.MaKM,
-            cd.ThoiGianBatDau,
-            cd.ThoiGianKetThuc
+            v.MaKM
         FROM dbo.VoucherCaNhan AS vcn
         INNER JOIN dbo.Voucher AS v
             ON vcn.MaVoucher = v.MaVoucher
-        LEFT JOIN dbo.ChienDichKhuyenMai AS cd
-            ON v.MaKM = cd.MaKM
         WHERE vcn.MaNguoiSoHuu = @MaKH
           AND vcn.TrangThai = 'ChuaSuDung'
         ORDER BY vcn.HanSuDung ASC, v.DieuKienApDung ASC;
@@ -239,7 +232,7 @@ BEGIN
     OPEN cur_VoucherVi;
     FETCH NEXT FROM cur_VoucherVi
         INTO @MaVoucher, @VoucherID, @TenVoucher, @LoaiUuDai, @GiaTriUuDai,
-             @GiamToiDa, @DieuKien, @HanSuDung, @MaKM, @TGBatDau, @TGKetThuc;
+             @GiamToiDa, @DieuKien, @HanSuDung, @MaKM;
 
     -- Phiếu bị loại sẽ mang lý do đầu tiên gặp phải.
     WHILE @@FETCH_STATUS = 0
@@ -251,10 +244,6 @@ BEGIN
         IF @HanSuDung < @Today
         BEGIN
             SET @LyDo = N'Voucher đã hết hạn sử dụng';
-        END
-        ELSE IF @MaKM IS NOT NULL AND (@TGBatDau IS NULL OR @Now < @TGBatDau OR @Now > @TGKetThuc)
-        BEGIN
-            SET @LyDo = N'Chiến dịch khuyến mãi chưa bắt đầu hoặc đã kết thúc';
         END
         ELSE IF @MaKM IS NOT NULL AND NOT EXISTS (
             SELECT 1
@@ -325,7 +314,7 @@ BEGIN
 
         FETCH NEXT FROM cur_VoucherVi
             INTO @MaVoucher, @VoucherID, @TenVoucher, @LoaiUuDai, @GiaTriUuDai,
-                 @GiamToiDa, @DieuKien, @HanSuDung, @MaKM, @TGBatDau, @TGKetThuc;
+             @GiamToiDa, @DieuKien, @HanSuDung, @MaKM;
     END
 
     CLOSE cur_VoucherVi;

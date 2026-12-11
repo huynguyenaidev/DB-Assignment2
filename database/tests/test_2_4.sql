@@ -256,9 +256,9 @@ BEGIN TRAN;
     FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_SP');
 ROLLBACK TRAN;
 
--- [Case B10] Nhánh 2 (chiến dịch KM02 hết hạn)
--- Kỳ vọng: VC_KM02_TEST:1 có CoTheApDung = 0, LyDo = N'Chiến dịch khuyến mãi chưa bắt đầu hoặc đã kết thúc'.
-PRINT N'--- [B10] DH_TEST_KM02: Nhánh 2 chiến dịch KM02 đã kết thúc ---';
+-- [Case B10] Voucher còn hạn, chiến dịch KM02 đã kết thúc nhưng KH03 đúng hạng H01
+-- Kỳ vọng: VC_KM02_TEST:1 có CoTheApDung = 1, MucGiamDuKien = 15.000đ, LyDo = NULL.
+PRINT N'--- [B10] DH_TEST_KM02: Phiếu còn hạn, bỏ qua thời gian chiến dịch ---';
 BEGIN TRAN;
     INSERT INTO dbo.Voucher (MaVoucher, TenVoucher, LoaiVoucher, LoaiUuDai, GiaTriUuDai, SoDiemCanDoi, TongSoLuongPhatHanh, SoTienGiamToiDa, DieuKienApDung, MaKM)
     VALUES ('VC_KM02_TEST', N'Voucher KM02 hết hạn chiến dịch', 'ChienDich', 'TienCoDinh', 15000, 30, 10, 15000, 50000, 'KM02');
@@ -274,7 +274,7 @@ BEGIN TRAN;
 
     UPDATE dbo.DonHang SET TongTien = 70000 WHERE MaDonHang = 'DH_TEST_KM02';
 
-    SELECT N'B10. DH_TEST_KM02 (Nhánh 2 - KM02 hết hạn)' AS KichBan, *
+    SELECT N'B10. DH_TEST_KM02 (phiếu còn hạn, đúng hạng)' AS KichBan, *
     FROM dbo.fn_LayVoucherKhaDungChoDonHang('DH_TEST_KM02');
 ROLLBACK TRAN;
 

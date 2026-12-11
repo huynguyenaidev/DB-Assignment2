@@ -7,7 +7,7 @@
 \node[db test,below=of S] (D) {Đơn tồn tại, có khách, tổng tiền dương,\\chưa hoàn thành và chưa thanh toán?};
 \node[db step,below=of D] (O) {Mở danh sách phiếu chưa dùng của khách. Đọc phiếu đầu tiên.};
 \node[db test,below=of O] (L) {Đọc được một phiếu?};
-\node[db step,below=of L] (V) {Xét lần lượt: hạn phiếu, thời gian chiến dịch, hạng hội viên, chi nhánh, món và size, rồi giá trị đơn tối thiểu.};
+\node[db step,below=of L] (V) {Xét lần lượt: hạn phiếu, hạng hội viên của chiến dịch, chi nhánh, món và size, rồi giá trị đơn tối thiểu.};
 \node[db test,below=of V] (K) {Đạt mọi điều kiện?};
 \node[db step,below=of K] (A) {Tính mức giảm. Với phần trăm, làm tròn và áp trần nếu có. Giới hạn mức giảm ở tổng tiền đơn.};
 \node[db step,below=of A] (N) {Ghi kết quả của phiếu. Đọc phiếu kế tiếp.};
