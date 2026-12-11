@@ -1,0 +1,11 @@
+% Ký hiệu dùng chung cho các lưu đồ thủ tục và hàm ở mục 2.3 và 2.4.
+\tikzset{
+  db flow/.style={node distance=5.5mm, font=\small, align=center},
+  db end/.style={draw=flowborder, fill=flowbg, rounded corners=9pt, minimum height=7mm, inner xsep=8pt},
+  db step/.style={rectangle, draw=sqlborder, fill=sqlbg, text width=4.9cm, minimum height=8mm, inner sep=4pt},
+  db test/.style={diamond, aspect=3.1, draw=flowborder, fill=flowbg, inner sep=1.4pt},
+  db io/.style={trapezium, trapezium left angle=72, trapezium right angle=108, draw=sqlborder, fill=sqlbg, inner sep=3pt},
+  db stop/.style={db end, text width=2.9cm, fill=placeholderbg},
+  db arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic},
+  db label/.style={font=\footnotesize, inner sep=1pt}
+}

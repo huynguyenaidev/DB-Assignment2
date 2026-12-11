@@ -1,58 +1,39 @@
-% Native TikZ flowchart for dbo.sp_DoiDiemLayVoucher (Section 2.3.a)
 \begin{figure}[H]
 \centering
-\begin{adjustbox}{max width=\linewidth,max totalheight=0.82\textheight,center}
-\begin{tikzpicture}[node distance=4.5mm,
-  every node/.style={font=\small,align=center},
-  process/.style={rectangle,rounded corners=2pt,draw=sqlborder,fill=sqlbg,text width=7.5cm,minimum height=8mm,inner sep=4pt},
-  terminal/.style={process,rounded corners=10pt,fill=flowbg},
-  decision/.style={diamond,aspect=3,draw=flowborder,fill=flowbg,text width=5.4cm,inner sep=2pt},
-  failure/.style={process,text width=2.8cm,fill=placeholderbg},
-  arrow/.style={-{Stealth[length=2mm]},semithick,draw=sqlbasic}]
-\node[terminal] (S) {EXEC sp\_DoiDiemLayVoucher};
-\node[decision,below=of S] (C1) {@SoLuongDoi \textgreater{} 0 và @SoNgayHieuLuc \textgreater{} 0?};
-\node[decision,below=of C1] (C2) {Tìm thấy @MaKH trong KhachHang?};
-\node[decision,below=of C2] (C3) {Voucher tồn tại và SoDiemCanDoi \textgreater{} 0?};
-\node[decision,below=of C3] (C4) {MaKM IS NULL hoặc chiến dịch còn hiệu lực và đúng hạng?};
-\node[decision,below=of C4] (C5) {DiemThuong đủ cho SoDiemCanDoi $\times$ SoLuongDoi?};
-\node[process,below=of C5] (T1) {BEGIN TRAN. Đếm phiếu đã cấp theo MaVoucher với UPDLOCK, HOLDLOCK.};
-\node[decision,below=of T1] (C6) {Hạn mức \textgreater{} 0 và số đã cấp + @SoLuongDoi vượt hạn mức?};
-\node[decision,below=of C6] (L1) {@i $\le$ @SoLuongDoi?};
-\node[process,below=of L1] (I1) {INSERT VoucherCaNhan và @VoucherMoi. Tăng @NextID và @i.};
-\node[process,below=of I1] (U1) {UPDATE KhachHang: trừ @TongDiemCan khỏi DiemThuong.};
-\node[process,below=of U1] (CM) {COMMIT. SELECT thông tin hội viên và các phiếu trong @VoucherMoi.};
-\node[terminal,below=of CM] (END) {Kết thúc};
-
-\node[failure,right=16mm of C1] (E1) {THROW 50051};
-\node[failure,right=16mm of C2] (E2) {THROW 50052};
-\node[failure,right=16mm of C3] (E3) {THROW 50053 nếu sai mã, 50054 nếu không đổi bằng điểm.};
-\node[failure,right=16mm of C4] (E4) {THROW 50055};
-\node[failure,right=16mm of C5] (E5) {THROW 50057};
-\node[failure,right=16mm of C6] (E6) {THROW 50056. CATCH thực hiện ROLLBACK.};
-
-\coordinate (bypass) at ([xshift=-10mm]current bounding box.west);
-\coordinate (loopback) at ([xshift=10mm]I1.east);
-
-\draw[arrow] (S.south) -- (C1.north);
-\draw[arrow] (C1.east) -- node[above,font=\scriptsize] {Sai} (E1.west);
-\draw[arrow] (C1.south) -- node[right,font=\scriptsize] {Đúng} (C2.north);
-\draw[arrow] (C2.east) -- node[above,font=\scriptsize] {Sai} (E2.west);
-\draw[arrow] (C2.south) -- node[right,font=\scriptsize] {Đúng} (C3.north);
-\draw[arrow] (C3.east) -- node[above,font=\scriptsize] {Sai} (E3.west);
-\draw[arrow] (C3.south) -- node[right,font=\scriptsize] {Đúng} (C4.north);
-\draw[arrow] (C4.east) -- node[above,font=\scriptsize] {Sai} (E4.west);
-\draw[arrow] (C4.south) -- node[right,font=\scriptsize] {Đúng} (C5.north);
-\draw[arrow] (C5.east) -- node[above,font=\scriptsize] {Sai} (E5.west);
-\draw[arrow] (C5.south) -- node[right,font=\scriptsize] {Đúng} (T1.north);
-\draw[arrow] (T1.south) -- (C6.north);
-\draw[arrow] (C6.east) -- node[above,font=\scriptsize] {Đúng} (E6.west);
-\draw[arrow] (C6.south) -- node[right,font=\scriptsize] {Sai} (L1.north);
-\draw[arrow] (L1.south) -- node[right,font=\scriptsize] {Đúng} (I1.north);
-\draw[arrow] (I1.east) -- (loopback) |- (L1.east);
-\draw[arrow] (L1.west) -- node[above,font=\scriptsize,pos=0.45] {Sai} (bypass |- L1.west) |- (U1.west);
-\draw[arrow] (U1.south) -- (CM.north);
-\draw[arrow] (CM.south) -- (END.north);
+\input{Graphics/part2-flowchart-styles.tex}
+\begin{adjustbox}{max width=\linewidth,max totalheight=0.83\textheight,center}
+\begin{tikzpicture}[db flow]
+\node[db end] (S) {Bắt đầu};
+\node[db step,below=of S] (V) {Kiểm tra lần lượt số lượng, thời hạn, khách hàng, voucher và chiến dịch.};
+\node[db test,below=of V] (OK) {Yêu cầu hợp lệ?};
+\node[db test,below=of OK] (D) {Đủ điểm đổi phiếu?};
+\node[db step,below=of D] (T) {Mở giao dịch. Khóa và đếm các phiếu đã cấp cho mã voucher.};
+\node[db test,below=of T] (Q) {Vượt hạn mức phát hành?};
+\node[db step,below=of Q] (I) {Lấy ID kế tiếp và tính ngày hết hạn.};
+\node[db test,below=of I] (L) {Còn phiếu cần cấp?};
+\node[db step,below=of L] (P) {Ghi một phiếu vào ví và danh sách kết quả. Tăng ID và số phiếu đã cấp.};
+\node[db step,below=of P] (C) {Trừ điểm thưởng và xác nhận giao dịch.};
+\node[db io,below=of C] (O) {Trả thông tin hội viên\\và các phiếu vừa cấp};
+\node[db end,below=of O] (E) {Kết thúc};
+\node[db stop,right=15mm of OK] (EV) {Dừng với lỗi\\50051--50055};
+\node[db stop,right=15mm of D] (ED) {Dừng với lỗi 50057};
+\node[db stop,right=15mm of Q] (EQ) {Hoàn tác giao dịch.\\Báo lỗi 50056 và dừng.};
+\draw[db arrow] (S.south) -- (V.north);
+\draw[db arrow] (V.south) -- (OK.north);
+\draw[db arrow] (OK.east) -- node[db label,above] {Không} (EV.west);
+\draw[db arrow] (OK.south) -- node[db label,right] {Có} (D.north);
+\draw[db arrow] (D.east) -- node[db label,above] {Không} (ED.west);
+\draw[db arrow] (D.south) -- node[db label,right] {Có} (T.north);
+\draw[db arrow] (T.south) -- (Q.north);
+\draw[db arrow] (Q.east) -- node[db label,above] {Có} (EQ.west);
+\draw[db arrow] (Q.south) -- node[db label,right] {Không} (I.north);
+\draw[db arrow] (I.south) -- (L.north);
+\draw[db arrow] (L.south) -- node[db label,right] {Có} (P.north);
+\draw[db arrow] (P.east) -- (3.6,0 |- P.east) |- (L.east);
+\draw[db arrow] (L.west) -- node[db label,above] {Không} (-3.7,0 |- L.west) |- (C.west);
+\draw[db arrow] (C.south) -- (O.north);
+\draw[db arrow] (O.south) -- (E.north);
 \end{tikzpicture}
 \end{adjustbox}
-\caption{Flowchart xử lý Thủ tục 1: đổi điểm lấy voucher}
+\caption{Flowchart Đổi điểm thưởng lấy voucher}
 \end{figure}

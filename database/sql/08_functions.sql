@@ -26,7 +26,6 @@ BEGIN
     DECLARE @GiamVoucher DECIMAL(18, 2) = 0;
     DECLARE @ConLai      DECIMAL(18, 2) = @TongTien;
     DECLARE @Today       DATE           = CAST(GETDATE() AS DATE);
-    DECLARE @Now         DATETIME2(0)   = GETDATE();
 
     IF @MaKH IS NOT NULL AND EXISTS (SELECT 1 FROM dbo.KhachHang WHERE MaKH = @MaKH)
     BEGIN
@@ -65,10 +64,7 @@ BEGIN
     DECLARE @GiamToiDa    DECIMAL(18, 2);
     DECLARE @DieuKien     DECIMAL(18, 2);
     DECLARE @MaKM         VARCHAR(20);
-    DECLARE @TGBatDau     DATETIME2(0);
-    DECLARE @TGKetThuc    DATETIME2(0);
     DECLARE @MucGiam      DECIMAL(18, 2);
-    DECLARE @HopLeKM      BIT;
 
     WHILE LEN(@WorkStr) > 0 AND @ConLai > 0
     BEGIN
@@ -103,22 +99,16 @@ BEGIN
                 SET @GiamToiDa   = NULL;
                 SET @DieuKien    = NULL;
                 SET @MaKM        = NULL;
-                SET @TGBatDau    = NULL;
-                SET @TGKetThuc   = NULL;
 
                 SELECT
                     @LoaiUuDai   = v.LoaiUuDai,
                     @GiaTriUuDai = v.GiaTriUuDai,
                     @GiamToiDa   = v.SoTienGiamToiDa,
                     @DieuKien    = v.DieuKienApDung,
-                    @MaKM        = v.MaKM,
-                    @TGBatDau    = cd.ThoiGianBatDau,
-                    @TGKetThuc   = cd.ThoiGianKetThuc
+                    @MaKM        = v.MaKM
                 FROM dbo.VoucherCaNhan AS vcn
                 INNER JOIN dbo.Voucher AS v
                     ON vcn.MaVoucher = v.MaVoucher
-                LEFT JOIN dbo.ChienDichKhuyenMai AS cd
-                    ON v.MaKM = cd.MaKM
                 WHERE vcn.MaVoucher = @MaVoucher
                   AND vcn.ID = @VoucherID
                   AND vcn.TrangThai = 'ChuaSuDung'
@@ -126,42 +116,29 @@ BEGIN
                   AND vcn.MaNguoiSoHuu = @MaKH;
 
                 IF @LoaiUuDai IS NOT NULL AND @TongTien >= @DieuKien
+                   AND (@MaKM IS NULL OR EXISTS (
+                       SELECT 1
+                       FROM dbo.ThuocHang AS th
+                       INNER JOIN dbo.KhuyenMai_HoiVien AS kmhv ON kmhv.MaHang = th.MaHang
+                       WHERE th.MaKH = @MaKH AND kmhv.MaKM = @MaKM
+                   ))
                 BEGIN
-                    SET @HopLeKM = 1;
-
-                    IF @MaKM IS NOT NULL
+                    IF @LoaiUuDai = 'PhanTram'
                     BEGIN
-                        IF @TGBatDau IS NULL OR @Now < @TGBatDau OR @Now > @TGKetThuc
-                            SET @HopLeKM = 0;
-                        ELSE IF @MaKH IS NOT NULL AND NOT EXISTS (
-                            SELECT 1
-                            FROM dbo.ThuocHang AS th
-                            INNER JOIN dbo.KhuyenMai_HoiVien AS kmhv
-                                ON th.MaHang = kmhv.MaHang
-                            WHERE th.MaKH = @MaKH AND kmhv.MaKM = @MaKM
-                        )
-                            SET @HopLeKM = 0;
+                        SET @MucGiam = ROUND(@TongTien * @GiaTriUuDai / 100.0, 0);
+                        IF @GiamToiDa > 0 AND @MucGiam > @GiamToiDa
+                            SET @MucGiam = @GiamToiDa;
+                    END
+                    ELSE
+                    BEGIN
+                        SET @MucGiam = @GiaTriUuDai;
                     END
 
-                    IF @HopLeKM = 1
-                    BEGIN
-                        IF @LoaiUuDai = 'PhanTram'
-                        BEGIN
-                            SET @MucGiam = ROUND(@TongTien * @GiaTriUuDai / 100.0, 0);
-                            IF @GiamToiDa > 0 AND @MucGiam > @GiamToiDa
-                                SET @MucGiam = @GiamToiDa;
-                        END
-                        ELSE
-                        BEGIN
-                            SET @MucGiam = @GiaTriUuDai;
-                        END
+                    IF @MucGiam > @ConLai
+                        SET @MucGiam = @ConLai;
 
-                        IF @MucGiam > @ConLai
-                            SET @MucGiam = @ConLai;
-
-                        SET @GiamVoucher = @GiamVoucher + @MucGiam;
-                        SET @ConLai      = @ConLai - @MucGiam;
-                    END
+                    SET @GiamVoucher = @GiamVoucher + @MucGiam;
+                    SET @ConLai      = @ConLai - @MucGiam;
                 END
             END
         END
@@ -219,7 +196,6 @@ BEGIN
         RETURN;
 
     DECLARE @Today DATE         = CAST(GETDATE() AS DATE);
-    DECLARE @Now   DATETIME2(0) = GETDATE();
 
     DECLARE @MaVoucher   VARCHAR(30);
     DECLARE @VoucherID   INT;
@@ -230,8 +206,6 @@ BEGIN
     DECLARE @DieuKien    DECIMAL(18, 2);
     DECLARE @HanSuDung   DATE;
     DECLARE @MaKM        VARCHAR(20);
-    DECLARE @TGBatDau    DATETIME2(0);
-    DECLARE @TGKetThuc   DATETIME2(0);
 
     DECLARE @CoTheApDung BIT;
     DECLARE @MucGiam     DECIMAL(18, 2);
@@ -247,14 +221,10 @@ BEGIN
             v.SoTienGiamToiDa,
             v.DieuKienApDung,
             vcn.HanSuDung,
-            v.MaKM,
-            cd.ThoiGianBatDau,
-            cd.ThoiGianKetThuc
+            v.MaKM
         FROM dbo.VoucherCaNhan AS vcn
         INNER JOIN dbo.Voucher AS v
             ON vcn.MaVoucher = v.MaVoucher
-        LEFT JOIN dbo.ChienDichKhuyenMai AS cd
-            ON v.MaKM = cd.MaKM
         WHERE vcn.MaNguoiSoHuu = @MaKH
           AND vcn.TrangThai = 'ChuaSuDung'
         ORDER BY vcn.HanSuDung ASC, v.DieuKienApDung ASC;
@@ -262,7 +232,7 @@ BEGIN
     OPEN cur_VoucherVi;
     FETCH NEXT FROM cur_VoucherVi
         INTO @MaVoucher, @VoucherID, @TenVoucher, @LoaiUuDai, @GiaTriUuDai,
-             @GiamToiDa, @DieuKien, @HanSuDung, @MaKM, @TGBatDau, @TGKetThuc;
+             @GiamToiDa, @DieuKien, @HanSuDung, @MaKM;
 
     -- Phiếu bị loại sẽ mang lý do đầu tiên gặp phải.
     WHILE @@FETCH_STATUS = 0
@@ -274,10 +244,6 @@ BEGIN
         IF @HanSuDung < @Today
         BEGIN
             SET @LyDo = N'Voucher đã hết hạn sử dụng';
-        END
-        ELSE IF @MaKM IS NOT NULL AND (@TGBatDau IS NULL OR @Now < @TGBatDau OR @Now > @TGKetThuc)
-        BEGIN
-            SET @LyDo = N'Chiến dịch khuyến mãi chưa bắt đầu hoặc đã kết thúc';
         END
         ELSE IF @MaKM IS NOT NULL AND NOT EXISTS (
             SELECT 1
@@ -348,7 +314,7 @@ BEGIN
 
         FETCH NEXT FROM cur_VoucherVi
             INTO @MaVoucher, @VoucherID, @TenVoucher, @LoaiUuDai, @GiaTriUuDai,
-                 @GiamToiDa, @DieuKien, @HanSuDung, @MaKM, @TGBatDau, @TGKetThuc;
+             @GiamToiDa, @DieuKien, @HanSuDung, @MaKM;
     END
 
     CLOSE cur_VoucherVi;

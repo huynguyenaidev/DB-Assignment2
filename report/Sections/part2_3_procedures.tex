@@ -20,7 +20,7 @@ Màn hình hội viên sử dụng hai thủ tục. Thủ tục đầu tiên đ�
 
 Khi hội viên bấm \textit{Đổi ngay}, thủ tục dùng điểm thưởng để cấp voucher vào ví. Ví dụ, KH04 chọn hai phiếu giảm 20.000đ. Mỗi phiếu cần 50 điểm, nên khách cần 100 điểm để đổi cả hai.
 \begin{enumerate}[leftmargin=1.7em,itemsep=2pt]
-    \item Thủ tục kiểm tra khách, loại voucher, số lượng và thời hạn yêu cầu. Nếu voucher thuộc một chiến dịch, khách còn phải đúng hạng và đổi trong thời gian chiến dịch diễn ra.
+    \item Thủ tục kiểm tra thông tin khách hàng, loại voucher, số lượng và thời hạn sử dụng yêu cầu. Nếu voucher thuộc một chiến dịch, khách còn phải đúng hạng và đổi trong thời gian chiến dịch diễn ra.
     \item Khi khách đủ điểm, thủ tục kiểm tra số phiếu còn được phép phát hành. Vòng lặp tạo từng phiếu với một ID riêng để sau này khách có thể dùng từng phiếu cho những đơn khác nhau.
     \item Việc cấp phiếu và trừ điểm được ghi trong cùng một giao dịch. Nếu có lỗi giữa chừng, SQL Server hoàn tác cả hai. Kết quả cho biết số điểm còn lại và danh sách phiếu vừa cấp.
 \end{enumerate}
@@ -710,18 +710,18 @@ ROLLBACK TRAN;
 \end{figure}
 
 \begin{figure}[H]
-\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23a-A01-A09.png}
-\caption{Đổi điểm lấy voucher, A01 đến A09. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23a-A01-A09}
+\centering\includegraphics[width=\linewidth]{Graphics/ssms-2026-12-11/23a-A01-A09.png}
+\caption{Đổi điểm lấy voucher, A01 đến A09. Kết quả từ SSMS trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23a-A01-A09}
 \end{figure}
 
 \begin{figure}[H]
-\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23a-A10.png}
-\caption{Đổi điểm lấy voucher, A10. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23a-A10}
+\centering\includegraphics[width=\linewidth]{Graphics/ssms-2026-12-11/23a-A10.png}
+\caption{Đổi điểm lấy voucher, A10. Kết quả từ SSMS trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23a-A10}
 \end{figure}
 
 \begin{figure}[H]
-\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23a-A11-A12.png}
-\caption{Đổi điểm lấy voucher, A11 đến A12. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23a-A11-A12}
+\centering\includegraphics[width=\linewidth]{Graphics/ssms-2026-12-11/23a-A11-A12.png}
+\caption{Đổi điểm lấy voucher, A11 đến A12. Kết quả từ SSMS trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23a-A11-A12}
 \end{figure}
 
 \begin{figure}[H]
@@ -733,17 +733,17 @@ ROLLBACK TRAN;
 \end{figure}
 
 \begin{figure}[H]
-\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23b-B01-B03.png}
-\caption{Báo cáo hội viên, B01 đến B03. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23b-B01-B03}
+\centering\includegraphics[width=\linewidth]{Graphics/ssms-2026-12-11/23b-B01-B03.png}
+\caption{Báo cáo hội viên, B01 đến B03. Kết quả từ SSMS trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23b-B01-B03}
 \end{figure}
 
 \begin{figure}[H]
-\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23b-B04-B07.png}
-\caption{Báo cáo hội viên, B04 đến B07. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23b-B04-B07}
+\centering\includegraphics[width=\linewidth]{Graphics/ssms-2026-12-11/23b-B04-B07.png}
+\caption{Báo cáo hội viên, B04 đến B07. Kết quả từ SSMS trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23b-B04-B07}
 \end{figure}
 
 \begin{figure}[H]
-\centering\includegraphics[width=\linewidth]{Graphics/test-results-2026-12-11/23b-B08-B11.png}
-\caption{Báo cáo hội viên, B08 đến B11. Kết quả từ sqlcmd trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23b-B08-B11}
+\centering\includegraphics[width=\linewidth]{Graphics/ssms-2026-12-11/23b-B08-B11.png}
+\caption{Báo cáo hội viên, B08 đến B11. Kết quả từ SSMS trên SQL Server 2022, ngày 11/12/2026.}\label{fig:test-23b-B08-B11}
 \end{figure}
 \clearpage
