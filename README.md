@@ -8,8 +8,8 @@ Dự án Bài tập lớn môn **Hệ Cơ Sở Dữ Liệu (HK261 - Nhóm 2)**: 
 
 ```text
 .
-├── app/                         # Mã nguồn Web App (Next.js 16 + React 19 + Tailwind CSS v4)
-│   ├── app/                     # App Router pages, components và mock data (lib/)
+├── app/                         # Mã nguồn Web App (Next.js 16 + React 19 + Tailwind CSS v4 + mssql)
+│   ├── app/                     # App Router pages, API Route Handlers (api/), components và lib/
 │   ├── Dockerfile               # Image chạy Next.js dev server
 │   └── package.json
 ├── database/
@@ -22,14 +22,15 @@ Dự án Bài tập lớn môn **Hệ Cơ Sở Dữ Liệu (HK261 - Nhóm 2)**: 
 │   │   ├── 06_triggers.sql         # 2 trigger Phần 2.2 (PhanCongCa, DongDonHang -> DonHang)
 │   │   ├── 07_procedures.sql       # 2 thủ tục Phần 2.3 (sp_DoiDiemLayVoucher, sp_BaoCaoHoatDongHoiVien)
 │   │   ├── 08_functions.sql        # 2 hàm Phần 2.4 (fn_TinhTongGiamGiaDonHang, fn_LayVoucherKhaDungChoDonHang)
-│   │   └── 09_app_triggers.sql     # Trigger bổ trợ Phần 3 (trg_KhachHang_DongBoHang)
-│   └── tests/                      # Bộ script kiểm thử (test_1_1..test_2_4, test_app_triggers.sql)
+│   │   ├── 09_app_triggers.sql     # Trigger bổ trợ Phần 3 & 4.1 (trg_KhachHang_DongBoHang)
+│   │   └── Huy_extend.sql          # Truy vấn, thủ tục và trigger mở rộng Phần 4.2–4.4
+│   └── tests/                      # Bộ script kiểm thử (test_1_1..test_2_4, test_app_triggers, test_Huy_extend)
 ├── docs/
 │   ├── 1.2.md .. 2.4.md            # Tài liệu chi tiết từng phần & hướng dẫn guide.md
 │   ├── BTL1_Nhom2.pdf              # Báo cáo BTL1 (EERD, Mapping 31 bảng)
 │   └── Requirement.pdf             # Đề bài & hướng dẫn BTL2
-├── docker-compose.yaml          # Cấu hình chạy SQL Server (btl_mssql) và Web App (btl_app)
-└── .env.sample                  # File biến môi trường mẫu
+├── docker-compose.yaml             # Cấu hình chạy SQL Server (btl_mssql) và Web App (btl_app)
+└── .env.sample                     # File biến môi trường mẫu
 ```
 
 ---
@@ -86,19 +87,33 @@ docker compose logs -f
 
 ---
 
-### Bước 3: Khởi tạo Database và tạo 31 bảng
+### Bước 3: Khởi tạo Database, dữ liệu mẫu và các đối tượng SQL
 
-SQL Server trong container chỉ mount thư mục `./database` vào `/scripts` chứ **không tự động chạy script SQL** khi khởi động lần đầu. Bạn cần chạy `01_create_table.sql` thủ công bằng 1 trong 2 cách sau:
+SQL Server trong container chỉ mount thư mục `./database` vào `/scripts` chứ **không tự động chạy script SQL** khi khởi động lần đầu. Để ứng dụng Web hoạt động đầy đủ (bảng, dữ liệu mẫu, chỉ mục, thủ tục, trigger, hàm), hãy chạy lần lượt các file SQL theo đúng thứ tự bằng 1 trong 2 cách sau:
 
 #### Cách 1: Chạy trực tiếp qua `sqlcmd` trong container (khuyên dùng)
 
 Thay `<SA_PASSWORD>` bằng giá trị `SA_PASSWORD` trong file `.env` của bạn (mặc định là `superSecretPasswork@123`):
 
 ```bash
-docker exec -it btl_mssql /opt/mssql-tools18/bin/sqlcmd \
-  -S localhost -U sa -P "<SA_PASSWORD>" \
-  -C -i /scripts/sql/01_create_table.sql
+for f in \
+  01_create_table.sql \
+  02_seed_data.sql \
+  03_create_index.sql \
+  05_procedures.sql \
+  06_triggers.sql \
+  07_procedures.sql \
+  08_functions.sql \
+  09_app_triggers.sql \
+  Huy_extend.sql
+do
+  docker exec -i btl_mssql /opt/mssql-tools18/bin/sqlcmd \
+    -S localhost -U sa -P "<SA_PASSWORD>" \
+    -C -b -i "/scripts/sql/$f"
+done
 ```
+
+_(File `04_queries.sql` chứa 5 câu `SELECT` minh họa Phần 1.3 và các file trong `database/tests/` dùng để kiểm thử từng phần.)_
 
 Kiểm tra lại danh sách bảng đã tạo trong `AssignmentDB`:
 
@@ -108,7 +123,7 @@ docker exec -it btl_mssql /opt/mssql-tools18/bin/sqlcmd \
   -C -d AssignmentDB -Q "SELECT name FROM sys.tables ORDER BY name;"
 ```
 
-#### Cách 2: Chạy bằng GUI (Azure Data Studio / DBeaver / SSMS / VS Code)
+#### Cách 2: Chạy bằng GUI (SSMS / Azure Data Studio / DBeaver / VS Code)
 
 Kết nối vào SQL Server theo thông số:
 
@@ -119,7 +134,7 @@ Kết nối vào SQL Server theo thông số:
 - **Password:** giá trị `SA_PASSWORD` trong `.env`
 - **Trust Server Certificate:** `True` (bật nếu công cụ yêu cầu)
 
-Sau khi kết nối, mở file `database/sql/01_create_table.sql` và nhấn **Run / Execute**.
+Sau khi kết nối, mở và nhấn **Run / Execute** lần lượt các file trong `database/sql/`: `01_create_table.sql` → `02_seed_data.sql` → `03_create_index.sql` → `05_procedures.sql` → `06_triggers.sql` → `07_procedures.sql` → `08_functions.sql` → `09_app_triggers.sql` (và `Huy_extend.sql` cho Phần 4.2–4.4).
 
 ---
 
@@ -128,8 +143,13 @@ Sau khi kết nối, mở file `database/sql/01_create_table.sql` và nhấn **R
 Mở trình duyệt và truy cập:
 
 - **Web App:** <http://localhost:3000>
+- **Kiểm tra kết nối DB (Health Check):** <http://localhost:3000/api/health>
 
-> **Ghi chú về trạng thái hiện tại:** Giao diện Next.js hiện đang chạy với dữ liệu giả lập (`app/app/lib/mockDb.ts` và `app/app/lib/DbContext.tsx`), chưa có phần backend API / driver `mssql` để truy vấn trực tiếp vào `btl_mssql`.
+Ứng dụng kết nối trực tiếp tới SQL Server (`AssignmentDB`) thông qua Next.js Route Handlers (`app/app/api/**`) và driver `mssql` (`app/app/lib/db.ts`), gồm 3 màn hình nghiệp vụ chính:
+
+- `/quan-ly-san-pham`: Quản lý Danh mục & Sản phẩm (sử dụng 3 thủ tục CRUD Phần 2.1).
+- `/dat-hang`: Thực đơn, Giỏ hàng & Đặt hàng (kích hoạt Trigger Phần 2.2.b, Trigger đồng bộ hạng Phần 4.1 và gọi 2 Hàm Phần 2.4).
+- `/hoi-vien`: Thông tin Hội viên, Ví Voucher, Đổi điểm & Báo cáo hoạt động (sử dụng 2 Thủ tục Phần 2.3).
 
 ---
 
@@ -174,4 +194,4 @@ npm ci
 npm run dev
 ```
 
-Ứng dụng sẽ chạy tại <http://localhost:3000>.
+Ứng dụng sẽ chạy tại <http://localhost:3000> và tự động đọc `SA_PASSWORD`, `DB_NAME` từ file `.env` ở thư mục gốc để kết nối tới SQL Server tại `127.0.0.1:1435`.
