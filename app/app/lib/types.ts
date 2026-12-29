@@ -48,6 +48,8 @@ export interface ChiNhanh {
   TrangThai: 'DangMoBan' | 'TamNgung' | 'DongCua';
   GioMoCua: string;
   GioDongCua: string;
+  KinhDo?: number | null;
+  ViDo?: number | null;
 }
 
 export interface ChiNhanhBaoGomSP {
@@ -199,7 +201,46 @@ export interface MemberRankSummary {
 export interface SqlLogEntry {
   id: string;
   timestamp: string;
-  type: 'SP_2_1' | 'TRIGGER_2_2' | 'SP_2_3' | 'FUNC_2_4';
+  type: 'SP_2_1' | 'TRIGGER_2_2' | 'SP_2_3' | 'FUNC_2_4' | 'SPATIAL_EXT';
   title: string;
   detail: string;
+}
+
+// Mở rộng Spatial Database & Bản đồ: dbo.sp_TimChiNhanhGanNhat
+export interface NearbyBranch {
+  MaChiNhanh: string;
+  TenChiNhanh: string;
+  DiaChi: string;
+  TrangThai: 'DangMoBan' | 'TamNgung' | 'DongCua';
+  GioMoCua: string;
+  GioDongCua: string;
+  KinhDo: number;
+  ViDo: number;
+  SDT: string | null;
+  TrangThaiMon: 'ConMon' | 'TamHet' | 'KhongBan' | null;
+  KhoangCachMet: number;
+}
+
+export interface ExcludedBranch extends NearbyBranch {
+  LyDoLoai: 'TamNgung' | 'DongCua' | 'TamHet' | 'KhongBan' | 'NgoaiBanKinh';
+}
+
+export interface NearbyBranchesQuery {
+  lat: number;
+  lng: number;
+  radiusKm: number;
+  maSanPham?: string | null;
+  size?: string | null;
+  onlyOpen?: boolean;
+}
+
+export interface NearbyBranchesResponse {
+  branches: NearbyBranch[];
+  excluded: ExcludedBranch[];
+  meta: {
+    mode: 'mock' | 'sql';
+    elapsedMs: number;
+    sql: string;
+    totalMatched: number;
+  };
 }

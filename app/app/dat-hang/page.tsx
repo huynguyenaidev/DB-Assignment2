@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   ArrowRight,
   CakeSlice,
@@ -46,7 +47,10 @@ function CategoryIcon({ maDanhMuc, className = 'h-6 w-6' }: { maDanhMuc: string;
 const QUICK_NOTES = ['Ít đá', 'Không đá', 'Ít ngọt', 'Nhiều sữa'];
 const SIZE_ORDER: Record<string, number> = { S: 1, M: 2, L: 3, Standard: 4 };
 
-export default function DatHangPage() {
+function DatHangContent() {
+  const searchParams = useSearchParams();
+  const initialChiNhanh = searchParams.get('chiNhanh')?.trim() || 'CN01';
+
   const {
     loading,
     dbError,
@@ -75,7 +79,7 @@ export default function DatHangPage() {
   } = useDb();
 
   const [selectedKh, setSelectedKh] = useState('KH01');
-  const [selectedCn, setSelectedCn] = useState('CN01');
+  const [selectedCn, setSelectedCn] = useState(initialChiNhanh);
   const [filterDm, setFilterDm] = useState('ALL');
   const [showSearch, setShowSearch] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -1412,5 +1416,19 @@ export default function DatHangPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function DatHangPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="py-16 text-center text-sm text-stone-500">
+          Đang tải thực đơn &amp; giỏ hàng...
+        </div>
+      }
+    >
+      <DatHangContent />
+    </Suspense>
   );
 }

@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { href: '/quan-ly-san-pham', label: 'Quản lý Sản phẩm'},
   { href: '/dat-hang', label: 'Thực đơn & Đặt hàng'},
   { href: '/hoi-vien', label: 'Hội viên & Đổi Voucher'},
+  { href: '/tim-chi-nhanh', label: 'Tìm chi nhánh'},
 ];
 
 export default function Navbar() {

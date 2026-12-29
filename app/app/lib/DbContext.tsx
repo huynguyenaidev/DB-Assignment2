@@ -13,6 +13,8 @@ import {
   HangHoiVien,
   KhachHang,
   MemberRankSummary,
+  NearbyBranchesQuery,
+  NearbyBranchesResponse,
   OrderDiscountResult,
   SanPham,
   SanPhamTopping,
@@ -113,6 +115,11 @@ interface DbContextType {
     MaKH: string
   ) => Promise<{ members: MemberRankSummary[]; availableCount: number } | null>;
   fetchRecentOrdersByCustomer: (MaKH: string) => Promise<DonHang[]>;
+
+  // Mở rộng Spatial Database & Bản đồ: gọi /api/chi-nhanh/gan-nhat
+  findNearbyBranches: (
+    query: NearbyBranchesQuery
+  ) => Promise<DbActionResult<NearbyBranchesResponse>>;
 
   // Helper đọc từ state đã nạp từ SQL Server
   getCurrentRank: (MaKH: string) => HangHoiVien;
@@ -622,6 +629,47 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
     return parsed.ok && Array.isArray(parsed.data) ? parsed.data : [];
   }, []);
 
+  const findNearbyBranches = useCallback(
+    async (query: NearbyBranchesQuery): Promise<DbActionResult<NearbyBranchesResponse>> => {
+      const params = new URLSearchParams({
+        lat: String(query.lat),
+        lng: String(query.lng),
+        radiusKm: String(query.radiusKm),
+        onlyOpen: query.onlyOpen === false ? '0' : '1',
+      });
+      if (query.maSanPham && query.size) {
+        params.set('maSanPham', query.maSanPham);
+        params.set('size', query.size);
+      }
+
+      try {
+        const res = await fetch(`/api/chi-nhanh/gan-nhat?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        const parsed = await parseApiJson<NearbyBranchesResponse>(res);
+        if (parsed.ok && parsed.data) {
+          pushLog(
+            'SPATIAL_EXT',
+            parsed.data.meta.mode === 'mock'
+              ? 'EXEC dbo.sp_TimChiNhanhGanNhat [MOCK]'
+              : 'EXEC dbo.sp_TimChiNhanhGanNhat',
+            `${parsed.data.meta.sql} -> ${parsed.data.meta.totalMatched} chi nhánh (${parsed.data.meta.elapsedMs}ms)`
+          );
+        }
+        return parsed;
+      } catch (err) {
+        return {
+          ok: false,
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Không thể kết nối API tìm chi nhánh gần nhất.',
+        };
+      }
+    },
+    [pushLog]
+  );
+
   return (
     <DbContext.Provider
       value={{
@@ -658,6 +706,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
         fetchOrderDiscount,
         fetchMemberDetails,
         fetchRecentOrdersByCustomer,
+        findNearbyBranches,
         getCurrentRank,
       }}
     >

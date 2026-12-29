@@ -29,6 +29,14 @@ export default function HomePage() {
       color: 'border-sky-200 bg-sky-50/60',
       btn: 'bg-sky-700 hover:bg-sky-800 text-white',
     },
+    {
+      href: '/tim-chi-nhanh',
+      role: 'Phân hệ Khách hàng',
+      title: 'Tìm chi nhánh gần bạn',
+      desc: 'Tìm cửa hàng còn món gần vị trí của bạn theo bán kính và xem trực tiếp trên bản đồ.',
+      color: 'border-teal-200 bg-teal-50/60',
+      btn: 'bg-teal-700 hover:bg-teal-800 text-white',
+    },
   ];
 
   return (
@@ -44,7 +52,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="grid gap-5 md:grid-cols-3">
+      <section className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => (
           <div
             key={c.href}
