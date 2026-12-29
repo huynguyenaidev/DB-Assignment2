@@ -636,6 +636,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
         lng: String(query.lng),
         radiusKm: String(query.radiusKm),
         onlyOpen: query.onlyOpen === false ? '0' : '1',
+        showExcluded: query.showExcluded ? '1' : '0',
       });
       if (query.maSanPham && query.size) {
         params.set('maSanPham', query.maSanPham);
@@ -653,7 +654,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
             parsed.data.meta.mode === 'mock'
               ? 'EXEC dbo.sp_TimChiNhanhGanNhat [MOCK]'
               : 'EXEC dbo.sp_TimChiNhanhGanNhat',
-            `${parsed.data.meta.sql} -> ${parsed.data.meta.totalMatched} chi nhánh (${parsed.data.meta.elapsedMs}ms)`
+            `${parsed.data.meta.sql} -> ${parsed.data.meta.totalMatched} phù hợp, ${parsed.data.meta.totalExcluded} bị loại (${parsed.data.meta.elapsedMs}ms)`
           );
         }
         return parsed;

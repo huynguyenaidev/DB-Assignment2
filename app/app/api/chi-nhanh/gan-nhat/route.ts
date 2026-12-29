@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse, connection } from 'next/server';
+import { getPool, sql, sqlErrorResponse } from '@/app/lib/db';
 import { queryMockNearbyBranches } from '@/app/lib/mockSpatialBranches';
+import { ExcludedBranch, NearbyBranch } from '@/app/lib/types';
 
 /**
  * Cờ chuyển đổi Mock <-> SQL Server thật.
- * Khi nhóm Database hoàn thành cột ChiNhanh.ViTri (GEOGRAPHY, SRID 4326),
- * Spatial Index SIX_ChiNhanh_ViTri và Stored Procedure dbo.sp_TimChiNhanhGanNhat,
- * chỉ cần đổi cờ này sang false và bật khối truy vấn SQL bên dưới.
+ * Mặc định false để gọi trực tiếp dbo.sp_TimChiNhanhGanNhat (yêu cầu đã chạy
+ * database/sql/demo_nearest_shop/01..04). Đổi sang true nếu muốn demo thuần mock.
  */
-const USE_MOCK_SPATIAL = true;
+const USE_MOCK_SPATIAL = false;
+
+interface SpatialBranchRow extends NearbyBranch {
+  LyDoLoai: ExcludedBranch['LyDoLoai'] | null;
+}
 
 export async function GET(req: NextRequest) {
   await connection();
@@ -19,11 +24,13 @@ export async function GET(req: NextRequest) {
   const rawMaSanPham = searchParams.get('maSanPham')?.trim() || null;
   const rawSize = searchParams.get('size')?.trim() || null;
   const rawOnlyOpen = searchParams.get('onlyOpen') ?? '1';
+  const rawShowExcluded = searchParams.get('showExcluded') ?? '0';
 
   const lat = rawLat !== null ? Number(rawLat) : NaN;
   const lng = rawLng !== null ? Number(rawLng) : NaN;
   const radiusKm = Number(rawRadiusKm);
   const onlyOpen = rawOnlyOpen !== '0' && rawOnlyOpen.toLowerCase() !== 'false';
+  const showExcluded = rawShowExcluded === '1' || rawShowExcluded.toLowerCase() === 'true';
 
   if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
     return NextResponse.json(
@@ -49,9 +56,14 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  if (rawMaSanPham && !rawSize) {
+  if ((rawMaSanPham === null) !== (rawSize === null)) {
     return NextResponse.json(
-      { ok: false, message: 'Thiếu tham số kích cỡ (size) khi lọc theo sản phẩm.' },
+      {
+        ok: false,
+        message: rawMaSanPham
+          ? 'Thiếu tham số kích cỡ (size) khi lọc theo sản phẩm.'
+          : 'Cần có mã sản phẩm (maSanPham) khi truyền kích cỡ (size).',
+      },
       { status: 400 }
     );
   }
@@ -64,6 +76,7 @@ export async function GET(req: NextRequest) {
       maSanPham: rawMaSanPham,
       size: rawSize,
       onlyOpen,
+      showExcluded,
     });
 
     return NextResponse.json({
@@ -72,47 +85,52 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  /*
-   * Khối tích hợp SQL Server thật (mở khi bạn làm DB hoàn thiện sp_TimChiNhanhGanNhat):
-   *
-   * import sql from 'mssql';
-   * import { getPool, sqlErrorResponse } from '@/app/lib/db';
-   *
-   * try {
-   *   const startedAt = performance.now();
-   *   const pool = await getPool();
-   *   const result = await pool
-   *     .request()
-   *     .input('ViDo', sql.Float, lat)
-   *     .input('KinhDo', sql.Float, lng)
-   *     .input('BanKinhMet', sql.Float, radiusKm * 1000)
-   *     .input('MaSanPham', sql.VarChar(20), rawMaSanPham)
-   *     .input('Size', sql.VarChar(20), rawSize)
-   *     .input('ChiDangMoBan', sql.Bit, onlyOpen ? 1 : 0)
-   *     .execute('dbo.sp_TimChiNhanhGanNhat');
-   *
-   *   const elapsedMs = Math.max(1, Math.round((performance.now() - startedAt) * 100) / 100);
-   *   const branches = result.recordset;
-   *   return NextResponse.json({
-   *     ok: true,
-   *     data: {
-   *       branches,
-   *       excluded: [],
-   *       meta: {
-   *         mode: 'sql',
-   *         elapsedMs,
-   *         sql: `EXEC dbo.sp_TimChiNhanhGanNhat @ViDo=${lat.toFixed(6)}, @KinhDo=${lng.toFixed(6)}, @BanKinhMet=${Math.round(radiusKm * 1000)}, @MaSanPham=${rawMaSanPham ? `'${rawMaSanPham}'` : 'NULL'}, @Size=${rawSize ? `'${rawSize}'` : 'NULL'}, @ChiDangMoBan=${onlyOpen ? 1 : 0}`,
-   *         totalMatched: branches.length,
-   *       },
-   *     },
-   *   });
-   * } catch (err) {
-   *   return sqlErrorResponse(err);
-   * }
-   */
+  try {
+    const startedAt = performance.now();
+    const pool = await getPool();
+    const result = await pool
+      .request()
+      .input('ViDo', sql.Float, lat)
+      .input('KinhDo', sql.Float, lng)
+      .input('BanKinhMet', sql.Float, radiusKm * 1000)
+      .input('MaSanPham', sql.VarChar(20), rawMaSanPham)
+      .input('Size', sql.VarChar(20), rawSize)
+      .input('ChiDangMoBan', sql.Bit, onlyOpen ? 1 : 0)
+      .input('HienChiNhanhBiLoai', sql.Bit, showExcluded ? 1 : 0)
+      .output('SoChiNhanhBiLoai', sql.Int)
+      .execute('dbo.sp_TimChiNhanhGanNhat');
 
-  return NextResponse.json(
-    { ok: false, message: 'Chưa bật chế độ kết nối SQL Server cho API Spatial.' },
-    { status: 501 }
-  );
+    const elapsedMs = Math.max(1, Math.round((performance.now() - startedAt) * 100) / 100);
+    const rows = result.recordset as SpatialBranchRow[];
+    const branches: NearbyBranch[] = [];
+    const excluded: ExcludedBranch[] = [];
+
+    for (const row of rows) {
+      const { LyDoLoai, ...branch } = row;
+      if (LyDoLoai === null) {
+        branches.push(branch);
+      } else {
+        excluded.push({ ...branch, LyDoLoai });
+      }
+    }
+
+    const totalExcluded = Number(result.output?.SoChiNhanhBiLoai ?? excluded.length);
+
+    return NextResponse.json({
+      ok: true,
+      data: {
+        branches,
+        excluded,
+        meta: {
+          mode: 'sql',
+          elapsedMs,
+          sql: `EXEC dbo.sp_TimChiNhanhGanNhat @ViDo=${lat.toFixed(6)}, @KinhDo=${lng.toFixed(6)}, @BanKinhMet=${Math.round(radiusKm * 1000)}, @MaSanPham=${rawMaSanPham ? `'${rawMaSanPham}'` : 'NULL'}, @Size=${rawSize ? `'${rawSize}'` : 'NULL'}, @ChiDangMoBan=${onlyOpen ? 1 : 0}, @HienChiNhanhBiLoai=${showExcluded ? 1 : 0}, @SoChiNhanhBiLoai=@SoChiNhanhBiLoai OUTPUT`,
+          totalMatched: branches.length,
+          totalExcluded,
+        },
+      },
+    });
+  } catch (err) {
+    return sqlErrorResponse(err);
+  }
 }

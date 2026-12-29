@@ -222,7 +222,7 @@ export interface NearbyBranch {
 }
 
 export interface ExcludedBranch extends NearbyBranch {
-  LyDoLoai: 'TamNgung' | 'DongCua' | 'TamHet' | 'KhongBan' | 'NgoaiBanKinh';
+  LyDoLoai: 'TamNgung' | 'DongCua' | 'TamHet' | 'KhongBan';
 }
 
 export interface NearbyBranchesQuery {
@@ -232,6 +232,7 @@ export interface NearbyBranchesQuery {
   maSanPham?: string | null;
   size?: string | null;
   onlyOpen?: boolean;
+  showExcluded?: boolean;
 }
 
 export interface NearbyBranchesResponse {
@@ -242,5 +243,6 @@ export interface NearbyBranchesResponse {
     elapsedMs: number;
     sql: string;
     totalMatched: number;
+    totalExcluded: number;
   };
 }

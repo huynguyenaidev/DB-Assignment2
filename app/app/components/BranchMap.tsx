@@ -48,8 +48,6 @@ function exclusionLabel(reason: ExcludedBranch['LyDoLoai']): string {
       return 'Tạm hết món';
     case 'KhongBan':
       return 'Không bán món này';
-    case 'NgoaiBanKinh':
-      return 'Ngoài bán kính';
   }
 }
 

@@ -37,6 +37,19 @@ function closedStatusLabel(status: NearbyBranch['TrangThai']): string {
   return status === 'TamNgung' ? 'Tạm ngưng' : 'Đóng cửa';
 }
 
+function exclusionLabel(reason: ExcludedBranch['LyDoLoai']): string {
+  switch (reason) {
+    case 'TamNgung':
+      return 'Tạm ngưng';
+    case 'DongCua':
+      return 'Đóng cửa';
+    case 'TamHet':
+      return 'Tạm hết món';
+    case 'KhongBan':
+      return 'Không bán món này';
+  }
+}
+
 interface ProductOption {
   value: string; // `${MaSanPham}__${size}`
   MaSanPham: string;
@@ -65,6 +78,7 @@ export default function TimChiNhanhPage() {
   const [radiusError, setRadiusError] = useState<string | null>(null);
   const [onlyOpen, setOnlyOpen] = useState<boolean>(true);
   const [showExcluded, setShowExcluded] = useState<boolean>(false);
+  const [excludedListOpen, setExcludedListOpen] = useState<boolean>(true);
 
   // Kết quả & trạng thái UI
   const [branches, setBranches] = useState<NearbyBranch[]>([]);
@@ -130,6 +144,7 @@ export default function TimChiNhanhPage() {
       radiusKm: number;
       product: ProductOption | null;
       onlyOpen: boolean;
+      showExcluded: boolean;
     }) => {
       const seq = ++requestSeqRef.current;
       setSearching(true);
@@ -141,6 +156,7 @@ export default function TimChiNhanhPage() {
           maSanPham: params.product?.MaSanPham ?? null,
           size: params.product?.size ?? null,
           onlyOpen: params.onlyOpen,
+          showExcluded: params.showExcluded,
         });
 
         if (seq !== requestSeqRef.current) return;
@@ -149,6 +165,7 @@ export default function TimChiNhanhPage() {
           setSearchError(res.message || 'Không thể tải danh sách chi nhánh.');
           setBranches([]);
           setExcludedBranches([]);
+          setMeta(null);
           return;
         }
 
@@ -157,7 +174,11 @@ export default function TimChiNhanhPage() {
         setExcludedBranches(res.data.excluded);
         setMeta(res.data.meta);
         setSelectedBranchId((prev) =>
-          prev && res.data?.branches.some((b) => b.MaChiNhanh === prev) ? prev : null
+          prev &&
+          (res.data?.branches.some((b) => b.MaChiNhanh === prev) ||
+            res.data?.excluded.some((b) => b.MaChiNhanh === prev))
+            ? prev
+            : null
         );
       } finally {
         if (seq === requestSeqRef.current) {
@@ -177,13 +198,14 @@ export default function TimChiNhanhPage() {
         radiusKm,
         product: selectedProduct,
         onlyOpen,
+        showExcluded,
       });
     }, 220);
 
     return () => {
       window.clearTimeout(timer);
     };
-  }, [userLat, userLng, radiusKm, selectedProduct, onlyOpen, searchNonce, runSearch]);
+  }, [userLat, userLng, radiusKm, selectedProduct, onlyOpen, showExcluded, searchNonce, runSearch]);
 
   const applyCoordinates = useCallback((lat: number, lng: number) => {
     const roundedLat = Math.round(lat * 1_000_000) / 1_000_000;
@@ -478,7 +500,9 @@ export default function TimChiNhanhPage() {
                 onChange={(e) => setShowExcluded(e.target.checked)}
                 className="h-4 w-4 rounded border-stone-300 accent-amber-700"
               />
-              <span>Hiện quán bị loại ({excludedBranches.length})</span>
+              <span>
+                Hiện quán bị loại ({meta?.totalExcluded ?? excludedBranches.length})
+              </span>
             </label>
           </div>
 
@@ -625,6 +649,57 @@ export default function TimChiNhanhPage() {
                   </article>
                 );
               })
+            )}
+
+            {showExcluded && excludedBranches.length > 0 && (
+              <div className="mt-3 rounded-xl border border-stone-200 bg-stone-50/80">
+                <button
+                  type="button"
+                  onClick={() => setExcludedListOpen((v) => !v)}
+                  className="flex w-full items-center justify-between px-3 py-2 text-left text-xs font-semibold text-stone-600 transition hover:text-stone-800"
+                >
+                  <span>Chi nhánh bị loại ({excludedBranches.length})</span>
+                  <span className="text-[11px] font-medium text-stone-500">
+                    {excludedListOpen ? 'Ẩn' : 'Hiện'}
+                  </span>
+                </button>
+                {excludedListOpen && (
+                  <div className="space-y-2 border-t border-stone-200/80 p-2.5">
+                    {excludedBranches.map((branch) => {
+                      const isSelected = selectedBranchId === branch.MaChiNhanh;
+                      return (
+                        <article
+                          key={branch.MaChiNhanh}
+                          onClick={() => setSelectedBranchId(branch.MaChiNhanh)}
+                          className={`cursor-pointer rounded-lg border p-2.5 transition ${
+                            isSelected
+                              ? 'border-stone-400 bg-white shadow-xs'
+                              : 'border-stone-200/80 bg-white/75 hover:border-stone-300 hover:bg-white'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="truncate text-xs font-semibold text-stone-700">
+                              {branch.TenChiNhanh}
+                            </h3>
+                            <span className="shrink-0 rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-600 tabular-nums">
+                              {formatDistance(branch.KhoangCachMet)}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-[11px] text-stone-500">{branch.DiaChi}</p>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <span className="rounded-md bg-rose-50 px-1.5 py-0.5 font-semibold text-rose-800">
+                              {exclusionLabel(branch.LyDoLoai)}
+                            </span>
+                            <span className="text-stone-400 tabular-nums">
+                              {branch.GioMoCua} – {branch.GioDongCua}
+                            </span>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </section>
