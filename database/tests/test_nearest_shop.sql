@@ -477,5 +477,183 @@ END
 CLOSE ca_loi_cursor;
 DEALLOCATE ca_loi_cursor;
 
+-- 16. @ChiDangMoCua = NULL phải bị từ chối với lỗi 50104.
+BEGIN TRY
+    EXEC dbo.sp_TimChiNhanhGanNhat
+        @ViDo = 10.772109,
+        @KinhDo = 106.657891,
+        @BanKinhMet = 1000,
+        @ChiDangMoCua = NULL;
+
+    THROW 50218, N'@ChiDangMoCua = NULL phải bị từ chối với lỗi 50104.', 1;
+END TRY
+BEGIN CATCH
+    IF ERROR_NUMBER() <> 50104
+        THROW;
+END CATCH;
+
+-- 17. Lọc theo giờ mở cửa thực tế (@ChiDangMoCua, @GioThamChieu) gồm cả ca thường và ca xuyên đêm.
+BEGIN TRAN;
+    UPDATE dbo.ChiNhanh
+    SET GioMoCua = '07:00',
+        GioDongCua = '22:00'
+    WHERE MaChiNhanh = 'CN01';
+
+    -- Trong giờ mở cửa -> CN01 phù hợp
+    DELETE FROM @KetQua;
+    SET @SoBiLoai = NULL;
+    INSERT INTO @KetQua
+    EXEC dbo.sp_TimChiNhanhGanNhat
+        @ViDo = 10.772109,
+        @KinhDo = 106.657891,
+        @BanKinhMet = 1000,
+        @ChiDangMoBan = 1,
+        @HienChiNhanhBiLoai = 1,
+        @SoChiNhanhBiLoai = @SoBiLoai OUTPUT,
+        @ChiDangMoCua = 1,
+        @GioThamChieu = '10:00';
+
+    IF NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN01' AND LyDoLoai IS NULL)
+       OR @SoBiLoai <> 0
+        THROW 50219, N'CN01 phải phù hợp khi @GioThamChieu = 10:00 nằm trong 07:00-22:00.', 1;
+
+    -- Ngoài giờ mở cửa -> CN01 bị loại với LyDoLoai = NgoaiGioMoCua
+    DELETE FROM @KetQua;
+    SET @SoBiLoai = NULL;
+    INSERT INTO @KetQua
+    EXEC dbo.sp_TimChiNhanhGanNhat
+        @ViDo = 10.772109,
+        @KinhDo = 106.657891,
+        @BanKinhMet = 1000,
+        @ChiDangMoBan = 1,
+        @HienChiNhanhBiLoai = 1,
+        @SoChiNhanhBiLoai = @SoBiLoai OUTPUT,
+        @ChiDangMoCua = 1,
+        @GioThamChieu = '23:30';
+
+    IF NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN01' AND LyDoLoai = 'NgoaiGioMoCua')
+       OR @SoBiLoai <> 1
+        THROW 50220, N'CN01 phải bị loại NgoaiGioMoCua khi @GioThamChieu = 23:30.', 1;
+
+    -- Ca xuyên đêm (18:00 - 02:00)
+    UPDATE dbo.ChiNhanh
+    SET GioMoCua = '18:00',
+        GioDongCua = '02:00'
+    WHERE MaChiNhanh = 'CN01';
+
+    DELETE FROM @KetQua;
+    SET @SoBiLoai = NULL;
+    INSERT INTO @KetQua
+    EXEC dbo.sp_TimChiNhanhGanNhat
+        @ViDo = 10.772109,
+        @KinhDo = 106.657891,
+        @BanKinhMet = 1000,
+        @ChiDangMoBan = 1,
+        @HienChiNhanhBiLoai = 1,
+        @SoChiNhanhBiLoai = @SoBiLoai OUTPUT,
+        @ChiDangMoCua = 1,
+        @GioThamChieu = '01:00';
+
+    IF NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN01' AND LyDoLoai IS NULL)
+       OR @SoBiLoai <> 0
+        THROW 50221, N'Ca xuyên đêm 18:00-02:00 phải phù hợp tại 01:00.', 1;
+
+    DELETE FROM @KetQua;
+    SET @SoBiLoai = NULL;
+    INSERT INTO @KetQua
+    EXEC dbo.sp_TimChiNhanhGanNhat
+        @ViDo = 10.772109,
+        @KinhDo = 106.657891,
+        @BanKinhMet = 1000,
+        @ChiDangMoBan = 1,
+        @HienChiNhanhBiLoai = 1,
+        @SoChiNhanhBiLoai = @SoBiLoai OUTPUT,
+        @ChiDangMoCua = 1,
+        @GioThamChieu = '12:00';
+
+    IF NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN01' AND LyDoLoai = 'NgoaiGioMoCua')
+       OR @SoBiLoai <> 1
+        THROW 50222, N'Ca xuyên đêm 18:00-02:00 phải bị loại NgoaiGioMoCua tại 12:00.', 1;
+ROLLBACK TRAN;
+
+-- 18. Kiểm thử trigger đồng bộ dbo.trg_ChiNhanh_SyncViTri (05_sync_spatial_trigger.sql).
+IF OBJECT_ID(N'dbo.trg_ChiNhanh_SyncViTri', N'TR') IS NULL
+    THROW 50223, N'Chưa tạo trigger dbo.trg_ChiNhanh_SyncViTri (chạy 05_sync_spatial_trigger.sql trước).', 1;
+
+BEGIN TRAN;
+    -- INSERT chỉ truyền KinhDo/ViDo -> trigger tự sinh ViTri (SRID 4326)
+    INSERT INTO dbo.ChiNhanh (MaChiNhanh, TenChiNhanh, DiaChi, TrangThai, KinhDo, ViDo, GioMoCua, GioDongCua)
+    VALUES ('CN98', N'Chi nhánh test trigger', N'TP.HCM', 'DangMoBan', 106.700000, 10.800000, '07:00', '22:00');
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM dbo.ChiNhanh
+        WHERE MaChiNhanh = 'CN98'
+          AND ViTri IS NOT NULL
+          AND ViTri.STSrid = 4326
+          AND ABS(ViTri.Lat - 10.800000) < 0.000001
+          AND ABS(ViTri.Long - 106.700000) < 0.000001
+    )
+        THROW 50224, N'Trigger không tự sinh ViTri đúng khi INSERT chỉ có KinhDo/ViDo.', 1;
+
+    -- UPDATE cột không liên quan (TenChiNhanh) -> ViTri giữ nguyên
+    UPDATE dbo.ChiNhanh
+    SET TenChiNhanh = N'Chi nhánh test đổi tên'
+    WHERE MaChiNhanh = 'CN98';
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM dbo.ChiNhanh
+        WHERE MaChiNhanh = 'CN98'
+          AND ViTri IS NOT NULL
+          AND ABS(ViTri.Lat - 10.800000) < 0.000001
+          AND ABS(ViTri.Long - 106.700000) < 0.000001
+    )
+        THROW 50225, N'UPDATE TenChiNhanh không được làm sai lệch ViTri.', 1;
+
+    -- UPDATE KinhDo/ViDo -> ViTri cập nhật theo
+    UPDATE dbo.ChiNhanh
+    SET ViDo = 10.755555,
+        KinhDo = 106.666666
+    WHERE MaChiNhanh = 'CN98';
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM dbo.ChiNhanh
+        WHERE MaChiNhanh = 'CN98'
+          AND ViTri IS NOT NULL
+          AND ABS(ViTri.Lat - 10.755555) < 0.000001
+          AND ABS(ViTri.Long - 106.666666) < 0.000001
+    )
+        THROW 50226, N'UPDATE KinhDo/ViDo không đồng bộ sang ViTri.', 1;
+
+    -- UPDATE thiếu một trong hai tọa độ (KinhDo = NULL) -> ViTri phải về NULL
+    UPDATE dbo.ChiNhanh
+    SET KinhDo = NULL
+    WHERE MaChiNhanh = 'CN98';
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM dbo.ChiNhanh
+        WHERE MaChiNhanh = 'CN98'
+          AND ViTri IS NULL
+    )
+        THROW 50227, N'Khi KinhDo = NULL, trigger phải đặt ViTri = NULL.', 1;
+ROLLBACK TRAN;
+
+-- INSERT tọa độ ngoài miền WGS 84 -> trigger phải từ chối với lỗi 50303
+BEGIN TRAN;
+    BEGIN TRY
+        INSERT INTO dbo.ChiNhanh (MaChiNhanh, TenChiNhanh, DiaChi, TrangThai, KinhDo, ViDo, GioMoCua, GioDongCua)
+        VALUES ('CN97', N'Chi nhánh tọa độ sai', N'TP.HCM', 'DangMoBan', 106.700000, 91.000000, '07:00', '22:00');
+
+        THROW 50228, N'Trigger phải từ chối tọa độ ngoài miền [-90, 90] với lỗi 50303.', 1;
+    END TRY
+    BEGIN CATCH
+        IF ERROR_NUMBER() <> 50303
+            THROW;
+    END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRAN;
+
 PRINT N'Các kiểm thử dbo.sp_TimChiNhanhGanNhat đã thành công.';
 GO
