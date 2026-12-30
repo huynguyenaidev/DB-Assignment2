@@ -22,13 +22,13 @@ Với vai trò là khách hàng, tôi muốn tìm các chi nhánh gần vị tr�
     \item Khách hàng mở màn hình \textit{Tìm chi nhánh}.
     \item Hệ thống hiển thị các tùy chọn tìm kiếm, gồm vị trí, khu vực gợi ý, bán kính, bộ lọc món và trạng thái chi nhánh. Nếu được cấp quyền, hệ thống có thể dùng vị trí hiện tại làm vị trí ban đầu.
     \item Khách hàng chọn vị trí tìm kiếm bằng cách dùng vị trí hiện tại, chọn khu vực gợi ý hoặc thao tác trực tiếp trên bản đồ.
-    \item Khách hàng chọn bán kính từ các mức gợi ý hoặc nhập giá trị khác.
+    \item Khách hàng chọn bán kính từ các mức gợi ý hoặc nhập giá trị khác. Giao diện giới hạn mức nhập từ $0{,}5$ đến $30$~km để thuận tiện thao tác; ở tầng API và SQL, hệ thống chấp nhận mọi giá trị lớn hơn $0$ và không vượt quá $30$~km.
     \item Khách hàng chọn một trong hai chế độ tìm kiếm:
         \begin{itemize}
-            \item Chọn \textit{Không lọc theo món} để tìm các chi nhánh đang mở gần vị trí nhất mà không áp dụng điều kiện về sản phẩm.
+            \item Chọn \textit{Không lọc theo món} để tìm các chi nhánh gần vị trí nhất mà không áp dụng điều kiện về sản phẩm.
             \item Chọn sản phẩm và kích cỡ để chỉ tìm các chi nhánh còn bán đúng món đó.
         \end{itemize}
-    \item Mặc định, hệ thống chỉ tìm các chi nhánh đang mở. Khách hàng có thể bật tùy chọn hiển thị các chi nhánh bị loại để xem thêm những chi nhánh không đáp ứng điều kiện này.
+    \item Mặc định, tùy chọn \textit{Chỉ quán đang mở} được bật nên hệ thống chỉ xem chi nhánh \texttt{DangMoBan} là kết quả phù hợp. Khách hàng có thể tắt tùy chọn này để cho phép các chi nhánh \texttt{TamNgung}/\texttt{DongCua} xuất hiện trong danh sách kết quả (với nhãn trạng thái rõ ràng và vô hiệu hóa nút \textit{Đặt hàng}), hoặc bật \textit{Hiện quán bị loại} để xem thêm các chi nhánh nằm trong bán kính nhưng không thỏa điều kiện mở cửa hoặc điều kiện món. Số lượng chi nhánh bị loại vẫn được hiển thị ngay trên tùy chọn này nhờ tham số đầu ra từ thủ tục SQL.
     \item Khách hàng bắt đầu tìm kiếm hoặc thay đổi tiêu chí. Hệ thống kiểm tra dữ liệu đầu vào và xác định các chi nhánh có thông tin vị trí hợp lệ, nằm trong bán kính đã chọn.
     \item Nếu khách hàng lọc theo món, hệ thống chỉ giữ lại các chi nhánh có đúng \texttt{(MaSanPham, size)} trong \texttt{ChiNhanhBaoGomSP} với \texttt{TrangThai = 'ConMon'}. Nếu chọn \textit{Không lọc theo món}, hệ thống không áp dụng điều kiện trên bảng này.
     \item Hệ thống tính khoảng cách từ vị trí tìm kiếm đến từng chi nhánh phù hợp, sắp xếp kết quả từ gần đến xa, rồi hiển thị danh sách và đánh dấu các chi nhánh trên bản đồ.
@@ -45,9 +45,10 @@ Với vai trò là khách hàng, tôi muốn tìm các chi nhánh gần vị tr�
     \item \textbf{Món hoặc kích cỡ tạm hết:} Khi khách hàng lọc theo món, chi nhánh có đúng sản phẩm/kích cỡ nhưng trạng thái \texttt{TamHet} không được hiển thị như nơi còn bán món đó.
     \item \textbf{Không có chi nhánh đang mở trong bán kính:} Hệ thống thông báo không tìm thấy chi nhánh phù hợp và cho phép khách hàng đổi vị trí hoặc tăng bán kính.
     \item \textbf{Không có chi nhánh còn bán món đã chọn:} Hệ thống thông báo không tìm thấy món trong khu vực; khách hàng có thể bỏ bộ lọc món hoặc chọn món khác.
-    \item \textbf{Hiển thị chi nhánh bị loại:} Nếu khách hàng bật tùy chọn này, hệ thống hiển thị thêm các chi nhánh không đáp ứng điều kiện mặc định và nêu rõ trạng thái của từng chi nhánh. Các chi nhánh này không được xem là kết quả phù hợp theo tiêu chí tìm kiếm hiện tại.
+    \item \textbf{Hiển thị chi nhánh bị loại:} Nếu khách hàng bật tùy chọn \textit{Hiện quán bị loại}, hệ thống truy vấn và hiển thị thêm các chi nhánh nằm trong bán kính nhưng bị loại do trạng thái chi nhánh (\texttt{TamNgung}, \texttt{DongCua} khi bật \textit{Chỉ quán đang mở}) hoặc do bộ lọc món (\texttt{TamHet}, \texttt{KhongBan}), kèm lý do loại cụ thể. Các chi nhánh này hiển thị trên bản đồ và trong mục thu gọn bên dưới danh sách kết quả, không được tính là kết quả phù hợp. Khi tắt tùy chọn này, dữ liệu các chi nhánh bị loại không được trả về, nhưng số lượng bị loại vẫn được giữ lại thông qua tham số \texttt{OUTPUT}.
+    \item \textbf{Tắt tùy chọn \textit{Chỉ quán đang mở}:} Các chi nhánh \texttt{TamNgung} hoặc \texttt{DongCua} trong bán kính (và thỏa điều kiện món nếu có lọc) được đưa vào danh sách kết quả với nhãn trạng thái rõ ràng và không cho phép bấm \textit{Đặt hàng}.
     \item \textbf{Không xác định được vị trí chi nhánh:} Hệ thống không thể tính khoảng cách nên không đưa chi nhánh đó vào kết quả tìm kiếm theo bán kính.
-    \item \textbf{Bản đồ không khả dụng:} Hệ thống vẫn hiển thị danh sách kết quả đã sắp xếp theo khoảng cách nếu việc tính khoảng cách thành công.
+    \item \textbf{Bản đồ không khả dụng:} Hệ thống vẫn hiển thị danh sách kết quả đã sắp xếp theo khoảng cách (và mục chi nhánh bị loại nếu tùy chọn \textit{Hiện quán bị loại} đang bật) khi việc tính khoảng cách thành công.
     \item \textbf{Khách hàng không chọn \textit{Đặt hàng}:} Use case kết thúc sau khi khách hàng xem kết quả; hệ thống không tạo đơn, thay đổi giỏ hàng hoặc giữ sản phẩm.
 \end{itemize}
 
@@ -62,8 +63,8 @@ Với vai trò là khách hàng, tôi muốn tìm các chi nhánh gần vị tr�
 \begin{itemize}[leftmargin=1.5em]
     \item \textit{Không lọc theo món} nghĩa là tìm các chi nhánh đang mở gần vị trí tìm kiếm nhất, không áp dụng điều kiện về sản phẩm, kích cỡ hoặc \texttt{ChiNhanhBaoGomSP.TrangThai}.
     \item Khi lọc theo món, chi nhánh chỉ phù hợp nếu có đúng cặp \texttt{(MaSanPham, size)} trong \texttt{ChiNhanhBaoGomSP} với trạng thái \texttt{ConMon}. Trạng thái \texttt{TamHet} không được xem là còn hàng.
-    \item Mặc định, chỉ các chi nhánh có \texttt{ChiNhanh.TrangThai = 'DangMoBan'} được đưa vào kết quả. Tùy chọn hiển thị chi nhánh bị loại cho phép xem thêm các chi nhánh không thỏa điều kiện này; trạng thái của chúng phải được thể hiện rõ.
-    \item Chi nhánh cần có thông tin vị trí hợp lệ và nằm trong bán kính đã chọn mới được đưa vào kết quả tìm kiếm.
+    \item Mặc định, chỉ các chi nhánh có \texttt{ChiNhanh.TrangThai = 'DangMoBan'} được xem là kết quả phù hợp (\textit{Chỉ quán đang mở} bật). Khi tắt tùy chọn này, các chi nhánh \texttt{TamNgung}/\texttt{DongCua} có thể xuất hiện trong kết quả nhưng nút \textit{Đặt hàng} vẫn bị vô hiệu hóa. Tùy chọn \textit{Hiện quán bị loại} cho phép xem thêm các chi nhánh trong bán kính không thỏa điều kiện mở cửa hoặc điều kiện món (\texttt{TamNgung}, \texttt{DongCua}, \texttt{TamHet}, \texttt{KhongBan}) với lý do loại thể hiện rõ; khi chi nhánh vừa không mở cửa vừa không bán món, lý do trạng thái chi nhánh được ưu tiên.
+    \item Chi nhánh cần có thông tin vị trí hợp lệ (\texttt{ViTri IS NOT NULL}, SRID 4326) và nằm trong bán kính đã chọn mới được đưa vào tập kết quả hoặc danh sách bị loại. Giới hạn bán kính ở API/SQL là $(0, 30]$~km; giao diện giới hạn $[0{,}5, 30]$~km để dễ thao tác.
     \item Kết quả được sắp xếp theo khoảng cách tăng dần. Nếu hai chi nhánh có cùng khoảng cách, hệ thống có thể dùng mã chi nhánh làm tiêu chí phụ để bảo đảm thứ tự ổn định.
     \item Trạng thái \texttt{ConMon}/\texttt{TamHet} phản ánh trạng thái bán được lưu trong hệ thống, không phải cam kết giữ hàng hoặc số lượng tồn kho.
 \end{itemize}

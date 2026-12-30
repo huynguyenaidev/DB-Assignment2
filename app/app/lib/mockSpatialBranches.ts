@@ -290,19 +290,23 @@ function buildSqlPreview(
   radiusMeters: number,
   maSanPham: string | null,
   size: string | null,
-  onlyOpen: boolean
+  onlyOpen: boolean,
+  showExcluded: boolean
 ): string {
   const spArg = maSanPham ? `'${maSanPham}'` : 'NULL';
   const sizeArg = size ? `'${size}'` : 'NULL';
   return `EXEC dbo.sp_TimChiNhanhGanNhat @ViDo=${lat.toFixed(6)}, @KinhDo=${lng.toFixed(6)}, @BanKinhMet=${Math.round(
     radiusMeters
-  )}, @MaSanPham=${spArg}, @Size=${sizeArg}, @ChiDangMoBan=${onlyOpen ? 1 : 0}`;
+  )}, @MaSanPham=${spArg}, @Size=${sizeArg}, @ChiDangMoBan=${onlyOpen ? 1 : 0}, @HienChiNhanhBiLoai=${
+    showExcluded ? 1 : 0
+  }, @SoChiNhanhBiLoai=@SoChiNhanhBiLoai OUTPUT`;
 }
 
 export function queryMockNearbyBranches(query: NearbyBranchesQuery): NearbyBranchesResponse {
   const startedAt = performance.now();
   const radiusMeters = query.radiusKm * 1000;
   const onlyOpen = query.onlyOpen ?? true;
+  const showExcluded = query.showExcluded ?? false;
   const maSanPham = query.maSanPham?.trim() || null;
   const size = query.size?.trim() || null;
   const filterByProduct = Boolean(maSanPham && size);
@@ -332,6 +336,10 @@ export function queryMockNearbyBranches(query: NearbyBranchesQuery): NearbyBranc
       KhoangCachMet,
     };
 
+    if (KhoangCachMet > radiusMeters) {
+      continue;
+    }
+
     // Ưu tiên phân loại lý do loại để hiển thị trực quan khi demo đối chiếu
     if (onlyOpen && cn.TrangThai !== 'DangMoBan') {
       excluded.push({ ...baseBranch, LyDoLoai: cn.TrangThai });
@@ -346,27 +354,35 @@ export function queryMockNearbyBranches(query: NearbyBranchesQuery): NearbyBranc
       continue;
     }
 
-    if (KhoangCachMet > radiusMeters) {
-      excluded.push({ ...baseBranch, LyDoLoai: 'NgoaiBanKinh' });
-      continue;
-    }
-
     branches.push(baseBranch);
   }
 
-  branches.sort((a, b) => a.KhoangCachMet - b.KhoangCachMet);
-  excluded.sort((a, b) => a.KhoangCachMet - b.KhoangCachMet);
+  const compareByDistanceThenId = (a: NearbyBranch, b: NearbyBranch) =>
+    a.KhoangCachMet - b.KhoangCachMet || a.MaChiNhanh.localeCompare(b.MaChiNhanh);
 
+  branches.sort(compareByDistanceThenId);
+  excluded.sort(compareByDistanceThenId);
+
+  const totalExcluded = excluded.length;
   const elapsedMs = Math.max(1, Math.round((performance.now() - startedAt) * 100) / 100);
 
   return {
     branches,
-    excluded,
+    excluded: showExcluded ? excluded : [],
     meta: {
       mode: 'mock',
       elapsedMs,
-      sql: buildSqlPreview(query.lat, query.lng, radiusMeters, maSanPham, size, onlyOpen),
+      sql: buildSqlPreview(
+        query.lat,
+        query.lng,
+        radiusMeters,
+        maSanPham,
+        size,
+        onlyOpen,
+        showExcluded
+      ),
       totalMatched: branches.length,
+      totalExcluded,
     },
   };
 }

@@ -23,8 +23,13 @@ Dự án Bài tập lớn môn **Hệ Cơ Sở Dữ Liệu (HK261 - Nhóm 2)**: 
 │   │   ├── 07_procedures.sql       # 2 thủ tục Phần 2.3 (sp_DoiDiemLayVoucher, sp_BaoCaoHoatDongHoiVien)
 │   │   ├── 08_functions.sql        # 2 hàm Phần 2.4 (fn_TinhTongGiamGiaDonHang, fn_LayVoucherKhaDungChoDonHang)
 │   │   ├── 09_app_triggers.sql     # Trigger bổ trợ Phần 3 & 4.1 (trg_KhachHang_DongBoHang)
+│   │   ├── demo_nearest_shop/      # SQL bổ sung để demo tìm chi nhánh gần nhất
+│   │   │   ├── 01_add_spatial_column.sql
+│   │   │   ├── 02_seed_spatial_locations.sql
+│   │   │   ├── 03_create_spatial_index.sql
+│   │   │   └── 04_nearest_shop_procedure.sql
 │   │   └── Huy_extend.sql          # Truy vấn, thủ tục và trigger mở rộng Phần 4.2–4.4
-│   └── tests/                      # Bộ script kiểm thử (test_1_1..test_2_4, test_app_triggers, test_Huy_extend)
+│   └── tests/                      # Bộ script kiểm thử (test_1_1..test_2_4, test_nearest_shop, ...)
 ├── docs/
 │   ├── 1.2.md .. 2.4.md            # Tài liệu chi tiết từng phần & hướng dẫn guide.md
 │   ├── BTL1_Nhom2.pdf              # Báo cáo BTL1 (EERD, Mapping 31 bảng)
@@ -135,6 +140,12 @@ Kết nối vào SQL Server theo thông số:
 - **Trust Server Certificate:** `True` (bật nếu công cụ yêu cầu)
 
 Sau khi kết nối, mở và nhấn **Run / Execute** lần lượt các file trong `database/sql/`: `01_create_table.sql` → `02_seed_data.sql` → `03_create_index.sql` → `05_procedures.sql` → `06_triggers.sql` → `07_procedures.sql` → `08_functions.sql` → `09_app_triggers.sql` (và `Huy_extend.sql` cho Phần 4.2–4.4).
+
+#### Demo tìm chi nhánh gần nhất (phần mở rộng)
+
+Sau khi khởi tạo schema và dữ liệu mẫu chính, chạy lần lượt các script trong `database/sql/demo_nearest_shop/`: `01_add_spatial_column.sql` → `02_seed_spatial_locations.sql` → `03_create_spatial_index.sql` → `04_nearest_shop_procedure.sql`. Các script này bổ sung riêng phần spatial (`ChiNhanh.ViTri`, `SIX_ChiNhanh_ViTri`, `dbo.sp_TimChiNhanhGanNhat`) và mở rộng thêm 4 chi nhánh demo (`CN05`–`CN08`, `MaQuanLy = NULL`, kèm SĐT, thực đơn và `ViTri`) để khớp hoàn toàn dữ liệu mẫu trên bản đồ, không thay đổi ba script khởi tạo chính ở trên. Hai cột `KinhDo`/`ViDo` được giữ lại tạm thời không kèm trigger đồng bộ chỉ để đối chiếu với truy vấn cơ bản/KNN. Kiểm thử thủ tục bằng `database/tests/test_nearest_shop.sql`.
+
+API `/api/chi-nhanh/gan-nhat` mặc định gọi trực tiếp SQL Server (`USE_MOCK_SPATIAL = false` trong `app/app/api/chi-nhanh/gan-nhat/route.ts`), nên cần chạy 4 script trên trước khi mở trang `/tim-chi-nhanh` (có thể đổi `USE_MOCK_SPATIAL = true` nếu muốn chạy thuần mock).
 
 ---
 

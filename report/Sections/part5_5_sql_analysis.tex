@@ -2,3 +2,60 @@
 % 5.5 Phân tích SQL
 % =====================================================================
 \subsection{Phân tích SQL}
+
+Phần mở rộng được tổ chức thành bốn script độc lập trong thư mục \texttt{database/sql/demo\_nearest\_shop/} nhằm không chỉnh sửa ba script khởi tạo chính (\texttt{01\_create\_table.sql}, \texttt{02\_seed\_data.sql}, \texttt{03\_create\_index.sql}): bổ sung cột không gian, nạp dữ liệu tọa độ và chi nhánh mở rộng, tạo chỉ mục không gian và định nghĩa thủ tục \texttt{dbo.sp\_TimChiNhanhGanNhat}. Tất cả script đều đảm bảo tính lũy đẳng (idempotent) khi chạy lại.
+
+\subsubsection{Bổ sung cột không gian và ràng buộc (\texttt{01\_add\_spatial\_column.sql})}
+Bảng \texttt{dbo.ChiNhanh} được thêm cột \texttt{ViTri GEOGRAPHY NULL} kèm ràng buộc \texttt{CK\_ChiNhanh\_ViTri}:
+\begin{verbatim}
+CHECK (ViTri IS NULL OR (ViTri.STSrid = 4326 AND ViTri.STIsValid() = 1))
+\end{verbatim}
+Kiểu \texttt{GEOGRAPHY} với hệ quy chiếu WGS84 (SRID~4326) tính khoảng cách trắc địa theo đơn vị mét trực tiếp trên bề mặt ellipsoid, phù hợp với bài toán tìm chi nhánh theo bán kính. Cột cho phép \texttt{NULL} để các chi nhánh chưa có tọa độ không bị lỗi khi chèn; khi truy vấn, các bản ghi có \texttt{ViTri IS NULL} sẽ được bỏ qua đúng theo ngoại lệ của UC-EXT-01.
+
+Hai cột \texttt{KinhDo} và \texttt{ViDo} trong lược đồ gốc hiện được giữ lại song song \textbf{không kèm trigger đồng bộ}. Mục đích duy nhất của việc giữ hai cột này là phục vụ so sánh với truy vấn cơ bản/KNN trên cột số thực; chúng dự kiến sẽ được loại bỏ trước khi đưa vào vận hành thực tế.
+
+\subsubsection{Dữ liệu chi nhánh và tọa độ demo (\texttt{02\_seed\_spatial\_locations.sql})}
+Để dữ liệu trên SQL Server phản ánh đầy đủ bộ dữ liệu minh họa trên bản đồ, script thực hiện hai bước an toàn:
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Bổ sung 4 chi nhánh demo (\texttt{CN05}--\texttt{CN08}):} chèn có điều kiện (\texttt{WHERE NOT EXISTS}) vào \texttt{dbo.ChiNhanh} (với \texttt{MaQuanLy = NULL}, \texttt{NgayBoNhiem = NULL} và cả \texttt{KinhDo}, \texttt{ViDo}, \texttt{ViTri} được gán cùng lúc), \texttt{dbo.ChiNhanh\_SDT} và \texttt{dbo.ChiNhanhBaoGomSP}. Trước khi chèn thực đơn, script kiểm tra mọi cặp \texttt{(MaSanPham, size)} đều đã tồn tại trong \texttt{dbo.SanPham} (lỗi \texttt{50302} nếu thiếu).
+    \item \textbf{Đối chiếu và cập nhật \texttt{ViTri} cho đủ 8 chi nhánh (\texttt{CN01}--\texttt{CN08}):} xác nhận mọi chi nhánh mẫu tồn tại và khớp tọa độ với \texttt{KinhDo}/\texttt{ViDo} (lỗi \texttt{50301} nếu sai lệch $> 10^{-6}$), sau đó cập nhật \texttt{ViTri = geography::Point(ViDo, KinhDo, 4326)} đúng thứ tự trục \emph{(vĩ độ, kinh độ)}.
+\end{enumerate}
+
+\subsubsection{Chỉ mục không gian (\texttt{03\_create\_spatial\_index.sql})}
+Script khai báo đầy đủ các tùy chọn \texttt{SET} bắt buộc của SQL Server cho chỉ mục không gian (\texttt{ANSI\_NULLS}, \texttt{QUOTED\_IDENTIFIER}, \texttt{ANSI\_PADDING}, \texttt{ANSI\_WARNINGS}, \texttt{CONCAT\_NULL\_YIELDS\_NULL}, \texttt{ARITHABORT} bật; \texttt{NUMERIC\_ROUNDABORT} tắt), rồi tạo chỉ mục \texttt{SIX\_ChiNhanh\_ViTri} trên cột \texttt{dbo.ChiNhanh(ViTri)} bằng lưới tự động \texttt{GEOGRAPHY\_AUTO\_GRID} với \texttt{CELLS\_PER\_OBJECT = 16}. Việc sử dụng khóa chính cụm \texttt{PK\_ChiNhanh(MaChiNhanh)} đáp ứng điều kiện tạo chỉ mục không gian trong SQL Server.
+
+\subsubsection{Thủ tục tìm chi nhánh gần nhất (\texttt{04\_nearest\_shop\_procedure.sql})}
+Thủ tục \texttt{dbo.sp\_TimChiNhanhGanNhat} đóng gói toàn bộ logic kiểm tra tham số, lọc bán kính, đối chiếu thực đơn và phân loại kết quả.
+
+\paragraph{Tham số và kiểm tra hợp lệ}
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|l|l|p{7.5cm}|}
+\hline
+\textbf{Tham số} & \textbf{Kiểu} & \textbf{Vai trò và ràng buộc} \\ \hline
+\texttt{@ViDo}, \texttt{@KinhDo} & \texttt{FLOAT} & Tọa độ tâm tìm kiếm; bắt buộc trong $[-90, 90]$ và $[-180, 180]$ (lỗi \texttt{50101}). \\ \hline
+\texttt{@BanKinhMet} & \texttt{FLOAT} & Bán kính theo mét; $(0, 30000]$ (lỗi \texttt{50102}). Giao diện giới hạn $[0{,}5, 30]$~km. \\ \hline
+\texttt{@MaSanPham}, \texttt{@Size} & \texttt{VARCHAR(20)} & Tùy chọn; chuẩn hóa chuỗi rỗng/khoảng trắng về \texttt{NULL}. Phải cùng \texttt{NULL} hoặc cùng có giá trị (lỗi \texttt{50103}). \\ \hline
+\texttt{@ChiDangMoBan} & \texttt{BIT = 1} & \texttt{1}: chỉ xem chi nhánh \texttt{DangMoBan} là phù hợp; \texttt{0}: chấp nhận cả \texttt{TamNgung}/\texttt{DongCua}. Không được \texttt{NULL} (lỗi \texttt{50104}). \\ \hline
+\texttt{@HienChiNhanhBiLoai} & \texttt{BIT = 0} & \texttt{1}: trả kèm các dòng có \texttt{LyDoLoai IS NOT NULL}; \texttt{0}: chỉ trả dòng phù hợp. Không được \texttt{NULL} (lỗi \texttt{50104}). \\ \hline
+\texttt{@SoChiNhanhBiLoai} & \texttt{INT = NULL OUTPUT} & Trả về tổng số chi nhánh bị loại trong bán kính (tính cả khi \texttt{@HienChiNhanhBiLoai = 0}). \\ \hline
+\end{tabular}
+\end{table}
+
+\paragraph{Quy trình xử lý và định dạng kết quả}
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{Tạo điểm tâm và lọc bán kính:} khởi tạo \texttt{@ViTriTimKiem = geography::Point(@ViDo, @KinhDo, 4326)} và đưa các chi nhánh có \texttt{ViTri IS NOT NULL}, \texttt{STSrid = 4326} và \texttt{ViTri.STDistance(@ViTriTimKiem) <= @BanKinhMet} vào bảng tạm \texttt{\#ChiNhanhTrongBanKinh}. Chi nhánh ngoài bán kính không đi vào tập bị loại.
+    \item \textbf{Chuẩn hóa trường hiển thị:} giờ hoạt động \texttt{GioMoCua}, \texttt{GioDongCua} được định dạng ngay trong SQL thành \texttt{VARCHAR(5)} dạng \texttt{HH:mm} bằng \texttt{LEFT(CONVERT(VARCHAR(8), ..., 108), 5)}, đồng nhất với API \texttt{/api/bootstrap} và tránh việc driver \texttt{mssql} trả đối tượng \texttt{Date} từ kiểu \texttt{TIME(0)}. Số điện thoại đại diện lấy bằng \texttt{OUTER APPLY (SELECT TOP (1) ... ORDER BY cn\_sdt.SDT)} để đảm bảo kết quả xác định với chi nhánh có nhiều số điện thoại (như \texttt{CN01}).
+    \item \textbf{Đối chiếu món và phân loại \texttt{LyDoLoai}:}
+        \begin{itemize}
+            \item Nếu \texttt{@MaSanPham IS NULL}: đặt \texttt{TrangThaiMon = NULL}; chi nhánh bị loại chỉ khi \texttt{@ChiDangMoBan = 1} và \texttt{TrangThai <> 'DangMoBan'}.
+            \item Nếu có lọc món: dùng \texttt{LEFT JOIN dbo.ChiNhanhBaoGomSP} theo đúng \texttt{(MaChiNhanh, MaSanPham, size)}. Lý do loại ưu tiên trạng thái chi nhánh (\texttt{TamNgung}/\texttt{DongCua}) trước trạng thái món (\texttt{KhongBan} khi không có dòng, \texttt{TamHet} khi tạm hết).
+        \end{itemize}
+    \item \textbf{Tính số lượng bị loại và sắp xếp:} đếm \texttt{@SoChiNhanhBiLoai} trên toàn bộ \texttt{\#KetQua} trước khi áp điều kiện \texttt{WHERE LyDoLoai IS NULL OR @HienChiNhanhBiLoai = 1}. Kết quả được sắp xếp sao cho nhóm phù hợp đứng trước nhóm bị loại, trong mỗi nhóm tăng dần theo \texttt{KhoangCachMet} và dùng \texttt{MaChiNhanh} làm tiêu chí phụ khi bằng khoảng cách.
+\end{enumerate}
+
+\subsubsection{Tích hợp ứng dụng và kiểm thử (\texttt{test\_nearest\_shop.sql})}
+Endpoint \texttt{GET /api/chi-nhanh/gan-nhat} mặc định gọi trực tiếp SQL Server (\texttt{USE\_MOCK\_SPATIAL = false}), truyền tham số \texttt{showExcluded} vào \texttt{@HienChiNhanhBiLoai} và đọc \texttt{@SoChiNhanhBiLoai} qua tham số \texttt{OUTPUT} của \texttt{mssql}. Nhờ đó, khi người dùng tắt tùy chọn \textit{Hiện quán bị loại}, API chỉ truyền về danh sách chi nhánh phù hợp nhưng giao diện vẫn hiển thị chính xác tổng số quán bị loại.
+
+Bộ kiểm thử \texttt{database/tests/test\_nearest\_shop.sql} bao phủ kiểm tra dữ liệu tọa độ 8 chi nhánh, định dạng \texttt{HH:mm}, lọc bán kính 1~km / 10~km / 30~km / biên chính xác tới \texttt{CN02}, lọc \texttt{SP03/M}, \texttt{SP08/M}, cặp không bán \texttt{SP99/M}, tham số toàn khoảng trắng, \texttt{@ChiDangMoBan = 0}, \texttt{@HienChiNhanhBiLoai = 0} kèm \texttt{OUTPUT}, thứ tự kết hợp (nhóm phù hợp trước, khoảng cách tăng dần), các ca cô lập trong \texttt{BEGIN TRAN ... ROLLBACK TRAN} (\texttt{DongCua}, \texttt{ViTri IS NULL}, hòa khoảng cách theo \texttt{MaChiNhanh}), và toàn bộ 14 ca lỗi hợp đồng \texttt{50101}--\texttt{50104}.
