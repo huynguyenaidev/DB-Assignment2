@@ -44,6 +44,8 @@ function exclusionLabel(reason: ExcludedBranch['LyDoLoai']): string {
       return 'Tạm ngưng';
     case 'DongCua':
       return 'Đóng cửa';
+    case 'NgoaiGioMoCua':
+      return 'Ngoài giờ mở cửa';
     case 'TamHet':
       return 'Tạm hết món';
     case 'KhongBan':

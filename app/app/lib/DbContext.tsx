@@ -636,6 +636,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
         lng: String(query.lng),
         radiusKm: String(query.radiusKm),
         onlyOpen: query.onlyOpen === false ? '0' : '1',
+        onlyOpenNow: query.onlyOpenNow ? '1' : '0',
         showExcluded: query.showExcluded ? '1' : '0',
       });
       if (query.maSanPham && query.size) {

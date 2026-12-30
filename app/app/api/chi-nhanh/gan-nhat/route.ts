@@ -24,12 +24,14 @@ export async function GET(req: NextRequest) {
   const rawMaSanPham = searchParams.get('maSanPham')?.trim() || null;
   const rawSize = searchParams.get('size')?.trim() || null;
   const rawOnlyOpen = searchParams.get('onlyOpen') ?? '1';
+  const rawOnlyOpenNow = searchParams.get('onlyOpenNow') ?? '0';
   const rawShowExcluded = searchParams.get('showExcluded') ?? '0';
 
   const lat = rawLat !== null ? Number(rawLat) : NaN;
   const lng = rawLng !== null ? Number(rawLng) : NaN;
   const radiusKm = Number(rawRadiusKm);
   const onlyOpen = rawOnlyOpen !== '0' && rawOnlyOpen.toLowerCase() !== 'false';
+  const onlyOpenNow = rawOnlyOpenNow === '1' || rawOnlyOpenNow.toLowerCase() === 'true';
   const showExcluded = rawShowExcluded === '1' || rawShowExcluded.toLowerCase() === 'true';
 
   if (!Number.isFinite(lat) || lat < -90 || lat > 90) {
@@ -97,6 +99,7 @@ export async function GET(req: NextRequest) {
       .input('Size', sql.VarChar(20), rawSize)
       .input('ChiDangMoBan', sql.Bit, onlyOpen ? 1 : 0)
       .input('HienChiNhanhBiLoai', sql.Bit, showExcluded ? 1 : 0)
+      .input('ChiDangMoCua', sql.Bit, onlyOpenNow ? 1 : 0)
       .output('SoChiNhanhBiLoai', sql.Int)
       .execute('dbo.sp_TimChiNhanhGanNhat');
 
@@ -124,7 +127,7 @@ export async function GET(req: NextRequest) {
         meta: {
           mode: 'sql',
           elapsedMs,
-          sql: `EXEC dbo.sp_TimChiNhanhGanNhat @ViDo=${lat.toFixed(6)}, @KinhDo=${lng.toFixed(6)}, @BanKinhMet=${Math.round(radiusKm * 1000)}, @MaSanPham=${rawMaSanPham ? `'${rawMaSanPham}'` : 'NULL'}, @Size=${rawSize ? `'${rawSize}'` : 'NULL'}, @ChiDangMoBan=${onlyOpen ? 1 : 0}, @HienChiNhanhBiLoai=${showExcluded ? 1 : 0}, @SoChiNhanhBiLoai=@SoChiNhanhBiLoai OUTPUT`,
+          sql: `EXEC dbo.sp_TimChiNhanhGanNhat @ViDo=${lat.toFixed(6)}, @KinhDo=${lng.toFixed(6)}, @BanKinhMet=${Math.round(radiusKm * 1000)}, @MaSanPham=${rawMaSanPham ? `'${rawMaSanPham}'` : 'NULL'}, @Size=${rawSize ? `'${rawSize}'` : 'NULL'}, @ChiDangMoBan=${onlyOpen ? 1 : 0}, @HienChiNhanhBiLoai=${showExcluded ? 1 : 0}, @ChiDangMoCua=${onlyOpenNow ? 1 : 0}, @SoChiNhanhBiLoai=@SoChiNhanhBiLoai OUTPUT`,
           totalMatched: branches.length,
           totalExcluded,
         },

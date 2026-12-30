@@ -43,6 +43,8 @@ function exclusionLabel(reason: ExcludedBranch['LyDoLoai']): string {
       return 'Tạm ngưng';
     case 'DongCua':
       return 'Đóng cửa';
+    case 'NgoaiGioMoCua':
+      return 'Ngoài giờ mở cửa';
     case 'TamHet':
       return 'Tạm hết món';
     case 'KhongBan':
@@ -77,6 +79,7 @@ export default function TimChiNhanhPage() {
   const [radiusInput, setRadiusInput] = useState<string>('5');
   const [radiusError, setRadiusError] = useState<string | null>(null);
   const [onlyOpen, setOnlyOpen] = useState<boolean>(true);
+  const [onlyOpenNow, setOnlyOpenNow] = useState<boolean>(false);
   const [showExcluded, setShowExcluded] = useState<boolean>(false);
   const [excludedListOpen, setExcludedListOpen] = useState<boolean>(true);
 
@@ -144,6 +147,7 @@ export default function TimChiNhanhPage() {
       radiusKm: number;
       product: ProductOption | null;
       onlyOpen: boolean;
+      onlyOpenNow: boolean;
       showExcluded: boolean;
     }) => {
       const seq = ++requestSeqRef.current;
@@ -156,6 +160,7 @@ export default function TimChiNhanhPage() {
           maSanPham: params.product?.MaSanPham ?? null,
           size: params.product?.size ?? null,
           onlyOpen: params.onlyOpen,
+          onlyOpenNow: params.onlyOpenNow,
           showExcluded: params.showExcluded,
         });
 
@@ -198,6 +203,7 @@ export default function TimChiNhanhPage() {
         radiusKm,
         product: selectedProduct,
         onlyOpen,
+        onlyOpenNow,
         showExcluded,
       });
     }, 220);
@@ -205,7 +211,7 @@ export default function TimChiNhanhPage() {
     return () => {
       window.clearTimeout(timer);
     };
-  }, [userLat, userLng, radiusKm, selectedProduct, onlyOpen, showExcluded, searchNonce, runSearch]);
+  }, [userLat, userLng, radiusKm, selectedProduct, onlyOpen, onlyOpenNow, showExcluded, searchNonce, runSearch]);
 
   const applyCoordinates = useCallback((lat: number, lng: number) => {
     const roundedLat = Math.round(lat * 1_000_000) / 1_000_000;
@@ -492,6 +498,15 @@ export default function TimChiNhanhPage() {
                 className="h-4 w-4 rounded border-stone-300 accent-amber-700"
               />
               <span>Chỉ quán đang mở</span>
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-stone-700">
+              <input
+                type="checkbox"
+                checked={onlyOpenNow}
+                onChange={(e) => setOnlyOpenNow(e.target.checked)}
+                className="h-4 w-4 rounded border-stone-300 accent-amber-700"
+              />
+              <span>Đang trong giờ mở cửa</span>
             </label>
             <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-stone-700">
               <input
