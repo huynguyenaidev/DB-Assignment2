@@ -21,7 +21,16 @@ SET NUMERIC_ROUNDABORT OFF;
 SET NOCOUNT ON;
 GO
 
--- 1. Tạo bảng benchmark riêng (20.000 điểm chi nhánh giả lập)
+-- 1. Tạo bảng benchmark riêng (200.000 điểm chi nhánh giả lập)
+--    Nếu bảng cũ tồn tại với số dòng khác 200.000 thì tự động tạo lại.
+DECLARE @TargetRows INT = 200000;
+IF OBJECT_ID(N'dbo.ChiNhanhBenchmark', N'U') IS NOT NULL
+   AND (SELECT COUNT(*) FROM dbo.ChiNhanhBenchmark) <> @TargetRows
+BEGIN
+    DROP TABLE dbo.ChiNhanhBenchmark;
+END
+GO
+
 IF OBJECT_ID(N'dbo.ChiNhanhBenchmark', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.ChiNhanhBenchmark (
@@ -36,11 +45,11 @@ END
 GO
 
 -- 2. Sinh dữ liệu mẫu tất định (deterministic) nếu bảng đang rỗng
---    Phân bố 20.000 điểm trải rộng quanh Việt Nam:
+--    Phân bố 200.000 điểm trải rộng quanh Việt Nam:
 --    ViDo in [8.5, 22.5], KinhDo in [102.5, 109.5]
 IF NOT EXISTS (SELECT 1 FROM dbo.ChiNhanhBenchmark)
 BEGIN
-    DECLARE @SoLuong INT = 20000;
+    DECLARE @SoLuong INT = 200000;
 
     ;WITH
         E1(N) AS (SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1 UNION ALL SELECT 1
@@ -138,7 +147,8 @@ CROSS APPLY (
     SELECT @EarthRadiusMet * (2.0 * ATN2(SQRT(calc.a), SQRT(1.0 - calc.a))) AS KhoangCachMet
 ) AS h
 WHERE h.KhoangCachMet <= @BanKinhMet
-ORDER BY h.KhoangCachMet ASC, b.MaChiNhanh ASC;
+ORDER BY h.KhoangCachMet ASC, b.MaChiNhanh ASC
+OPTION (MAXDOP 1);
 
 PRINT N'--- [B] Spatial STDistance() KHÔNG dùng Spatial Index (ép Clustered Index Scan) ---';
 SELECT
@@ -147,7 +157,8 @@ SELECT
     b.ViTri.STDistance(@ViTriTimKiem) AS KhoangCachMet
 FROM dbo.ChiNhanhBenchmark AS b WITH (INDEX(PK_ChiNhanhBenchmark))
 WHERE b.ViTri.STDistance(@ViTriTimKiem) <= @BanKinhMet
-ORDER BY KhoangCachMet ASC, b.MaChiNhanh ASC;
+ORDER BY KhoangCachMet ASC, b.MaChiNhanh ASC
+OPTION (MAXDOP 1);
 
 PRINT N'--- [C] Spatial STDistance() CÓ Spatial Index (ép SIX_ChiNhanhBenchmark_ViTri) ---';
 SELECT
@@ -156,7 +167,8 @@ SELECT
     b.ViTri.STDistance(@ViTriTimKiem) AS KhoangCachMet
 FROM dbo.ChiNhanhBenchmark AS b WITH (INDEX(SIX_ChiNhanhBenchmark_ViTri))
 WHERE b.ViTri.STDistance(@ViTriTimKiem) <= @BanKinhMet
-ORDER BY KhoangCachMet ASC, b.MaChiNhanh ASC;
+ORDER BY KhoangCachMet ASC, b.MaChiNhanh ASC
+OPTION (MAXDOP 1);
 
 PRINT N'--- [D] Spatial Nearest Neighbor (k-NN: TOP 5 quán gần nhất) ---';
 SELECT TOP (5)
@@ -165,7 +177,8 @@ SELECT TOP (5)
     b.ViTri.STDistance(@ViTriTimKiem) AS KhoangCachMet
 FROM dbo.ChiNhanhBenchmark AS b
 WHERE b.ViTri.STDistance(@ViTriTimKiem) IS NOT NULL
-ORDER BY b.ViTri.STDistance(@ViTriTimKiem) ASC;
+ORDER BY b.ViTri.STDistance(@ViTriTimKiem) ASC
+OPTION (MAXDOP 1);
 
 SET STATISTICS IO OFF;
 SET STATISTICS TIME OFF;
