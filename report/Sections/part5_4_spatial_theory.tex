@@ -12,14 +12,14 @@ Luồng xử lý logic đi qua năm bước tuần tự: nhận đầu vào, l�
 \subsubsection{Phương pháp thứ nhất: Tiếp cận dựa trên tọa độ truyền thống}
 
 \paragraph{Lưu trữ tọa độ địa lý}
-Theo hệ tọa độ địa lý chuẩn WGS~84~\cite{nga2014_wgs84}, mỗi điểm trên bề mặt Trái Đất được xác định bằng hai góc: vĩ độ (\emph{Latitude}, $\phi \in [-90^\circ, +90^\circ]$) đo từ xích đạo về hai cực, và kinh độ (\emph{Longitude}, $\lambda \in [-180^\circ, +180^\circ]$) đo từ kinh tuyến gốc Greenwich về phía Đông hoặc Tây~\cite{veness_latlong,nga2014_wgs84}.
+Theo hệ tọa độ địa lý chuẩn WGS~84~\cite{mslearn_spatial_data}, mỗi điểm trên bề mặt Trái Đất được xác định bằng hai góc: vĩ độ (\emph{Latitude}, $\phi \in [-90^\circ, +90^\circ]$) đo từ xích đạo về hai cực, và kinh độ (\emph{Longitude}, $\lambda \in [-180^\circ, +180^\circ]$) đo từ kinh tuyến gốc Greenwich về phía Đông hoặc Tây~\cite{veness_latlong,mslearn_spatial_data}.
 
-Ở cách làm truyền thống trên CSDL quan hệ, mỗi chi nhánh lưu cặp $(\phi, \lambda)$ bằng hai cột số thực riêng (dạng dấu phẩy động hoặc thập phân). Cách này gọn nhẹ và chạy được trên mọi hệ quản trị quan hệ, nhưng DBMS chỉ coi đó là hai con số rời nhau~\cite{guting1994_spatial_db,rigaux2002_spatial_db}. Hệ thống không biết chúng biểu diễn một điểm trên bề mặt cong Trái Đất, không gắn kèm đơn vị đo khoảng cách và cũng thiếu chỉ mục dành riêng cho truy vấn vùng hai chiều~\cite{rigaux2002_spatial_db,shekhar2003_spatial_db}.
+Ở cách làm truyền thống trên CSDL quan hệ, mỗi chi nhánh lưu cặp $(\phi, \lambda)$ bằng hai cột số thực riêng (dạng dấu phẩy động hoặc thập phân). Cách này gọn nhẹ và chạy được trên mọi hệ quản trị quan hệ, nhưng DBMS chỉ coi đó là hai con số rời nhau~\cite{rigaux2002_spatial_db}. Hệ thống không biết chúng biểu diễn một điểm trên bề mặt cong Trái Đất, không gắn kèm đơn vị đo khoảng cách và cũng thiếu chỉ mục dành riêng cho truy vấn vùng hai chiều~\cite{rigaux2002_spatial_db}.
 
 \paragraph{Công thức Haversine và khoảng cách đường tròn lớn}
-Với cặp tọa độ $(\phi, \lambda)$, việc lấy khoảng cách Euclidean phẳng $\sqrt{(\Delta \phi)^2 + (\Delta \lambda)^2}$ sẽ cho kết quả sai vì bề mặt Trái Đất cong~\cite{veness_latlong,nasa_tm2017_219669}. Một độ vĩ độ tương ứng gần như cùng một khoảng cách thực tế ở mọi nơi, còn chiều dài một độ kinh độ lại co dần theo $\cos(\phi)$ khi tiến gần hai cực~\cite{veness_latlong}.
+Với cặp tọa độ $(\phi, \lambda)$, việc lấy khoảng cách Euclidean phẳng $\sqrt{(\Delta \phi)^2 + (\Delta \lambda)^2}$ sẽ cho kết quả sai vì bề mặt Trái Đất cong~\cite{veness_latlong}. Một độ vĩ độ tương ứng gần như cùng một khoảng cách thực tế ở mọi nơi, còn chiều dài một độ kinh độ lại co dần theo $\cos(\phi)$ khi tiến gần hai cực~\cite{veness_latlong}.
 
-Thay vì phải chọn phép chiếu phẳng, cách phổ biến là xấp xỉ Trái Đất bằng một hình cầu bán kính trung bình $R_E$ rồi tính khoảng cách đường tròn lớn (\emph{great-circle distance}). Đó là độ dài cung ngắn nhất nằm trên đường tròn lớn đi qua hai điểm và có tâm trùng với tâm Trái Đất~\cite{veness_latlong,nasa_tm2017_219669}. Hình~\ref{fig:54_haversine_geom} thể hiện hai điểm $P_1, P_2$, góc ở tâm $c$ và cung $d$ nối chúng trên mặt cầu.
+Thay vì phải chọn phép chiếu phẳng, cách phổ biến là xấp xỉ Trái Đất bằng một hình cầu bán kính trung bình $R_E$ rồi tính khoảng cách đường tròn lớn (\emph{great-circle distance}). Đó là độ dài cung ngắn nhất nằm trên đường tròn lớn đi qua hai điểm và có tâm trùng với tâm Trái Đất~\cite{veness_latlong}. Hình~\ref{fig:54_haversine_geom} thể hiện hai điểm $P_1, P_2$, góc ở tâm $c$ và cung $d$ nối chúng trên mặt cầu.
 
 \begin{figure}[H]
     \centering
@@ -72,11 +72,11 @@ Thay vì phải chọn phép chiếu phẳng, cách phổ biến là xấp xỉ 
         % Explanatory note (chord)
         \draw[dashed, sqlcomment] (P1) -- node[midway, above=1pt, text=sqlcomment] {\tiny(dây cung)} (P2);
     \end{tikzpicture}
-    \caption{Minh họa hình học của khoảng cách đường tròn lớn giữa hai điểm $P_1, P_2$ trên mô hình Trái Đất hình cầu~\cite{veness_latlong,nasa_tm2017_219669}.}
+    \caption{Minh họa hình học của khoảng cách đường tròn lớn giữa hai điểm $P_1, P_2$ trên mô hình Trái Đất hình cầu~\cite{veness_latlong}.}
     \label{fig:54_haversine_geom}
 \end{figure}
 
-Trong các công thức tính khoảng cách đường tròn lớn, Haversine thường được chọn khi lập trình vì giữ độ ổn định số học tốt với hai điểm ở gần nhau, tránh sai số làm tròn của hàm $\arccos$ trong định lý cosin cầu~\cite{veness_latlong,nasa_tm2017_219669}. Đặt $\Delta\phi = \phi_2 - \phi_1$ và $\Delta\lambda = \lambda_2 - \lambda_1$, công thức có dạng~\cite{veness_latlong,nasa_tm2017_219669}:
+Trong các công thức tính khoảng cách đường tròn lớn, Haversine thường được chọn khi lập trình vì giữ độ ổn định số học tốt với hai điểm ở gần nhau, tránh sai số làm tròn của hàm $\arccos$ trong định lý cosin cầu~\cite{veness_latlong}. Đặt $\Delta\phi = \phi_2 - \phi_1$ và $\Delta\lambda = \lambda_2 - \lambda_1$, công thức có dạng~\cite{veness_latlong}:
 \begin{equation}
     a = \sin^2\!\left(\frac{\Delta\phi}{2}\right)
       + \cos(\phi_1)\cos(\phi_2)\sin^2\!\left(\frac{\Delta\lambda}{2}\right),
@@ -126,7 +126,7 @@ Tổng hợp lại, mô hình chi phí tổng quát của phương pháp truyề
 \end{equation}
 
 \paragraph{Hạn chế của phương pháp truyền thống}
-Cách lưu hai cột số rời bộc lộ nhiều điểm yếu khi dữ liệu lớn dần~\cite{rigaux2002_spatial_db,shekhar2003_spatial_db,veness_latlong}. Trước hết, dù người dùng chỉ tìm trong bán kính nhỏ ($K \ll N$), hệ thống cơ bản vẫn phải tính lượng giác cho cả những chi nhánh ở rất xa. Khi $N$ tăng, số phép tính tăng tuyến tính $O(N)$ kéo theo tải CPU tăng tương ứng~\cite{shekhar2003_spatial_db}. Ngoài ra, nhóm phát triển phải tự viết và bảo trì toàn bộ phần đổi đơn vị độ/radian, hằng số bán kính Trái Đất và các trường hợp biên thay vì dùng hàm sẵn có trong DBMS.
+Cách lưu hai cột số rời bộc lộ nhiều điểm yếu khi dữ liệu lớn dần~\cite{rigaux2002_spatial_db,veness_latlong}. Trước hết, dù người dùng chỉ tìm trong bán kính nhỏ ($K \ll N$), hệ thống cơ bản vẫn phải tính lượng giác cho cả những chi nhánh ở rất xa. Khi $N$ tăng, số phép tính tăng tuyến tính $O(N)$ kéo theo tải CPU tăng tương ứng~\cite{rigaux2002_spatial_db}. Ngoài ra, nhóm phát triển phải tự viết và bảo trì toàn bộ phần đổi đơn vị độ/radian, hằng số bán kính Trái Đất và các trường hợp biên thay vì dùng hàm sẵn có trong DBMS.
 
 Về mặt chỉ mục, B-tree sắp xếp khóa chỉ mục (\emph{index key}) theo thứ tự tuyến tính một chiều~\cite{rigaux2002_spatial_db,mslearn_spatial_indexes}. Tạo B-tree trên \texttt{Latitude} hay chỉ mục phức hợp trên $(\texttt{Latitude}, \texttt{Longitude})$ vẫn ưu tiên sắp xếp theo một chiều trước, nên không giải quyết trọn vẹn bài toán lân cận hai chiều~\cite{rigaux2002_spatial_db,fang2008_spatial_indexing}. Nếu thêm bước lọc sơ bộ bằng hộp bao chữ nhật (\emph{Bounding Box}) $[\phi - \Delta\phi, \phi + \Delta\phi] \times [\lambda - \Delta\lambda, \lambda + \Delta\lambda]$, bốn góc của hộp vẫn có thể nằm xa tâm hơn $R$, buộc hệ thống phải tính lại Haversine ở bước sau~\cite{veness_latlong,rigaux2002_spatial_db}. Chưa kể chiều dài một độ kinh độ thay đổi theo $\cos(\phi)$ và về $0$ tại hai cực, nên việc tính hộp bao hay xử lý vùng gần cực và đường đổi ngày quốc tế ($\pm 180^\circ$) đều đòi hỏi thêm logic kiểm soát riêng để không sót chi nhánh~\cite{veness_latlong}.
 
@@ -134,7 +134,7 @@ Về mặt chỉ mục, B-tree sắp xếp khóa chỉ mục (\emph{index key}) 
 \subsubsection{Phương pháp thứ hai: Cơ sở dữ liệu không gian (Spatial Database)}
 
 \paragraph{Khái niệm Spatial Database và dữ liệu không gian}
-Dữ liệu không gian (\emph{spatial data}) mô tả vị trí, hình dạng và quan hệ hình học hay địa lý của các đối tượng~\cite{guting1994_spatial_db,rigaux2002_spatial_db}. Khác với việc tách kinh độ, vĩ độ thành hai cột số rời, Spatial Database mở rộng hệ quản trị quan hệ bằng các kiểu dữ liệu không gian chuyên dụng để lưu trực tiếp điểm (\emph{Point}), đường gấp khúc (\emph{LineString}), đa giác (\emph{Polygon}) cùng các đối tượng phức tạp hơn. DBMS cũng tích hợp sẵn phép toán không gian và chỉ mục chuyên dụng~\cite{guting1994_spatial_db,mslearn_spatial_data}.
+Dữ liệu không gian (\emph{spatial data}) mô tả vị trí, hình dạng và quan hệ hình học hay địa lý của các đối tượng~\cite{rigaux2002_spatial_db}. Khác với việc tách kinh độ, vĩ độ thành hai cột số rời, Spatial Database mở rộng hệ quản trị quan hệ bằng các kiểu dữ liệu không gian chuyên dụng để lưu trực tiếp điểm (\emph{Point}), đường gấp khúc (\emph{LineString}), đa giác (\emph{Polygon}) cùng các đối tượng phức tạp hơn. DBMS cũng tích hợp sẵn phép toán không gian và chỉ mục chuyên dụng~\cite{rigaux2002_spatial_db,mslearn_spatial_data}.
 
 Trong bài toán của nhóm, vị trí từng chi nhánh được lưu thành một đối tượng \texttt{Point}, còn tọa độ người dùng lúc truy vấn là một \texttt{Point} tham chiếu để so sánh~\cite{mslearn_spatial_data}.
 
@@ -146,7 +146,7 @@ SQL Server tách dữ liệu không gian thành hai kiểu: \texttt{GEOMETRY} ch
     \small
     \begin{tabular}{@{}p{3.0cm}p{5.5cm}p{5.8cm}@{}}
         \toprule
-        \textbf{Tiêu chí} & \textbf{\texttt{GEOMETRY}~\cite{mslearn_spatial_data,mslearn_stdistance_geometry}} & \textbf{\texttt{GEOGRAPHY}~\cite{mslearn_spatial_data,mslearn_stdistance_geography}} \\
+        \textbf{Tiêu chí} & \textbf{\texttt{GEOMETRY}~\cite{mslearn_spatial_data}} & \textbf{\texttt{GEOGRAPHY}~\cite{mslearn_spatial_data,mslearn_stdistance_geography}} \\
         \midrule
         Mô hình không gian & Hệ tọa độ phẳng Euclidean/Cartesian $(x, y)$. & Hệ tọa độ địa lý trên bề mặt ellipsoid/geodetic $(\phi, \lambda)$. \\
         Đường nối giữa hai đỉnh & Đoạn thẳng trên mặt phẳng. & Cung đường tròn lớn/cung trắc địa ngắn trên ellipsoid. \\
@@ -155,7 +155,7 @@ SQL Server tách dữ liệu không gian thành hai kiểu: \texttt{GEOMETRY} ch
         Ứng dụng phù hợp & Sơ đồ mặt bằng, bản vẽ CAD, dữ liệu đã chiếu phẳng cục bộ. & Dữ liệu GPS toàn cầu, bản đồ địa lý, bài toán định vị theo kinh--vĩ độ. \\
         \bottomrule
     \end{tabular}
-    \caption{So sánh hai kiểu dữ liệu không gian \texttt{GEOMETRY} và \texttt{GEOGRAPHY} trong SQL Server (tổng hợp từ Microsoft Learn~\cite{mslearn_spatial_data,mslearn_stdistance_geometry,mslearn_stdistance_geography}).}
+    \caption{So sánh hai kiểu dữ liệu không gian \texttt{GEOMETRY} và \texttt{GEOGRAPHY} trong SQL Server (tổng hợp từ Microsoft Learn~\cite{mslearn_spatial_data,mslearn_stdistance_geography}).}
     \label{tab:54_geom_vs_geog}
 \end{table}
 
@@ -204,15 +204,15 @@ SQL Server tách dữ liệu không gian thành hai kiểu: \texttt{GEOMETRY} ch
     \label{fig:54_geom_vs_geog}
 \end{figure}
 
-Với tọa độ GPS kinh--vĩ độ của các chi nhánh, \texttt{GEOGRAPHY} hợp lý hơn vì dữ liệu được hiểu đúng trên bề mặt cong Trái Đất, khoảng cách trả về sẵn bằng mét theo WGS~84 và không cần tự chọn phép chiếu phẳng~\cite{mslearn_spatial_data,mslearn_stdistance_geography}. Dù vậy, \texttt{GEOGRAPHY} không luôn hơn \texttt{GEOMETRY} trong mọi bài toán. Nếu dữ liệu vốn nằm trên mặt phẳng cục bộ như bản vẽ tầng nhà, sơ đồ CAD hoặc bản đồ đã chiếu sang hệ Descartes, dùng \texttt{GEOMETRY} tự nhiên hơn và đỡ chi phí tính toán trắc địa trên ellipsoid~\cite{mslearn_spatial_data,mslearn_stdistance_geometry}.
+Với tọa độ GPS kinh--vĩ độ của các chi nhánh, \texttt{GEOGRAPHY} hợp lý hơn vì dữ liệu được hiểu đúng trên bề mặt cong Trái Đất, khoảng cách trả về sẵn bằng mét theo WGS~84 và không cần tự chọn phép chiếu phẳng~\cite{mslearn_spatial_data,mslearn_stdistance_geography}. Dù vậy, \texttt{GEOGRAPHY} không luôn hơn \texttt{GEOMETRY} trong mọi bài toán. Nếu dữ liệu vốn nằm trên mặt phẳng cục bộ như bản vẽ tầng nhà, sơ đồ CAD hoặc bản đồ đã chiếu sang hệ Descartes, dùng \texttt{GEOMETRY} tự nhiên hơn và đỡ chi phí tính toán trắc địa trên ellipsoid~\cite{mslearn_spatial_data}.
 
 \paragraph{Mã định danh hệ quy chiếu không gian (SRID)}
-SRID (\emph{Spatial Reference Identifier}) là mã định danh cho một hệ quy chiếu không gian gắn với một ellipsoid và quy ước tọa độ cụ thể theo chuẩn EPSG~\cite{mslearn_srid}. Đối với GPS và bản đồ toàn cầu, hệ chuẩn dùng phổ biến nhất là WGS~84 (\emph{World Geodetic System 1984}) do NGA chuẩn hóa~\cite{nga2014_wgs84}, ứng với SRID~4326 trong SQL Server~\cite{mslearn_srid,mslearn_spatial_data}. Khi khởi tạo dữ liệu \texttt{GEOGRAPHY} mà không chỉ định mã khác, SQL Server mặc định gán SRID~4326~\cite{mslearn_spatial_data}.
+SRID (\emph{Spatial Reference Identifier}) là mã định danh cho một hệ quy chiếu không gian gắn với một ellipsoid và quy ước tọa độ cụ thể theo chuẩn EPSG. Đối với GPS và bản đồ toàn cầu, hệ chuẩn dùng phổ biến nhất là WGS~84 (\emph{World Geodetic System 1984}), ứng với SRID~4326 và là giá trị mặc định của kiểu \texttt{GEOGRAPHY} trong SQL Server~\cite{mslearn_spatial_data}.
 
-Khi dùng SRID, có hai nguyên tắc cần nhớ. Thứ nhất, các phép toán so sánh hai đối tượng không gian yêu cầu cả hai phải cùng SRID; nếu lệch nhau, SQL Server trả về \texttt{NULL} chứ không tự quy đổi hay tính sai~\cite{mslearn_srid,mslearn_stdistance_geography}. Thứ hai, đơn vị đo khoảng cách do hệ quy chiếu ứng với SRID quyết định, chẳng hạn SRID~4326 trên \texttt{GEOGRAPHY} tính bằng mét~\cite{mslearn_stdistance_geography,mslearn_stdistance_geometry}.
+Khi dùng SRID, có hai nguyên tắc cần nhớ. Thứ nhất, các phép toán so sánh hai đối tượng không gian yêu cầu cả hai phải cùng SRID; nếu lệch nhau, SQL Server trả về \texttt{NULL} chứ không tự quy đổi hay tính sai~\cite{mslearn_spatial_data,mslearn_stdistance_geography}. Thứ hai, đơn vị đo khoảng cách do hệ quy chiếu ứng với SRID quyết định, chẳng hạn SRID~4326 trên \texttt{GEOGRAPHY} tính bằng mét~\cite{mslearn_stdistance_geography,mslearn_spatial_data}.
 
 \paragraph{Các phép toán không gian (\emph{Spatial Operations})}
-SQL Server hỗ trợ một nhóm phương thức chuẩn để đo đạc và kiểm tra quan hệ giữa hai đối tượng không gian~\cite{mslearn_spatial_data,mslearn_stdistance_geography,mslearn_stintersects_geography,mslearn_stcontains_geography,mslearn_stwithin_geography}: \texttt{STDistance()} tính khoảng cách ngắn nhất theo đơn vị của SRID~\cite{mslearn_stdistance_geography,mslearn_stdistance_geometry}, \texttt{STIntersects()} kiểm tra hai đối tượng có chạm hoặc chồng lấp nhau hay không~\cite{mslearn_stintersects_geography}, \texttt{STContains()} kiểm tra đối tượng gọi có chứa trọn đối tượng đối số hay không~\cite{mslearn_stcontains_geography}, còn \texttt{STWithin()} là phép nghịch đảo logic của \texttt{STContains()} để kiểm tra một đối tượng có nằm hoàn toàn trong đối tượng kia hay không~\cite{mslearn_stwithin_geography}.
+SQL Server hỗ trợ một nhóm phương thức chuẩn để đo đạc và kiểm tra quan hệ giữa hai đối tượng không gian~\cite{mslearn_spatial_data,mslearn_stdistance_geography}: \texttt{STDistance()} tính khoảng cách ngắn nhất theo đơn vị của SRID~\cite{mslearn_stdistance_geography,mslearn_spatial_data}, \texttt{STIntersects()} kiểm tra hai đối tượng có chạm hoặc chồng lấp nhau hay không~\cite{mslearn_spatial_data}, \texttt{STContains()} kiểm tra đối tượng gọi có chứa trọn đối tượng đối số hay không~\cite{mslearn_spatial_data}, còn \texttt{STWithin()} là phép nghịch đảo logic của \texttt{STContains()} để kiểm tra một đối tượng có nằm hoàn toàn trong đối tượng kia hay không~\cite{mslearn_spatial_data}.
 
 Trong bài toán lọc theo bán kính $R$, phép toán chính là \texttt{STDistance()} trên kiểu \texttt{GEOGRAPHY}. Viết dưới dạng ký hiệu toán học, điều kiện lọc chi nhánh thứ $i$ là:
 \begin{equation}
@@ -480,16 +480,16 @@ Hình~\ref{fig:54_primary_secondary} thể hiện luồng $N \to M \to K$ cùng 
 \paragraph{Spatial Index cải thiện hiệu năng như thế nào và khi nào kém hiệu quả?}
 Spatial Index giúp giảm thời gian CPU và thời gian phản hồi khi dữ liệu đủ lớn còn truy vấn đủ chọn lọc, vì hệ thống dùng lưới phân cấp để khoanh vùng trước rồi chỉ tính phép toán chính xác cho $M$ ứng viên thay vì cả $N$ chi nhánh~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}.
 
-Tuy vậy, không được kết luận Spatial Index lúc nào cũng nhanh hơn hay áp thẳng độ phức tạp $O(\log N)$ của B-tree sang cho nó~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. Hiệu quả thực tế phụ thuộc vào phân bố dữ liệu, bán kính truy vấn, cấu hình lưới, cách viết điều kiện lọc và quyết định của Query Optimizer. Một số trường hợp chỉ mục gần như không giúp ích, thậm chí làm truy vấn chậm thêm: khi $N$ quá nhỏ thì chi phí đọc chỉ mục rồi tra ngược về bảng gốc (\emph{key/RID lookup}) có thể tốn hơn kiểm tra thẳng~\cite{mslearn_spatial_indexes}; bán kính tìm kiếm quá rộng khiến vùng truy vấn chạm gần hết lưới làm $M \approx N$; dữ liệu dồn đặc vào một vài ô (như tập trung quanh trung tâm thành phố) làm sinh nhiều dương tính giả nếu lưới chưa đủ mịn~\cite{fang2008_spatial_indexing}; câu truy vấn không dùng mẫu vị từ được hỗ trợ khiến bộ tối ưu hóa bỏ qua chỉ mục~\cite{mslearn_spatial_indexes,mslearn_nearest_neighbor}. Ngoài ra, mỗi lần thêm, sửa hoặc xóa tọa độ đều phải cập nhật lại tập ô trong chỉ mục, nên với hệ thống ghi liên tục mà ít truy vấn vị trí, chi phí bảo trì dễ lớn hơn lợi ích đọc~\cite{mslearn_spatial_indexes}.
+Tuy vậy, không được kết luận Spatial Index lúc nào cũng nhanh hơn hay áp thẳng độ phức tạp $O(\log N)$ của B-tree sang cho nó~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. Hiệu quả thực tế phụ thuộc vào phân bố dữ liệu, bán kính truy vấn, cấu hình lưới, cách viết điều kiện lọc và quyết định của Query Optimizer. Một số trường hợp chỉ mục gần như không giúp ích, thậm chí làm truy vấn chậm thêm: khi $N$ quá nhỏ thì chi phí đọc chỉ mục rồi tra ngược về bảng gốc (\emph{key/RID lookup}) có thể tốn hơn kiểm tra thẳng~\cite{mslearn_spatial_indexes}; bán kính tìm kiếm quá rộng khiến vùng truy vấn chạm gần hết lưới làm $M \approx N$; dữ liệu dồn đặc vào một vài ô (như tập trung quanh trung tâm thành phố) làm sinh nhiều dương tính giả nếu lưới chưa đủ mịn~\cite{fang2008_spatial_indexing}; câu truy vấn không dùng mẫu vị từ được hỗ trợ khiến bộ tối ưu hóa bỏ qua chỉ mục~\cite{mslearn_spatial_indexes}. Ngoài ra, mỗi lần thêm, sửa hoặc xóa tọa độ đều phải cập nhật lại tập ô trong chỉ mục, nên với hệ thống ghi liên tục mà ít truy vấn vị trí, chi phí bảo trì dễ lớn hơn lợi ích đọc~\cite{mslearn_spatial_indexes}.
 
 \paragraph{Các điều kiện lý thuyết để SQL Server sử dụng Spatial Index}
-Ở mức lý thuyết, không xét cú pháp T-SQL cụ thể, SQL Server chỉ có thể xét dùng Spatial Index khi truy vấn thỏa đủ các điều kiện sau~\cite{mslearn_spatial_indexes,mslearn_nearest_neighbor}:
+Ở mức lý thuyết, không xét cú pháp T-SQL cụ thể, SQL Server chỉ có thể xét dùng Spatial Index khi truy vấn thỏa đủ các điều kiện sau~\cite{mslearn_spatial_indexes}:
 \begin{enumerate}[leftmargin=1.5em]
     \item Cột không gian phải có Spatial Index tương ứng với kiểu dữ liệu (lưới \texttt{GEOGRAPHY} cho cột \texttt{GEOGRAPHY}, lưới \texttt{GEOMETRY} cho cột \texttt{GEOMETRY})~\cite{mslearn_spatial_indexes}.
     \item Với kiểu \texttt{GEOGRAPHY}, Spatial Index hỗ trợ \texttt{STIntersects()}, \texttt{STEquals()} và \texttt{STDistance()}; riêng \texttt{STContains()} và \texttt{STWithin()} dùng cho chỉ mục của kiểu \texttt{GEOMETRY}~\cite{mslearn_spatial_indexes}.
     \item Vị từ nằm trong điều kiện lọc theo dạng so sánh chuẩn với hằng số hoặc biến hợp lệ (chẳng hạn khoảng cách nhỏ hơn hoặc bằng $R$), và hai đối tượng cùng SRID~\cite{mslearn_spatial_indexes}.
-    \item Với mẫu truy vấn láng giềng gần nhất (\emph{nearest-neighbor query}) lấy $k$ điểm gần nhất, SQL Server đòi hỏi kết hợp \texttt{TOP} (không dùng \texttt{PERCENT}), điều kiện lọc chứa \texttt{STDistance()} (như khác rỗng hoặc bị chặn bởi ngưỡng) và mệnh đề \texttt{ORDER BY} sắp xếp tăng dần (\texttt{ASC}) trên chính cột đã đánh chỉ mục~\cite{mslearn_nearest_neighbor} (lưu ý: truy vấn lọc theo bán kính $R$ không dùng mẫu \texttt{TOP} này).
-    \item Query Optimizer vẫn quyết định cuối cùng dựa trên ước lượng chi phí, nên đủ điều kiện cú pháp chưa bảo đảm chỉ mục chắc chắn được chọn; khi kiểm thử vẫn phải xem \emph{Execution Plan} để xác nhận~\cite{mslearn_spatial_indexes,mslearn_nearest_neighbor}.
+    \item Với mẫu truy vấn láng giềng gần nhất (\emph{nearest-neighbor query}) lấy $k$ điểm gần nhất, SQL Server đòi hỏi kết hợp \texttt{TOP} (không dùng \texttt{PERCENT}), điều kiện lọc chứa \texttt{STDistance()} (như khác rỗng hoặc bị chặn bởi ngưỡng) và mệnh đề \texttt{ORDER BY} sắp xếp tăng dần (\texttt{ASC}) trên chính cột đã đánh chỉ mục~\cite{mslearn_spatial_indexes} (lưu ý: truy vấn lọc theo bán kính $R$ không dùng mẫu \texttt{TOP} này).
+    \item Query Optimizer vẫn quyết định cuối cùng dựa trên ước lượng chi phí, nên đủ điều kiện cú pháp chưa bảo đảm chỉ mục chắc chắn được chọn; khi kiểm thử vẫn phải xem \emph{Execution Plan} để xác nhận~\cite{mslearn_spatial_indexes}.
 \end{enumerate}
 
 % ---------------------------------------------------------------------
@@ -505,7 +505,7 @@ Bảng~\ref{tab:54_comparison} đặt hai hướng tiếp cận cạnh nhau theo
         \textbf{Tiêu chí} & \textbf{Traditional Approach} & \textbf{Spatial Database} \\
         \midrule
         Biểu diễn dữ liệu & Hai cột số Latitude/Longitude rời nhau~\cite{veness_latlong}. & Kiểu dữ liệu không gian \texttt{GEOGRAPHY}~\cite{mslearn_spatial_data}. \\
-        Tính toán khoảng cách & Tự viết công thức Haversine (mô hình cầu)~\cite{veness_latlong,nasa_tm2017_219669}. & Hàm có sẵn \texttt{STDistance()} (mô hình ellipsoid)~\cite{mslearn_stdistance_geography}. \\
+        Tính toán khoảng cách & Tự viết công thức Haversine (mô hình cầu)~\cite{veness_latlong}. & Hàm có sẵn \texttt{STDistance()} (mô hình ellipsoid)~\cite{mslearn_stdistance_geography}. \\
         Hỗ trợ truy vấn không gian & Tự viết logic hình học trong truy vấn hoặc code ứng dụng~\cite{rigaux2002_spatial_db}. & Có sẵn các vị từ không gian chuẩn~\cite{mslearn_spatial_data}. \\
         Đánh chỉ mục không gian & Không có chỉ mục không gian riêng ở cách làm cơ bản~\cite{rigaux2002_spatial_db}. & Có Spatial Index dựa trên tessellation~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. \\
         Giảm tập ứng viên & Có thể tự thêm bước lọc hộp bao (\emph{Bounding Box})~\cite{veness_latlong}. & Primary Filter dùng lưới phân cấp~\cite{mslearn_spatial_indexes}. \\
