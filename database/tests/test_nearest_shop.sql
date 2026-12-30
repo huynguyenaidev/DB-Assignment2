@@ -186,25 +186,32 @@ IF EXISTS (SELECT 1 FROM @KetQua WHERE LyDoLoai IS NULL)
    OR @SoBiLoai <> 1
     THROW 50212, N'Trong bán kính 1 km quanh CN01, SP08/M phải trả 0 phù hợp và 1 KhongBan.', 1;
 
--- 7. Một cặp sản phẩm/kích cỡ không chi nhánh nào bán (SP99/M) trong 30 km phải trả 0 phù hợp, 7 KhongBan, 1 TamNgung.
-DELETE FROM @KetQua;
-SET @SoBiLoai = NULL;
-INSERT INTO @KetQua
-EXEC dbo.sp_TimChiNhanhGanNhat
-    @ViDo = 10.772109,
-    @KinhDo = 106.657891,
-    @BanKinhMet = 30000,
-    @MaSanPham = 'SP99',
-    @Size = 'M',
-    @ChiDangMoBan = 1,
-    @HienChiNhanhBiLoai = 1,
-    @SoChiNhanhBiLoai = @SoBiLoai OUTPUT;
+-- 7. Một cặp sản phẩm/kích cỡ hợp lệ nhưng chưa chi nhánh nào bán (SP99/M) trong 30 km phải trả 0 phù hợp, 7 KhongBan, 1 TamNgung.
+DECLARE @MaDanhMucTest VARCHAR(20) = (SELECT TOP (1) MaDanhMuc FROM dbo.DanhMuc ORDER BY MaDanhMuc);
 
-IF EXISTS (SELECT 1 FROM @KetQua WHERE LyDoLoai IS NULL)
-   OR (SELECT COUNT(*) FROM @KetQua WHERE LyDoLoai = 'KhongBan') <> 7
-   OR (SELECT COUNT(*) FROM @KetQua WHERE LyDoLoai = 'TamNgung') <> 1
-   OR @SoBiLoai <> 8
-    THROW 50213, N'Cặp SP99/M không được bán phải trả 0 phù hợp, 7 KhongBan và 1 TamNgung trên 30 km.', 1;
+BEGIN TRAN;
+    INSERT INTO dbo.SanPham (MaSanPham, size, TenSanPham, MaDanhMuc)
+    VALUES ('SP99', 'M', N'Sản phẩm kiểm thử chưa bán', @MaDanhMucTest);
+
+    DELETE FROM @KetQua;
+    SET @SoBiLoai = NULL;
+    INSERT INTO @KetQua
+    EXEC dbo.sp_TimChiNhanhGanNhat
+        @ViDo = 10.772109,
+        @KinhDo = 106.657891,
+        @BanKinhMet = 30000,
+        @MaSanPham = 'SP99',
+        @Size = 'M',
+        @ChiDangMoBan = 1,
+        @HienChiNhanhBiLoai = 1,
+        @SoChiNhanhBiLoai = @SoBiLoai OUTPUT;
+
+    IF EXISTS (SELECT 1 FROM @KetQua WHERE LyDoLoai IS NULL)
+       OR (SELECT COUNT(*) FROM @KetQua WHERE LyDoLoai = 'KhongBan') <> 7
+       OR (SELECT COUNT(*) FROM @KetQua WHERE LyDoLoai = 'TamNgung') <> 1
+       OR @SoBiLoai <> 8
+        THROW 50213, N'Cặp SP99/M hợp lệ nhưng không được bán phải trả 0 phù hợp, 7 KhongBan và 1 TamNgung trên 30 km.', 1;
+ROLLBACK TRAN;
 
 -- 8. Bán kính chính xác bằng khoảng cách tới CN02 phải bao gồm CN02.
 DECLARE @BanKinhBien FLOAT = (
@@ -418,7 +425,8 @@ VALUES
     (N'Chỉ có sản phẩm', 10.772109, 106.657891, 1000, 'SP03', NULL, 1, 0, 50103),
     (N'Chỉ có kích cỡ', 10.772109, 106.657891, 1000, NULL, 'M', 1, 0, 50103),
     (N'ChiDangMoBan NULL', 10.772109, 106.657891, 1000, NULL, NULL, NULL, 0, 50104),
-    (N'HienChiNhanhBiLoai NULL', 10.772109, 106.657891, 1000, NULL, NULL, 1, NULL, 50104);
+    (N'HienChiNhanhBiLoai NULL', 10.772109, 106.657891, 1000, NULL, NULL, 1, NULL, 50104),
+    (N'SanPham không tồn tại', 10.772109, 106.657891, 1000, 'SP99', 'M', 1, 0, 50105);
 
 DECLARE
     @TenCaLoi NVARCHAR(100),

@@ -46,6 +46,16 @@ BEGIN
         THROW 50104, N'Các tham số trạng thái phải có giá trị 0 hoặc 1.', 1;
     END
 
+    IF @MaSanPham IS NOT NULL AND NOT EXISTS (
+        SELECT 1
+        FROM dbo.SanPham
+        WHERE MaSanPham = @MaSanPham
+          AND size = @Size
+    )
+    BEGIN
+        THROW 50105, N'Sản phẩm hoặc kích cỡ không tồn tại.', 1;
+    END
+
     DECLARE @GioKiemTra TIME(0) = COALESCE(
         @GioThamChieu,
         CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time' AS TIME(0))
@@ -103,7 +113,6 @@ BEGIN
         ORDER BY cn_sdt.SDT
     ) AS sdt
     WHERE cn.ViTri IS NOT NULL
-      AND cn.ViTri.STSrid = 4326
       AND cn.ViTri.STDistance(@ViTriTimKiem) <= @BanKinhMet;
 
     CREATE TABLE #KetQua (
