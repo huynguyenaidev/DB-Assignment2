@@ -1,10 +1,10 @@
 % =====================================================================
 % 5.4 Cơ sở lý thuyết của Spatial database và bản đồ
 % =====================================================================
-\subsection{Cơ sở lý thuyết của Spatial Database và bài toán tìm kiếm chi nhánh}
+\subsection{Cơ sở lý thuyết và các phương pháp giải quyết bài toán tìm chi nhánh}
 
 \subsubsection{Bối cảnh xử lý và phạm vi phân tích}
-Mục này trình bày cơ sở lý thuyết của hai hướng tiếp cận cho bài toán tìm chi nhánh trong bán kính $R$ quanh vị trí người dùng: cách làm truyền thống (lưu cặp tọa độ Latitude/Longitude và tự tính khoảng cách bằng công thức Haversine) và cách dùng Spatial Database trên Microsoft SQL Server (kiểu \texttt{GEOGRAPHY}, phép toán không gian và Spatial Index). Cả hai hướng đều nhận cùng bộ đầu vào cốt lõi gồm vị trí người dùng (User Latitude, User Longitude), bán kính tìm kiếm $R > 0$ và sản phẩm được chọn (Selected Product, kèm kích cỡ nếu có).
+Ở phần này nhóm trình bày cơ sở lý thuyết của hai hướng tiếp cận cho bài toán tìm chi nhánh trong bán kính $R$ quanh vị trí người dùng: cách làm truyền thống (lưu cặp tọa độ Latitude/Longitude và tự tính khoảng cách bằng công thức Haversine) và cách dùng Spatial Database trên Microsoft SQL Server (kiểu \texttt{GEOGRAPHY}, phép toán không gian và Spatial Index), qua đó đánh giá mức độ hiệu quả của từng phương pháp.. Cả hai hướng đều nhận cùng bộ đầu vào cốt lõi gồm vị trí người dùng (User Latitude, User Longitude), bán kính tìm kiếm $R > 0$ và sản phẩm được chọn (Selected Product, kèm kích cỡ nếu có). 
 
 Luồng xử lý logic đi qua năm bước tuần tự: nhận đầu vào, lọc không gian để lấy các chi nhánh trong bán kính $R$, lọc tiếp các chi nhánh còn bán món được chọn theo trạng thái bán, sắp xếp tăng dần theo khoảng cách, rồi trả về danh sách kèm tọa độ để hiển thị trên bản đồ. Trọng tâm so sánh ở đây nằm ở bước lọc không gian. Về mặt thực thi, cần tách bạch luồng xử lý logic đó với kế hoạch thực thi vật lý (\emph{physical execution plan}): Query Optimizer của SQL Server hoạt động dựa trên ước lượng chi phí nên có thể tự đổi thứ tự vật lý các phép lọc hoặc phép nối nếu thấy phương án khác rẻ hơn~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. Các phần mô tả nghiệp vụ, use case, cài đặt SQL và đo kiểm thực nghiệm đã hoặc sẽ trình bày riêng ở mục 5.3, 5.5 và 5.6 nên không lặp lại ở đây.
 
@@ -12,14 +12,14 @@ Luồng xử lý logic đi qua năm bước tuần tự: nhận đầu vào, l�
 \subsubsection{Phương pháp thứ nhất: Tiếp cận dựa trên tọa độ truyền thống}
 
 \paragraph{Lưu trữ tọa độ địa lý}
-Theo hệ tọa độ địa lý chuẩn WGS~84~\cite{mslearn_spatial_data}, mỗi điểm trên bề mặt Trái Đất được xác định bằng hai góc: vĩ độ (\emph{Latitude}, $\phi \in [-90^\circ, +90^\circ]$) đo từ xích đạo về hai cực, và kinh độ (\emph{Longitude}, $\lambda \in [-180^\circ, +180^\circ]$) đo từ kinh tuyến gốc Greenwich về phía Đông hoặc Tây~\cite{veness_latlong,mslearn_spatial_data}.
+Theo hệ tọa độ địa lý chuẩn WGS~84, mỗi điểm trên bề mặt Trái Đất được xác định bằng hai góc: vĩ độ (\emph{Latitude}, $\phi \in [-90^\circ, +90^\circ]$) đo từ xích đạo về hai cực, và kinh độ (\emph{Longitude}, $\lambda \in [-180^\circ, +180^\circ]$) đo từ kinh tuyến gốc Greenwich về phía Đông hoặc Tây.
 
-Ở cách làm truyền thống trên CSDL quan hệ, mỗi chi nhánh lưu cặp $(\phi, \lambda)$ bằng hai cột số thực riêng (dạng dấu phẩy động hoặc thập phân). Cách này gọn nhẹ và chạy được trên mọi hệ quản trị quan hệ, nhưng DBMS chỉ coi đó là hai con số rời nhau~\cite{rigaux2002_spatial_db}. Hệ thống không biết chúng biểu diễn một điểm trên bề mặt cong Trái Đất, không gắn kèm đơn vị đo khoảng cách và cũng thiếu chỉ mục dành riêng cho truy vấn vùng hai chiều~\cite{rigaux2002_spatial_db}.
+Ở cách làm truyền thống trên CSDL quan hệ, mỗi chi nhánh lưu cặp $(\phi, \lambda)$ bằng hai cột số thực riêng (dạng dấu phẩy động hoặc thập phân). Cách này gọn nhẹ và chạy được trên mọi hệ quản trị quan hệ, nhưng DBMS chỉ coi đó là hai con số rời nhau. Hệ thống không biết chúng biểu diễn một điểm trên bề mặt cong Trái Đất, không gắn kèm đơn vị đo khoảng cách và cũng thiếu chỉ mục dành riêng cho truy vấn vùng hai chiều.
 
 \paragraph{Công thức Haversine và khoảng cách đường tròn lớn}
-Với cặp tọa độ $(\phi, \lambda)$, việc lấy khoảng cách Euclidean phẳng $\sqrt{(\Delta \phi)^2 + (\Delta \lambda)^2}$ sẽ cho kết quả sai vì bề mặt Trái Đất cong~\cite{veness_latlong}. Một độ vĩ độ tương ứng gần như cùng một khoảng cách thực tế ở mọi nơi, còn chiều dài một độ kinh độ lại co dần theo $\cos(\phi)$ khi tiến gần hai cực~\cite{veness_latlong}.
+Với cặp tọa độ $(\phi, \lambda)$, việc lấy khoảng cách Euclidean phẳng $\sqrt{(\Delta \phi)^2 + (\Delta \lambda)^2}$ sẽ cho kết quả sai vì bề mặt Trái Đất cong. Một độ vĩ độ tương ứng gần như cùng một khoảng cách thực tế ở mọi nơi, còn chiều dài một độ kinh độ lại co dần theo $\cos(\phi)$ khi tiến gần hai cực.
 
-Thay vì phải chọn phép chiếu phẳng, cách phổ biến là xấp xỉ Trái Đất bằng một hình cầu bán kính trung bình $R_E$ rồi tính khoảng cách đường tròn lớn (\emph{great-circle distance}). Đó là độ dài cung ngắn nhất nằm trên đường tròn lớn đi qua hai điểm và có tâm trùng với tâm Trái Đất~\cite{veness_latlong}. Hình~\ref{fig:54_haversine_geom} thể hiện hai điểm $P_1, P_2$, góc ở tâm $c$ và cung $d$ nối chúng trên mặt cầu.
+Thay vì phải chọn phép chiếu phẳng, cách phổ biến là xấp xỉ Trái Đất bằng một hình cầu bán kính trung bình $R_E$ rồi tính khoảng cách đường tròn lớn (\emph{great-circle distance}). Đó là độ dài cung ngắn nhất nằm trên đường tròn lớn đi qua hai điểm và có tâm trùng với tâm Trái Đất. Hình~\ref{fig:54_haversine_geom} thể hiện hai điểm $P_1, P_2$, góc ở tâm $c$ và cung $d$ nối chúng trên mặt cầu.
 
 \begin{figure}[H]
     \centering
@@ -72,11 +72,11 @@ Thay vì phải chọn phép chiếu phẳng, cách phổ biến là xấp xỉ 
         % Explanatory note (chord)
         \draw[dashed, sqlcomment] (P1) -- node[midway, above=1pt, text=sqlcomment] {\tiny(dây cung)} (P2);
     \end{tikzpicture}
-    \caption{Minh họa hình học của khoảng cách đường tròn lớn giữa hai điểm $P_1, P_2$ trên mô hình Trái Đất hình cầu~\cite{veness_latlong}.}
+    \caption{Minh họa hình học của khoảng cách đường tròn lớn giữa hai điểm $P_1, P_2$ trên mô hình Trái Đất hình cầu.}
     \label{fig:54_haversine_geom}
 \end{figure}
 
-Trong các công thức tính khoảng cách đường tròn lớn, Haversine thường được chọn khi lập trình vì giữ độ ổn định số học tốt với hai điểm ở gần nhau, tránh sai số làm tròn của hàm $\arccos$ trong định lý cosin cầu~\cite{veness_latlong}. Đặt $\Delta\phi = \phi_2 - \phi_1$ và $\Delta\lambda = \lambda_2 - \lambda_1$, công thức có dạng~\cite{veness_latlong}:
+Trong các công thức tính khoảng cách đường tròn lớn, Haversine thường được chọn khi lập trình vì giữ độ ổn định số học tốt với hai điểm ở gần nhau, tránh sai số làm tròn của hàm $\arccos$ trong định lý cosin cầu. Đặt $\Delta\phi = \phi_2 - \phi_1$ và $\Delta\lambda = \lambda_2 - \lambda_1$, công thức có dạng~\cite{veness_latlong}:
 \begin{equation}
     a = \sin^2\!\left(\frac{\Delta\phi}{2}\right)
       + \cos(\phi_1)\cos(\phi_2)\sin^2\!\left(\frac{\Delta\lambda}{2}\right),
@@ -94,7 +94,7 @@ trong đó:
 \begin{itemize}[leftmargin=1.5em]
     \item $\phi_1, \phi_2$: vĩ độ của điểm tham chiếu (người dùng) và điểm chi nhánh, đổi sang đơn vị radian ($\text{rad} = \text{độ} \times \pi / 180$);
     \item $\lambda_1, \lambda_2$: kinh độ của hai điểm, tính bằng radian;
-    \item $a \in [0, 1]$: đại lượng trung gian bằng bình phương nửa độ dài dây cung đơn vị giữa hai điểm~\cite{veness_latlong};
+    \item $a \in [0, 1]$: đại lượng trung gian bằng bình phương nửa độ dài dây cung đơn vị giữa hai điểm;
     \item $c \in [0, \pi]$: góc ở tâm (tính bằng radian) chắn cung giữa hai điểm;
     \item $R_E$: bán kính trung bình của Trái Đất (thường lấy xấp xỉ $6371\text{ km}$ hay $6\,371\,000\text{ m}$ trong mô hình cầu~\cite{veness_latlong});
     \item $d$: khoảng cách đường tròn lớn xấp xỉ giữa hai điểm, cùng đơn vị với $R_E$.
@@ -105,7 +105,7 @@ Do coi Trái Đất là hình cầu tròn đều thay vì ellipsoid hơi dẹt, 
 Phương pháp truyền thống xử lý qua năm bước tuần tự:
 \begin{enumerate}[leftmargin=1.5em]
     \item Đọc toàn bộ $N$ bản ghi chi nhánh chứa cặp $(\phi_i, \lambda_i)$.
-    \item Với mỗi chi nhánh $i \in \{1,\dots,N\}$, đổi tọa độ sang radian và tính khoảng cách $d_i$ theo các phương trình~\eqref{eq:54_haversine_a}--\eqref{eq:54_haversine_d}. Mỗi dòng tốn nhiều phép lượng giác ($\sin, \cos, \operatorname{atan2}$) cùng căn bậc hai~\cite{veness_latlong}.
+    \item Với mỗi chi nhánh $i \in \{1,\dots,N\}$, đổi tọa độ sang radian và tính khoảng cách $d_i$ theo các phương trình~\eqref{eq:54_haversine_a}--\eqref{eq:54_haversine_d}. Mỗi dòng tốn nhiều phép lượng giác ($\sin, \cos, \operatorname{atan2}$) cùng căn bậc hai.
     \item Giữ lại $K$ chi nhánh thỏa mãn điều kiện $d_i \le R$.
     \item Kiểm tra trạng thái bán của sản phẩm được chọn trên $K$ chi nhánh này, thu được $J$ chi nhánh phù hợp ($J \le K$).
     \item Sắp xếp $J$ chi nhánh theo $d_i$ tăng dần rồi trả về để hiển thị trên bản đồ.
@@ -126,27 +126,27 @@ Tổng hợp lại, mô hình chi phí tổng quát của phương pháp truyề
 \end{equation}
 
 \paragraph{Hạn chế của phương pháp truyền thống}
-Cách lưu hai cột số rời bộc lộ nhiều điểm yếu khi dữ liệu lớn dần~\cite{rigaux2002_spatial_db,veness_latlong}. Trước hết, dù người dùng chỉ tìm trong bán kính nhỏ ($K \ll N$), hệ thống cơ bản vẫn phải tính lượng giác cho cả những chi nhánh ở rất xa. Khi $N$ tăng, số phép tính tăng tuyến tính $O(N)$ kéo theo tải CPU tăng tương ứng~\cite{rigaux2002_spatial_db}. Ngoài ra, nhóm phát triển phải tự viết và bảo trì toàn bộ phần đổi đơn vị độ/radian, hằng số bán kính Trái Đất và các trường hợp biên thay vì dùng hàm sẵn có trong DBMS.
+Cách lưu hai cột số rời bộc lộ nhiều điểm yếu khi dữ liệu lớn dần. Trước hết, dù người dùng chỉ tìm trong bán kính nhỏ ($K \ll N$), hệ thống cơ bản vẫn phải tính lượng giác cho cả những chi nhánh ở rất xa. Khi $N$ tăng, số phép tính tăng tuyến tính $O(N)$ kéo theo tải CPU tăng tương ứng. Ngoài ra, nhóm phát triển phải tự viết và bảo trì toàn bộ phần đổi đơn vị độ/radian, hằng số bán kính Trái Đất và các trường hợp biên thay vì dùng hàm sẵn có trong DBMS.
 
-Về mặt chỉ mục, B-tree sắp xếp khóa chỉ mục (\emph{index key}) theo thứ tự tuyến tính một chiều~\cite{rigaux2002_spatial_db,mslearn_spatial_indexes}. Tạo B-tree trên \texttt{Latitude} hay chỉ mục phức hợp trên $(\texttt{Latitude}, \texttt{Longitude})$ vẫn ưu tiên sắp xếp theo một chiều trước, nên không giải quyết trọn vẹn bài toán lân cận hai chiều~\cite{rigaux2002_spatial_db,fang2008_spatial_indexing}. Nếu thêm bước lọc sơ bộ bằng hộp bao chữ nhật (\emph{Bounding Box}) $[\phi - \Delta\phi, \phi + \Delta\phi] \times [\lambda - \Delta\lambda, \lambda + \Delta\lambda]$, bốn góc của hộp vẫn có thể nằm xa tâm hơn $R$, buộc hệ thống phải tính lại Haversine ở bước sau~\cite{veness_latlong,rigaux2002_spatial_db}. Chưa kể chiều dài một độ kinh độ thay đổi theo $\cos(\phi)$ và về $0$ tại hai cực, nên việc tính hộp bao hay xử lý vùng gần cực và đường đổi ngày quốc tế ($\pm 180^\circ$) đều đòi hỏi thêm logic kiểm soát riêng để không sót chi nhánh~\cite{veness_latlong}.
+Về mặt chỉ mục, B-tree sắp xếp khóa chỉ mục (\emph{index key}) theo thứ tự tuyến tính một chiều~\cite{rigaux2002_spatial_db}. Tạo B-tree trên \texttt{Latitude} hay chỉ mục phức hợp trên $(\texttt{Latitude}, \texttt{Longitude})$ vẫn ưu tiên sắp xếp theo một chiều trước, nên không giải quyết trọn vẹn bài toán lân cận hai chiều. Nếu thêm bước lọc sơ bộ bằng hộp bao chữ nhật (\emph{Bounding Box}) $[\phi - \Delta\phi, \phi + \Delta\phi] \times [\lambda - \Delta\lambda, \lambda + \Delta\lambda]$, bốn góc của hộp vẫn có thể nằm xa tâm hơn $R$, buộc hệ thống phải tính lại Haversine ở bước sau. Chưa kể chiều dài một độ kinh độ thay đổi theo $\cos(\phi)$ và về $0$ tại hai cực, nên việc tính hộp bao hay xử lý vùng gần cực và đường đổi ngày quốc tế ($\pm 180^\circ$) đều đòi hỏi thêm logic kiểm soát riêng để không sót chi nhánh.
 
 % ---------------------------------------------------------------------
 \subsubsection{Phương pháp thứ hai: Cơ sở dữ liệu không gian (Spatial Database)}
 
 \paragraph{Khái niệm Spatial Database và dữ liệu không gian}
-Dữ liệu không gian (\emph{spatial data}) mô tả vị trí, hình dạng và quan hệ hình học hay địa lý của các đối tượng~\cite{rigaux2002_spatial_db}. Khác với việc tách kinh độ, vĩ độ thành hai cột số rời, Spatial Database mở rộng hệ quản trị quan hệ bằng các kiểu dữ liệu không gian chuyên dụng để lưu trực tiếp điểm (\emph{Point}), đường gấp khúc (\emph{LineString}), đa giác (\emph{Polygon}) cùng các đối tượng phức tạp hơn. DBMS cũng tích hợp sẵn phép toán không gian và chỉ mục chuyên dụng~\cite{rigaux2002_spatial_db,mslearn_spatial_data}.
+Dữ liệu không gian (\emph{spatial data}) mô tả vị trí, hình dạng và quan hệ hình học hay địa lý của các đối tượng~\cite{rigaux2002_spatial_db}. Khác với việc tách kinh độ, vĩ độ thành hai cột số rời, Spatial Database mở rộng hệ quản trị quan hệ bằng các kiểu dữ liệu không gian chuyên dụng để lưu trực tiếp điểm (\emph{Point}), đường gấp khúc (\emph{LineString}), đa giác (\emph{Polygon}) cùng các đối tượng phức tạp hơn. DBMS cũng tích hợp sẵn phép toán không gian và chỉ mục chuyên dụng.
 
-Trong bài toán của nhóm, vị trí từng chi nhánh được lưu thành một đối tượng \texttt{Point}, còn tọa độ người dùng lúc truy vấn là một \texttt{Point} tham chiếu để so sánh~\cite{mslearn_spatial_data}.
+Trong bài toán của nhóm, vị trí từng chi nhánh được lưu thành một đối tượng \texttt{Point}, còn tọa độ người dùng lúc truy vấn là một \texttt{Point} tham chiếu để so sánh.
 
 \paragraph{Phân biệt kiểu dữ liệu \texttt{GEOMETRY} và \texttt{GEOGRAPHY}}
-SQL Server tách dữ liệu không gian thành hai kiểu: \texttt{GEOMETRY} cho hệ tọa độ phẳng và \texttt{GEOGRAPHY} cho mô hình Trái Đất dạng ellipsoid~\cite{mslearn_spatial_data}. Bảng~\ref{tab:54_geom_vs_geog} liệt kê các khác biệt chính, còn Hình~\ref{fig:54_geom_vs_geog} minh họa trực quan hai mô hình.
+SQL Server tách dữ liệu không gian thành hai kiểu: \texttt{GEOMETRY} cho hệ tọa độ phẳng và \texttt{GEOGRAPHY} cho mô hình Trái Đất dạng ellipsoid. Bảng~\ref{tab:54_geom_vs_geog} liệt kê các khác biệt chính, còn Hình~\ref{fig:54_geom_vs_geog} minh họa trực quan hai mô hình.
 
 \begin{table}[H]
     \centering
     \small
     \begin{tabular}{@{}p{3.0cm}p{5.5cm}p{5.8cm}@{}}
         \toprule
-        \textbf{Tiêu chí} & \textbf{\texttt{GEOMETRY}~\cite{mslearn_spatial_data}} & \textbf{\texttt{GEOGRAPHY}~\cite{mslearn_spatial_data,mslearn_stdistance_geography}} \\
+        \textbf{Tiêu chí} & \textbf{\texttt{GEOMETRY}} & \textbf{\texttt{GEOGRAPHY}} \\
         \midrule
         Mô hình không gian & Hệ tọa độ phẳng Euclidean/Cartesian $(x, y)$. & Hệ tọa độ địa lý trên bề mặt ellipsoid/geodetic $(\phi, \lambda)$. \\
         Đường nối giữa hai đỉnh & Đoạn thẳng trên mặt phẳng. & Cung đường tròn lớn/cung trắc địa ngắn trên ellipsoid. \\
@@ -200,47 +200,47 @@ SQL Server tách dữ liệu không gian thành hai kiểu: \texttt{GEOMETRY} ch
             \node[text=sqlbasic!85] at (0,-1.6) {\tiny SRID 4326 (WGS 84), đơn vị mét};
         \end{scope}
     \end{tikzpicture}
-    \caption{Minh họa trực quan sự khác biệt giữa mô hình phẳng Euclidean của \texttt{GEOMETRY} và mô hình ellipsoid của \texttt{GEOGRAPHY}~\cite{mslearn_spatial_data}.}
+    \caption{Minh họa trực quan sự khác biệt giữa mô hình phẳng Euclidean của \texttt{GEOMETRY} và mô hình ellipsoid của \texttt{GEOGRAPHY}.}
     \label{fig:54_geom_vs_geog}
 \end{figure}
 
-Với tọa độ GPS kinh--vĩ độ của các chi nhánh, \texttt{GEOGRAPHY} hợp lý hơn vì dữ liệu được hiểu đúng trên bề mặt cong Trái Đất, khoảng cách trả về sẵn bằng mét theo WGS~84 và không cần tự chọn phép chiếu phẳng~\cite{mslearn_spatial_data,mslearn_stdistance_geography}. Dù vậy, \texttt{GEOGRAPHY} không luôn hơn \texttt{GEOMETRY} trong mọi bài toán. Nếu dữ liệu vốn nằm trên mặt phẳng cục bộ như bản vẽ tầng nhà, sơ đồ CAD hoặc bản đồ đã chiếu sang hệ Descartes, dùng \texttt{GEOMETRY} tự nhiên hơn và đỡ chi phí tính toán trắc địa trên ellipsoid~\cite{mslearn_spatial_data}.
+Với tọa độ GPS kinh--vĩ độ của các chi nhánh, \texttt{GEOGRAPHY} hợp lý hơn vì dữ liệu được hiểu đúng trên bề mặt cong Trái Đất, khoảng cách trả về sẵn bằng mét theo WGS~84 và không cần tự chọn phép chiếu phẳng. Dù vậy, \texttt{GEOGRAPHY} không luôn hơn \texttt{GEOMETRY} trong mọi bài toán. Nếu dữ liệu vốn nằm trên mặt phẳng cục bộ như bản vẽ tầng nhà, sơ đồ CAD hoặc bản đồ đã chiếu sang hệ Descartes, dùng \texttt{GEOMETRY} tự nhiên hơn và đỡ chi phí tính toán trắc địa trên ellipsoid.
 
 \paragraph{Mã định danh hệ quy chiếu không gian (SRID)}
-SRID (\emph{Spatial Reference Identifier}) là mã định danh cho một hệ quy chiếu không gian gắn với một ellipsoid và quy ước tọa độ cụ thể theo chuẩn EPSG. Đối với GPS và bản đồ toàn cầu, hệ chuẩn dùng phổ biến nhất là WGS~84 (\emph{World Geodetic System 1984}), ứng với SRID~4326 và là giá trị mặc định của kiểu \texttt{GEOGRAPHY} trong SQL Server~\cite{mslearn_spatial_data}.
+Nếu chỉ đưa hai con số \texttt{(10.7769, 106.7009)} thì máy tính chưa thể biết đó là tọa độ trên bản đồ GPS toàn cầu hay trên một bản vẽ phẳng cục bộ. Vì vậy, mỗi đối tượng không gian đều đi kèm một mã gọi là SRID (\emph{Spatial Reference Identifier}) để chỉ rõ nó đang dùng hệ quy chiếu và quy ước tọa độ nào~\cite{mslearn_spatial_data}. Với dữ liệu GPS và bản đồ thế giới, mã phổ biến nhất là SRID~4326, tương ứng với hệ quy chiếu WGS~84 (\emph{World Geodetic System 1984}). Khi tạo dữ liệu kiểu \texttt{GEOGRAPHY} mà không ghi rõ mã khác, SQL Server mặc định gán SRID~4326.
 
-Khi dùng SRID, có hai nguyên tắc cần nhớ. Thứ nhất, các phép toán so sánh hai đối tượng không gian yêu cầu cả hai phải cùng SRID; nếu lệch nhau, SQL Server trả về \texttt{NULL} chứ không tự quy đổi hay tính sai~\cite{mslearn_spatial_data,mslearn_stdistance_geography}. Thứ hai, đơn vị đo khoảng cách do hệ quy chiếu ứng với SRID quyết định, chẳng hạn SRID~4326 trên \texttt{GEOGRAPHY} tính bằng mét~\cite{mslearn_stdistance_geography,mslearn_spatial_data}.
+Từ góc độ sử dụng, SRID kéo theo hai hệ quả trực tiếp. Thứ nhất, muốn đo khoảng cách hay so sánh hai điểm với nhau thì cả hai phải dùng chung một SRID; nếu lệch nhau, SQL Server không tự quy đổi mà trả về \texttt{NULL} để tránh tính sai~\cite{mslearn_spatial_data,mslearn_stdistance_geography}. Thứ hai, SRID quyết định luôn đơn vị đo kết quả: với SRID~4326 trên kiểu \texttt{GEOGRAPHY}, hàm khoảng cách trả về đơn vị mét. Đây cũng là lý do ở phần cài đặt SQL, vị trí người dùng và tọa độ các chi nhánh đều phải thống nhất gắn SRID~4326.
 
 \paragraph{Các phép toán không gian (\emph{Spatial Operations})}
-SQL Server hỗ trợ một nhóm phương thức chuẩn để đo đạc và kiểm tra quan hệ giữa hai đối tượng không gian~\cite{mslearn_spatial_data,mslearn_stdistance_geography}: \texttt{STDistance()} tính khoảng cách ngắn nhất theo đơn vị của SRID~\cite{mslearn_stdistance_geography,mslearn_spatial_data}, \texttt{STIntersects()} kiểm tra hai đối tượng có chạm hoặc chồng lấp nhau hay không~\cite{mslearn_spatial_data}, \texttt{STContains()} kiểm tra đối tượng gọi có chứa trọn đối tượng đối số hay không~\cite{mslearn_spatial_data}, còn \texttt{STWithin()} là phép nghịch đảo logic của \texttt{STContains()} để kiểm tra một đối tượng có nằm hoàn toàn trong đối tượng kia hay không~\cite{mslearn_spatial_data}.
+SQL Server hỗ trợ một nhóm phương thức chuẩn để đo đạc và kiểm tra quan hệ giữa hai đối tượng không gian~\cite{mslearn_spatial_data,mslearn_stdistance_geography}: \texttt{STDistance()} tính khoảng cách ngắn nhất theo đơn vị của SRID, \texttt{STIntersects()} kiểm tra hai đối tượng có chạm hoặc chồng lấp nhau hay không, \texttt{STContains()} kiểm tra đối tượng gọi có chứa trọn đối tượng đối số hay không, còn \texttt{STWithin()} là phép nghịch đảo logic của \texttt{STContains()} để kiểm tra một đối tượng có nằm hoàn toàn trong đối tượng kia hay không.
 
 Trong bài toán lọc theo bán kính $R$, phép toán chính là \texttt{STDistance()} trên kiểu \texttt{GEOGRAPHY}. Viết dưới dạng ký hiệu toán học, điều kiện lọc chi nhánh thứ $i$ là:
 \begin{equation}
     \operatorname{Distance}(\text{Branch}_i,\, \text{UserLocation}) \le R,
     \label{eq:54_stdistance_cond}
 \end{equation}
-trong đó $\text{Branch}_i$ và $\text{UserLocation}$ đều thuộc kiểu \texttt{GEOGRAPHY}, dùng chung SRID (ví dụ~4326), và $R$ quy về mét~\cite{mslearn_stdistance_geography}.
+trong đó $\text{Branch}_i$ và $\text{UserLocation}$ đều thuộc kiểu \texttt{GEOGRAPHY}, dùng chung SRID (ví dụ~4326), và $R$ quy về mét.
 
-Hàm \texttt{STDistance()} trên \texttt{GEOGRAPHY} xấp xỉ khoảng cách trắc địa ngắn nhất trên bề mặt ellipsoid; theo Microsoft Learn, sai lệch so với giá trị trắc địa chính xác trên các mô hình Trái Đất thông dụng không quá $0{,}25\%$~\cite{mslearn_stdistance_geography}. Đặt cạnh Haversine vốn xấp xỉ bằng hình cầu với sai số có thể tới khoảng $0{,}3\%$~\cite{veness_latlong}, \texttt{STDistance()} bám sát mô hình ellipsoid hơn và được cài sẵn ngay trong nhân DBMS~\cite{mslearn_stdistance_geography}. Tuy nhiên, cả hai đều chỉ đo khoảng cách đường chim bay giữa hai tọa độ, khác với quãng đường di chuyển thực tế theo mạng lưới giao thông~\cite{veness_latlong,mslearn_stdistance_geography}.
+Hàm \texttt{STDistance()} trên \texttt{GEOGRAPHY} xấp xỉ khoảng cách trắc địa ngắn nhất trên bề mặt ellipsoid; theo Microsoft Learn, sai lệch so với giá trị trắc địa chính xác trên các mô hình Trái Đất thông dụng không quá $0{,}25\%$~\cite{mslearn_stdistance_geography}. Đặt cạnh Haversine vốn xấp xỉ bằng hình cầu với sai số có thể tới khoảng $0{,}3\%$, \texttt{STDistance()} bám sát mô hình ellipsoid hơn và được cài sẵn ngay trong nhân DBMS. Tuy nhiên, cả hai đều chỉ đo khoảng cách đường chim bay giữa hai tọa độ, khác với quãng đường di chuyển thực tế theo mạng lưới giao thông.
 
 % ---------------------------------------------------------------------
 \subsubsection{Spatial Index: nguyên lý hoạt động và cải thiện hiệu năng}
 
 \paragraph{Vì sao cần Spatial Index?}
-Nếu một cột không gian chứa hàng nghìn hoặc hàng triệu chi nhánh, việc tính phép toán khoảng cách trên quá nhiều dòng sẽ tốn khá nhiều CPU~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. Vì B-tree tổ chức khóa chỉ mục (\emph{index key}) theo một chiều tuyến tính~\cite{rigaux2002_spatial_db}, nó không giữ được quan hệ gần nhau theo hai chiều của tọa độ~\cite{fang2008_spatial_indexing,mslearn_spatial_indexes}.
+Nếu một cột không gian chứa hàng nghìn hoặc hàng triệu chi nhánh, việc tính phép toán khoảng cách trên quá nhiều dòng sẽ tốn khá nhiều CPU. Vì B-tree tổ chức khóa chỉ mục (\emph{index key}) theo một chiều tuyến tính, nó không giữ được quan hệ gần nhau theo hai chiều của tọa độ.
 
-Spatial Index được tạo ra để ánh xạ dữ liệu hai chiều vào cấu trúc tìm kiếm theo vùng của SQL Server~\cite{fang2008_spatial_indexing,mslearn_spatial_indexes}. Tuy nhiên, không thể khẳng định hễ thiếu chỉ mục không gian thì mọi truy vấn đều quét toàn bảng (\emph{full table scan}); số dòng thực tế phải xét còn phụ thuộc kế hoạch thực thi, các điều kiện lọc đi kèm và những chỉ mục quan hệ khác~\cite{mslearn_spatial_indexes}.
+Spatial Index được tạo ra để ánh xạ dữ liệu hai chiều vào cấu trúc tìm kiếm theo vùng của SQL Server. Tuy nhiên, không thể khẳng định hễ thiếu chỉ mục không gian thì mọi truy vấn đều quét toàn bảng (\emph{full table scan}); số dòng thực tế phải xét còn phụ thuộc kế hoạch thực thi, các điều kiện lọc đi kèm và những chỉ mục quan hệ khác.
 
 \paragraph{Nguyên lý Tessellation và cấu trúc phân cấp lưới}
 SQL Server xây dựng Spatial Index bằng kỹ thuật Tessellation (chia không gian thành lưới ô) rồi lưu các ô đó trên cấu trúc B-tree nội bộ~\cite{fang2008_spatial_indexing,mslearn_spatial_indexes}. Quá trình gồm bốn ý chính:
 \begin{enumerate}[leftmargin=1.5em]
-    \item Không gian cần đánh chỉ mục được chia thành các ô lưới (\emph{grid cells}) đều nhau để xấp xỉ đối tượng thay vì lưu thẳng hình học phức tạp vào khóa chỉ mục~\cite{mslearn_spatial_indexes}.
-    \item Lưới được tổ chức theo 4 mức phân cấp (\texttt{LEVEL\_1} đến \texttt{LEVEL\_4}). Mỗi ô ở mức trên lại chia nhỏ thành lưới con ở mức dưới theo mật độ cấu hình: \texttt{LOW} ($4 \times 4 = 16$ ô), \texttt{MEDIUM} ($8 \times 8 = 64$ ô) hoặc \texttt{HIGH} ($16 \times 16 = 256$ ô). Với lược đồ tự động \texttt{GEOMETRY\_AUTO\_GRID} và \texttt{GEOGRAPHY\_AUTO\_GRID}, SQL Server tự chọn mật độ lưới phù hợp~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}.
-    \item Khi lập chỉ mục cho một đối tượng, DBMS phân rã từ mức~1 xuống sâu hơn theo chiều rộng để ghi lại tập ô mà đối tượng chạm tới (\emph{touched cells}). Với lưới thủ công, số ô tối đa cho mỗi đối tượng bị giới hạn bởi \texttt{CELLS\_PER\_OBJECT} (mặc định là 16 ô)~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. Với đối tượng dạng điểm như chi nhánh, mỗi điểm chạm rất ít ô nên dữ liệu chỉ mục gọn.
-    \item Các ô trong lưới phân cấp được đánh số theo một biến thể của đường cong Hilbert (\emph{Hilbert space-filling curve}), giúp những ô kề nhau trong không gian hai chiều có khóa chỉ mục gần nhau hơn trong chỉ mục B-tree~\cite{fang2008_spatial_indexing,mslearn_spatial_indexes}.
+    \item Không gian cần đánh chỉ mục được chia thành các ô lưới (\emph{grid cells}) đều nhau để xấp xỉ đối tượng thay vì lưu thẳng hình học phức tạp vào khóa chỉ mục.
+    \item Lưới được tổ chức theo 4 mức phân cấp (\texttt{LEVEL\_1} đến \texttt{LEVEL\_4}). Mỗi ô ở mức trên lại chia nhỏ thành lưới con ở mức dưới theo mật độ cấu hình: \texttt{LOW} ($4 \times 4 = 16$ ô), \texttt{MEDIUM} ($8 \times 8 = 64$ ô) hoặc \texttt{HIGH} ($16 \times 16 = 256$ ô). Với lược đồ tự động \texttt{GEOMETRY\_AUTO\_GRID} và \texttt{GEOGRAPHY\_AUTO\_GRID}, SQL Server tự chọn mật độ lưới phù hợp.
+    \item Khi lập chỉ mục cho một đối tượng, DBMS phân rã từ mức~1 xuống sâu hơn theo chiều rộng để ghi lại tập ô mà đối tượng chạm tới (\emph{touched cells}). Với lưới thủ công, số ô tối đa cho mỗi đối tượng bị giới hạn bởi \texttt{CELLS\_PER\_OBJECT} (mặc định là 16 ô). Với đối tượng dạng điểm như chi nhánh, mỗi điểm chạm rất ít ô nên dữ liệu chỉ mục gọn.
+    \item Các ô trong lưới phân cấp được đánh số theo một biến thể của đường cong Hilbert (\emph{Hilbert space-filling curve}), giúp những ô kề nhau trong không gian hai chiều có khóa chỉ mục gần nhau hơn trong chỉ mục B-tree.
 \end{enumerate}
 
-Hai lược đồ tessellation khác nhau ở cách tạo mặt phẳng nền cho lưới mức~1~\cite{fang2008_spatial_indexing,mslearn_spatial_indexes}. Với Geometry Grid Tessellation, mặt phẳng Euclidean vô hạn nên người dùng phải khai báo một hộp bao hữu hạn (\emph{bounding box}); các đối tượng nằm ngoài hộp bao sẽ rơi vào ô đặc biệt \emph{Cell~0}~\cite{mslearn_spatial_indexes}. Ngược lại, bề mặt ellipsoid của Geography Grid Tessellation vốn hữu hạn nên không cần hộp bao: SQL Server tách Trái Đất thành hai bán cầu Bắc và Nam, chiếu mỗi bán cầu lên các mặt của một hình chóp tứ giác, rồi trải phẳng và ghép lại thành một mặt phẳng phi Euclidean trước khi chia 4 mức lưới~\cite{fang2008_spatial_indexing,mslearn_spatial_indexes}.
+Hai lược đồ tessellation khác nhau ở cách tạo mặt phẳng nền cho lưới mức~1. Với Geometry Grid Tessellation, mặt phẳng Euclidean vô hạn nên người dùng phải khai báo một hộp bao hữu hạn (\emph{bounding box}); các đối tượng nằm ngoài hộp bao sẽ rơi vào ô đặc biệt \emph{Cell~0}. Ngược lại, bề mặt ellipsoid của Geography Grid Tessellation vốn hữu hạn nên không cần hộp bao: SQL Server tách Trái Đất thành hai bán cầu Bắc và Nam, chiếu mỗi bán cầu lên các mặt của một hình chóp tứ giác, rồi trải phẳng và ghép lại thành một mặt phẳng phi Euclidean trước khi chia 4 mức lưới~\cite{fang2008_spatial_indexing,mslearn_spatial_indexes}.
 
 \begin{figure}[H]
     \centering
@@ -341,7 +341,7 @@ Hai lược đồ tessellation khác nhau ở cách tạo mặt phẳng nền ch
         \draw[-{Stealth[length=1.8mm,width=1.4mm]}, dashed, sqlstring, semithick]
             (9.85, -0.68) -- (9.85, -0.96) -| (B13TOP);
     \end{tikzpicture}
-    \caption{Minh họa trực quan cơ chế phân cấp lưới và ánh xạ 2D $\rightarrow$ 1D bằng đường cong Hilbert để lưu khóa chỉ mục ô lưới trong B-tree nội bộ của SQL Server~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}.}
+    \caption{Minh họa trực quan cơ chế phân cấp lưới và ánh xạ 2D $\rightarrow$ 1D bằng đường cong Hilbert để lưu khóa chỉ mục ô lưới trong B-tree nội bộ của SQL Server.}
     \label{fig:54_grid_hierarchy}
 \end{figure}
 
@@ -424,23 +424,23 @@ Sau khi hiểu cách chia ô và đánh số như trên, Hình~\ref{fig:54_tesse
                 {\tiny\textit{Lưu ý:} Hình chỉ minh họa nguyên lý phân rã lưới khái quát (2 mức), không phản ánh toàn bộ 4 mức hay hình chiếu chóp tứ giác nội bộ của SQL Server.};
         \end{scope}
     \end{tikzpicture}
-    \caption{Minh họa nguyên lý Tessellation trong Spatial Index: vùng tìm kiếm được ánh xạ vào các ô lưới để khoanh vùng tập ứng viên ($B_1$--$B_5$) và loại sớm các điểm ngoài vùng ($B_6$--$B_{10}$)~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}.}
+    \caption{Minh họa nguyên lý Tessellation trong Spatial Index: vùng tìm kiếm được ánh xạ vào các ô lưới để khoanh vùng tập ứng viên ($B_1$--$B_5$) và loại sớm các điểm ngoài vùng ($B_6$--$B_{10}$).}
     \label{fig:54_tessellation}
 \end{figure}
 
 \paragraph{Cơ chế lọc hai giai đoạn: Primary Filter và Secondary Filter}
 Khi truy vấn tận dụng được Spatial Index, SQL Server chạy theo hai bước lọc liên tiếp (\emph{filter-and-refine})~\cite{rigaux2002_spatial_db,mslearn_spatial_indexes,fang2008_spatial_indexing}.
 
-Ở bước Primary Filter (bộ lọc sơ cấp), DBMS đối chiếu các ô lưới phủ vùng truy vấn với các ô chạm tới đã lưu trong chỉ mục~\cite{mslearn_spatial_indexes}. Nhờ đó, phần lớn chi nhánh ở ngoài vùng bị loại ngay mà chưa phải tính khoảng cách trắc địa. Do ô lưới chỉ xấp xỉ thô hình tròn tìm kiếm, bước này có thể giữ nhầm một vài điểm dương tính giả (\emph{false positives}), giống như $B_4, B_5$ trong Hình~\ref{fig:54_tessellation} nằm trong ô chạm biên nhưng thực tế xa tâm hơn $R$~\cite{mslearn_spatial_indexes,rigaux2002_spatial_db}.
+Ở bước Primary Filter (bộ lọc sơ cấp), DBMS đối chiếu các ô lưới phủ vùng truy vấn với các ô chạm tới đã lưu trong chỉ mục. Nhờ đó, phần lớn chi nhánh ở ngoài vùng bị loại ngay mà chưa phải tính khoảng cách trắc địa. Do ô lưới chỉ xấp xỉ thô hình tròn tìm kiếm, bước này có thể giữ nhầm một vài điểm dương tính giả (\emph{false positives}), giống như $B_4, B_5$ trong Hình~\ref{fig:54_tessellation} nằm trong ô chạm biên nhưng thực tế xa tâm hơn $R$.
 
-Sang bước Secondary Filter (bộ lọc thứ cấp), SQL Server mới chạy phép kiểm tra chính xác (như \texttt{STDistance()} $\le R$) trên riêng tập ứng viên vừa lọc ra để bỏ hết dương tính giả và giữ lại đúng kết quả cần tìm~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}.
+Sang bước Secondary Filter (bộ lọc thứ cấp), SQL Server mới chạy phép kiểm tra chính xác (như \texttt{STDistance()} $\le R$) trên riêng tập ứng viên vừa lọc ra để bỏ hết dương tính giả và giữ lại đúng kết quả cần tìm.
 
 Đặt $N$ là tổng số chi nhánh, $M$ là số ứng viên sau Primary Filter và $K$ là số chi nhánh thực sự nằm trong bán kính $R$, ta luôn có:
 \begin{equation}
     K \le M \le N.
     \label{eq:54_filter_ineq}
 \end{equation}
-Hình~\ref{fig:54_primary_secondary} thể hiện luồng $N \to M \to K$ cùng hai nhánh loại bỏ ở mỗi bước. Lợi ích CPU đến trực tiếp từ khoảng cách giữa $N$ và $M$: khi $M \ll N$, hệ thống giảm được rất nhiều lần tính khoảng cách chính xác~\cite{mslearn_spatial_indexes,rigaux2002_spatial_db}.
+Hình~\ref{fig:54_primary_secondary} thể hiện luồng $N \to M \to K$ cùng hai nhánh loại bỏ ở mỗi bước. Lợi ích CPU đến trực tiếp từ khoảng cách giữa $N$ và $M$: khi $M \ll N$, hệ thống giảm được rất nhiều lần tính khoảng cách chính xác.
 
 \begin{figure}[H]
     \centering
@@ -473,23 +473,23 @@ Hình~\ref{fig:54_primary_secondary} thể hiện luồng $N \to M \to K$ cùng 
         \node[below=0.55cm of sf, text=orange!75!black] (rej2) {Loại bỏ $M - K$\\\emph{false positives} (FP)};
         \draw[farr, dashed, draw=orange!75!black] (sf) -- (rej2);
     \end{tikzpicture}
-    \caption{Kiến trúc lọc hai giai đoạn Primary Filter và Secondary Filter ($N \rightarrow M \rightarrow K$) trong xử lý truy vấn Spatial Index~\cite{mslearn_spatial_indexes,rigaux2002_spatial_db}.}
+    \caption{Kiến trúc lọc hai giai đoạn Primary Filter và Secondary Filter ($N \rightarrow M \rightarrow K$) trong xử lý truy vấn Spatial Index.}
     \label{fig:54_primary_secondary}
 \end{figure}
 
 \paragraph{Spatial Index cải thiện hiệu năng như thế nào và khi nào kém hiệu quả?}
-Spatial Index giúp giảm thời gian CPU và thời gian phản hồi khi dữ liệu đủ lớn còn truy vấn đủ chọn lọc, vì hệ thống dùng lưới phân cấp để khoanh vùng trước rồi chỉ tính phép toán chính xác cho $M$ ứng viên thay vì cả $N$ chi nhánh~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}.
+Spatial Index giúp giảm thời gian CPU và thời gian phản hồi khi dữ liệu đủ lớn còn truy vấn đủ chọn lọc, vì hệ thống dùng lưới phân cấp để khoanh vùng trước rồi chỉ tính phép toán chính xác cho $M$ ứng viên thay vì cả $N$ chi nhánh.
 
-Tuy vậy, không được kết luận Spatial Index lúc nào cũng nhanh hơn hay áp thẳng độ phức tạp $O(\log N)$ của B-tree sang cho nó~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. Hiệu quả thực tế phụ thuộc vào phân bố dữ liệu, bán kính truy vấn, cấu hình lưới, cách viết điều kiện lọc và quyết định của Query Optimizer. Một số trường hợp chỉ mục gần như không giúp ích, thậm chí làm truy vấn chậm thêm: khi $N$ quá nhỏ thì chi phí đọc chỉ mục rồi tra ngược về bảng gốc (\emph{key/RID lookup}) có thể tốn hơn kiểm tra thẳng~\cite{mslearn_spatial_indexes}; bán kính tìm kiếm quá rộng khiến vùng truy vấn chạm gần hết lưới làm $M \approx N$; dữ liệu dồn đặc vào một vài ô (như tập trung quanh trung tâm thành phố) làm sinh nhiều dương tính giả nếu lưới chưa đủ mịn~\cite{fang2008_spatial_indexing}; câu truy vấn không dùng mẫu vị từ được hỗ trợ khiến bộ tối ưu hóa bỏ qua chỉ mục~\cite{mslearn_spatial_indexes}. Ngoài ra, mỗi lần thêm, sửa hoặc xóa tọa độ đều phải cập nhật lại tập ô trong chỉ mục, nên với hệ thống ghi liên tục mà ít truy vấn vị trí, chi phí bảo trì dễ lớn hơn lợi ích đọc~\cite{mslearn_spatial_indexes}.
+Tuy vậy, không được kết luận Spatial Index lúc nào cũng nhanh hơn hay áp thẳng độ phức tạp $O(\log N)$ của B-tree sang cho nó. Hiệu quả thực tế phụ thuộc vào phân bố dữ liệu, bán kính truy vấn, cấu hình lưới, cách viết điều kiện lọc và quyết định của Query Optimizer. Một số trường hợp chỉ mục gần như không giúp ích, thậm chí làm truy vấn chậm thêm: khi $N$ quá nhỏ thì chi phí đọc chỉ mục rồi tra ngược về bảng gốc (\emph{key/RID lookup}) có thể tốn hơn kiểm tra thẳng; bán kính tìm kiếm quá rộng khiến vùng truy vấn chạm gần hết lưới làm $M \approx N$; dữ liệu dồn đặc vào một vài ô (như tập trung quanh trung tâm thành phố) làm sinh nhiều dương tính giả nếu lưới chưa đủ mịn; câu truy vấn không dùng mẫu vị từ được hỗ trợ khiến bộ tối ưu hóa bỏ qua chỉ mục. Ngoài ra, mỗi lần thêm, sửa hoặc xóa tọa độ đều phải cập nhật lại tập ô trong chỉ mục, nên với hệ thống ghi liên tục mà ít truy vấn vị trí, chi phí bảo trì dễ lớn hơn lợi ích đọc.
 
 \paragraph{Các điều kiện lý thuyết để SQL Server sử dụng Spatial Index}
 Ở mức lý thuyết, không xét cú pháp T-SQL cụ thể, SQL Server chỉ có thể xét dùng Spatial Index khi truy vấn thỏa đủ các điều kiện sau~\cite{mslearn_spatial_indexes}:
 \begin{enumerate}[leftmargin=1.5em]
-    \item Cột không gian phải có Spatial Index tương ứng với kiểu dữ liệu (lưới \texttt{GEOGRAPHY} cho cột \texttt{GEOGRAPHY}, lưới \texttt{GEOMETRY} cho cột \texttt{GEOMETRY})~\cite{mslearn_spatial_indexes}.
-    \item Với kiểu \texttt{GEOGRAPHY}, Spatial Index hỗ trợ \texttt{STIntersects()}, \texttt{STEquals()} và \texttt{STDistance()}; riêng \texttt{STContains()} và \texttt{STWithin()} dùng cho chỉ mục của kiểu \texttt{GEOMETRY}~\cite{mslearn_spatial_indexes}.
-    \item Vị từ nằm trong điều kiện lọc theo dạng so sánh chuẩn với hằng số hoặc biến hợp lệ (chẳng hạn khoảng cách nhỏ hơn hoặc bằng $R$), và hai đối tượng cùng SRID~\cite{mslearn_spatial_indexes}.
-    \item Với mẫu truy vấn láng giềng gần nhất (\emph{nearest-neighbor query}) lấy $k$ điểm gần nhất, SQL Server đòi hỏi kết hợp \texttt{TOP} (không dùng \texttt{PERCENT}), điều kiện lọc chứa \texttt{STDistance()} (như khác rỗng hoặc bị chặn bởi ngưỡng) và mệnh đề \texttt{ORDER BY} sắp xếp tăng dần (\texttt{ASC}) trên chính cột đã đánh chỉ mục~\cite{mslearn_spatial_indexes} (lưu ý: truy vấn lọc theo bán kính $R$ không dùng mẫu \texttt{TOP} này).
-    \item Query Optimizer vẫn quyết định cuối cùng dựa trên ước lượng chi phí, nên đủ điều kiện cú pháp chưa bảo đảm chỉ mục chắc chắn được chọn; khi kiểm thử vẫn phải xem \emph{Execution Plan} để xác nhận~\cite{mslearn_spatial_indexes}.
+    \item Cột không gian phải có Spatial Index tương ứng với kiểu dữ liệu (lưới \texttt{GEOGRAPHY} cho cột \texttt{GEOGRAPHY}, lưới \texttt{GEOMETRY} cho cột \texttt{GEOMETRY}).
+    \item Với kiểu \texttt{GEOGRAPHY}, Spatial Index hỗ trợ \texttt{STIntersects()}, \texttt{STEquals()} và \texttt{STDistance()}; riêng \texttt{STContains()} và \texttt{STWithin()} dùng cho chỉ mục của kiểu \texttt{GEOMETRY}.
+    \item Vị từ nằm trong điều kiện lọc theo dạng so sánh chuẩn với hằng số hoặc biến hợp lệ (chẳng hạn khoảng cách nhỏ hơn hoặc bằng $R$), và hai đối tượng cùng SRID.
+    \item Với mẫu truy vấn láng giềng gần nhất (\emph{nearest-neighbor query}) lấy $k$ điểm gần nhất, SQL Server đòi hỏi kết hợp \texttt{TOP} (không dùng \texttt{PERCENT}), điều kiện lọc chứa \texttt{STDistance()} (như khác rỗng hoặc bị chặn bởi ngưỡng) và mệnh đề \texttt{ORDER BY} sắp xếp tăng dần (\texttt{ASC}) trên chính cột đã đánh chỉ mục (lưu ý: truy vấn lọc theo bán kính $R$ không dùng mẫu \texttt{TOP} này).
+    \item Query Optimizer vẫn quyết định cuối cùng dựa trên ước lượng chi phí, nên đủ điều kiện cú pháp chưa bảo đảm chỉ mục chắc chắn được chọn; khi kiểm thử vẫn phải xem \emph{Execution Plan} để xác nhận.
 \end{enumerate}
 
 % ---------------------------------------------------------------------
@@ -504,13 +504,13 @@ Bảng~\ref{tab:54_comparison} đặt hai hướng tiếp cận cạnh nhau theo
         \toprule
         \textbf{Tiêu chí} & \textbf{Traditional Approach} & \textbf{Spatial Database} \\
         \midrule
-        Biểu diễn dữ liệu & Hai cột số Latitude/Longitude rời nhau~\cite{veness_latlong}. & Kiểu dữ liệu không gian \texttt{GEOGRAPHY}~\cite{mslearn_spatial_data}. \\
-        Tính toán khoảng cách & Tự viết công thức Haversine (mô hình cầu)~\cite{veness_latlong}. & Hàm có sẵn \texttt{STDistance()} (mô hình ellipsoid)~\cite{mslearn_stdistance_geography}. \\
-        Hỗ trợ truy vấn không gian & Tự viết logic hình học trong truy vấn hoặc code ứng dụng~\cite{rigaux2002_spatial_db}. & Có sẵn các vị từ không gian chuẩn~\cite{mslearn_spatial_data}. \\
-        Đánh chỉ mục không gian & Không có chỉ mục không gian riêng ở cách làm cơ bản~\cite{rigaux2002_spatial_db}. & Có Spatial Index dựa trên tessellation~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. \\
-        Giảm tập ứng viên & Có thể tự thêm bước lọc hộp bao (\emph{Bounding Box})~\cite{veness_latlong}. & Primary Filter dùng lưới phân cấp~\cite{mslearn_spatial_indexes}. \\
-        Xác minh chính xác & Tính lại bằng công thức Haversine~\cite{veness_latlong}. & Secondary Filter bằng vị từ không gian chính xác~\cite{mslearn_spatial_indexes}. \\
-        Khả năng mở rộng & Phụ thuộc trực tiếp số bản ghi $N$ phải tính. & Phụ thuộc cấu hình chỉ mục, độ chọn lọc và kế hoạch thực thi~\cite{mslearn_spatial_indexes}. \\
+        Biểu diễn dữ liệu & Hai cột số Latitude/Longitude rời nhau. & Kiểu dữ liệu không gian \texttt{GEOGRAPHY}. \\
+        Tính toán khoảng cách & Tự viết công thức Haversine (mô hình cầu). & Hàm có sẵn \texttt{STDistance()} (mô hình ellipsoid). \\
+        Hỗ trợ truy vấn không gian & Tự viết logic hình học trong truy vấn hoặc code ứng dụng. & Có sẵn các vị từ không gian chuẩn. \\
+        Đánh chỉ mục không gian & Không có chỉ mục không gian riêng ở cách làm cơ bản. & Có Spatial Index dựa trên tessellation. \\
+        Giảm tập ứng viên & Có thể tự thêm bước lọc hộp bao (\emph{Bounding Box}). & Primary Filter dùng lưới phân cấp. \\
+        Xác minh chính xác & Tính lại bằng công thức Haversine. & Secondary Filter bằng vị từ không gian chính xác. \\
+        Khả năng mở rộng & Phụ thuộc trực tiếp số bản ghi $N$ phải tính. & Phụ thuộc cấu hình chỉ mục, độ chọn lọc và kế hoạch thực thi. \\
         \bottomrule
     \end{tabular}
     \caption{So sánh lý thuyết giữa phương pháp tọa độ truyền thống và phương pháp Spatial Database.}
@@ -548,11 +548,11 @@ Bảng~\ref{tab:54_comparison} đặt hai hướng tiếp cận cạnh nhau theo
         \node[cost, below=2pt of t4, text=flowborder] {$T_{\text{product-filter}}$};
         \node[cost, below=2pt of t5, text=flowborder] {$O(J\log J)$};
 
-        % Row 2: Spatial Database + Spatial Index
+        % Row 2: Spatial Database + Spatial Index (5 pure action boxes aligned 1-to-1 with Row 1)
         \node[anchor=east, font=\scriptsize\bfseries, text=sqlkeyword] at (-0.25, -0.60) {C. Spatial\\+ Index};
-        \node[b2, anchor=west] (s1) at (0, -0.60) {Primary Filter\\Spatial Index};
-        \node[b2, right=of s1] (s2) {Tập ứng viên\\$M$ điểm};
-        \node[b2, right=of s2] (s3) {Secondary Filter\\\texttt{STDistance()}\\$\le R$};
+        \node[b2, anchor=west] (s1) at (0, -0.60) {Primary Filter\\Tra ô lưới ($\rightarrow M$)};
+        \node[b2, right=of s1] (s2) {Đọc $M$ điểm \&\\tính \texttt{STDistance()}};
+        \node[b2, right=of s2] (s3) {Secondary Filter\\Lọc $d \le R$ ($\rightarrow K$)};
         \node[bcom, right=of s3] (s4) {Lọc sản phẩm\\($J$ chi nhánh)};
         \node[bcom, right=of s4] (s5) {Sắp xếp theo\\$d$ tăng dần};
         \draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3);
@@ -560,8 +560,8 @@ Bảng~\ref{tab:54_comparison} đặt hai hướng tiếp cận cạnh nhau theo
 
         % Complexity badges BELOW Row 2
         \node[cost, below=2pt of s1, text=sqlkeyword] {$T_{\text{index-search}}^*$};
-        \node[cost, below=2pt of s2, text=sqlbasic!80] {$K \le M \le N$};
-        \node[cost, below=2pt of s3, text=sqlkeyword] {$\approx O(M)^*$};
+        \node[cost, below=2pt of s2, text=sqlkeyword] {$\approx O(M)^*$ ($M \le N$)};
+        \node[cost, below=2pt of s3, text=sqlkeyword] {$O(M)$ so sánh};
         \node[cost, below=2pt of s4, text=flowborder] {$T_{\text{product-filter}}$};
         \node[cost, below=2pt of s5, text=flowborder] {$O(J\log J)$};
 
@@ -573,14 +573,14 @@ Bảng~\ref{tab:54_comparison} đặt hai hướng tiếp cận cạnh nhau theo
 
         % Concise footnote on the bottom-left under s1..s3
         \node[anchor=west, font=\tiny, text=sqlbasic!80] at ($(s1.south west)+(0,-0.62)$)
-            {\textit{$^*$Ghi chú:} $T_{\text{index-search}}$ không mặc định là $O(\log N)$; $O(M)$ là dạng giản lược cho $T_{\text{candidate-verification}}$.};
+            {\textit{$^*$Ghi chú:} $T_{\text{index-search}}$ không mặc định là $O(\log N)$; hai bước trên $M$ ứng viên gộp thành $T_{\text{candidate-verification}} \approx O(M)$.};
     \end{tikzpicture}
     \caption{So sánh pipeline xử lý kèm ký hiệu chi phí lý thuyết từng bước giữa phương pháp truyền thống (A) và Spatial Database có Spatial Index (C).}
     \label{fig:54_comparison_pipeline}
 \end{figure}
 
 \paragraph{Mô hình phân tích độ phức tạp}
-Ta dùng lại bốn ký hiệu từ các mục trên: $N$ là tổng số chi nhánh, $M$ là số ứng viên sau Primary Filter, $K$ là số chi nhánh thật sự nằm trong bán kính $R$, và $J$ là số chi nhánh còn lại sau khi lọc sản phẩm ($J \le K \le M \le N$). Cộng các bước trên Hình~\ref{fig:54_comparison_pipeline}, chi phí của hai hướng được viết thành:
+Ta dùng lại bốn ký hiệu từ các mục trên: $N$ là tổng số chi nhánh, $M$ là số ứng viên sau Primary Filter, $K$ là số chi nhánh thật sự nằm trong bán kính $R$, và $J$ là số chi nhánh còn lại sau khi lọc sản phẩm ($J \le K \le M \le N$). Cộng chi phí từng khối trên Hình~\ref{fig:54_comparison_pipeline}, thời gian thực thi lý thuyết của hai hướng được biểu diễn như sau:
 \begin{equation}
     T_{\text{trad}} = O(N) + T_{\text{product-filter}} + O(J \log J),
     \label{eq:54_cmp_trad}
@@ -589,19 +589,21 @@ Ta dùng lại bốn ký hiệu từ các mục trên: $N$ là tổng số chi n
     T_{\text{spatial}} = T_{\text{index-search}} + T_{\text{candidate-verification}} + T_{\text{product-filter}} + O(J \log J).
     \label{eq:54_cmp_spatial}
 \end{equation}
-Nếu tạm xem chi phí gọi \texttt{STDistance()} cho mỗi ứng viên gần như hằng số, công thức~\eqref{eq:54_cmp_spatial} gọn lại thành:
+Khi xem chi phí đọc và gọi \texttt{STDistance()} trên mỗi ứng viên ở bước xác minh gần như hằng số, công thức~\eqref{eq:54_cmp_spatial} rút gọn thành:
 \begin{equation}
     T_{\text{spatial}} \approx T_{\text{index-search}} + O(M) + T_{\text{product-filter}} + O(J \log J).
     \label{eq:54_cmp_spatial_approx}
 \end{equation}
 
-Ở cách làm truyền thống~\eqref{eq:54_cmp_trad}, toàn bộ phần lọc không gian đều phải đi qua đủ $N$ chi nhánh: đọc hết $N$ bản ghi từ bảng, đổi tọa độ sang radian và tính khoảng cách Haversine cho từng dòng, rồi mới so sánh $d_i \le R$. Vấn đề không nằm ở việc $O(N)$ nghe có vẻ chậm trên giấy, mà ở chỗ hệ thống đang tốn CPU cho những phép lượng giác và căn bậc hai ($\sin, \cos, \operatorname{atan2}, \sqrt{\cdot}$) ngay cả với những chi nhánh ở rất xa người dùng~\cite{veness_latlong}. Khi số chi nhánh tăng gấp 10 lần, cả lượng dữ liệu phải quét lẫn khối lượng phép tính lượng giác đều tăng gần như tương ứng, khiến thời gian phản hồi dễ đội lên nếu dữ liệu lớn dần.
+Đối chiếu các thành phần trong~\eqref{eq:54_cmp_trad}--\eqref{eq:54_cmp_spatial_approx} với 5 bước trên Hình~\ref{fig:54_comparison_pipeline}:
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Lọc vị trí ở cách truyền thống --- $O(N)$:} Toàn bộ phần lọc không gian đi qua đủ $N$ chi nhánh: đọc $N$ bản ghi, đổi tọa độ sang radian, tính Haversine qua các hàm lượng giác và căn bậc hai ($\sin, \cos, \operatorname{atan2}, \sqrt{\cdot}$), rồi mới so sánh $d_i \le R$. Vấn đề là hệ thống tốn nhiều phép tính lượng giác ngay cả cho những chi nhánh ở rất xa, nên khi $N$ tăng thì tải CPU cũng tăng tuyến tính theo.
+    \item \textbf{Primary Filter ở Spatial Index --- $T_{\text{index-search}}$:} Thay vì quét mọi dòng, SQL Server quy vùng bán kính $R$ thành các ô lưới giao cắt rồi tra mã ô trong cây B-tree nội bộ để lấy $M$ ứng viên~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. Không nên gán cứng bước này bằng $O(\log N)$ như tìm kiếm trên B-tree thông thường, vì chi phí còn phụ thuộc số ô chạm vùng tìm kiếm và mức độ dồn tụ của chi nhánh; bán kính rộng hoặc nhiều chi nhánh dồn về vài ô trung tâm sẽ kéo tập $M$ phình to.
+    \item \textbf{Secondary Filter trên $M$ ứng viên --- $T_{\text{candidate-verification}} \approx O(M)$:} Tương ứng hai khối giữa của hàng C, bước này đọc dữ liệu của $M$ ứng viên từ bảng gốc, tính \texttt{STDistance()} và lọc $d \le R$ để loại dương tính giả, giữ lại đúng $K$ chi nhánh. Dạng $O(M)$ trong~\eqref{eq:54_cmp_spatial_approx} cho thấy rõ chỉ mục chỉ phát huy tác dụng khi thu hẹp được phần lớn bảng gốc ($M \ll N$); nếu $M \approx N$, truy vấn vừa phải kiểm tra gần như toàn bộ bảng vừa gánh thêm công tra chỉ mục.
+    \item \textbf{Hai bước cuối dùng chung --- $T_{\text{product-filter}} + O(J \log J)$:} Cả hai hướng đều bắt đầu hai bước này từ cùng tập $K$ chi nhánh trong bán kính $R$. Nếu bỏ qua bước lọc món, ta có $T_{\text{product-filter}} = 0$ và $J = K$; ngược lại, khi lọc món cần chi phí $T_{\text{product-filter}}$ (chỉ gần $O(K)$ nếu mỗi cặp chi nhánh--sản phẩm tra qua chỉ mục quan hệ thay vì quét bảng) rồi tốn thêm $O(J \log J)$ để sắp xếp. Vì thế, lợi ích của Spatial Index nằm ở đoạn đầu truy vấn; khi $K$ lớn, thời gian lọc sản phẩm và sắp xếp có thể làm mờ chênh lệch ở bước lọc vị trí.
+\end{itemize}
 
-Cách dùng Spatial Database~\eqref{eq:54_cmp_spatial} cố gắng cắt bỏ phần tính thừa đó bằng cách tách việc lọc vị trí thành hai bước. Ở bước đầu ($T_{\text{index-search}}$), thay vì chạm vào từng chi nhánh, SQL Server phủ lưới lên vùng tròn bán kính $R$ để tìm danh sách ô giao cắt, rồi tra mã ô trong cây B-tree nội bộ của Spatial Index để lấy ra $M$ ứng viên~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. Nhiều tài liệu hay nhầm bước này luôn là $O(\log N)$ giống tìm kiếm nhị phân trên B-tree thường, nhưng thực tế chi phí còn tùy vào số ô mà vòng tròn bán kính $R$ chạm tới và mật độ chi nhánh trong từng ô. Nếu người dùng tìm bán kính rất rộng hoặc hàng nghìn chi nhánh đều dồn về vài ô quanh trung tâm thành phố, SQL Server vẫn phải duyệt nhiều đoạn lá trong chỉ mục và trả về một tập $M$ rất lớn.
-
-Sau khi có $M$ ứng viên, bước lọc thứ cấp ($T_{\text{candidate-verification}}$) mới chạy \texttt{STDistance()} $\le R$ để loại các điểm dương tính giả nằm ở góc ô nhưng thực tế xa hơn $R$, giữ lại đúng $K$ chi nhánh~\cite{mslearn_spatial_indexes}. Viết gọn thành $O(M)$ như ở~\eqref{eq:54_cmp_spatial_approx} giúp thấy rõ một đánh đổi rất quan trọng: Spatial Index chỉ thật sự đáng giá khi $M$ nhỏ hơn hẳn $N$. Nếu mật độ lưới thô hoặc bán kính tìm kiếm rộng khiến $M \approx N$, truy vấn chẳng tiết kiệm được bao nhiêu phép đo khoảng cách mà lại gánh thêm tiền đọc chỉ mục cộng chi phí tra ngược dữ liệu chi nhánh từ bảng gốc~\cite{mslearn_spatial_indexes}. Ngoài ra, phép tính trắc địa trên ellipsoid của \texttt{STDistance()} cũng có chi phí xử lý riêng trên mỗi ứng viên nên độ chênh thực tế giữa $N$ lần Haversine và $M$ lần \texttt{STDistance()} phải đo mới biết rõ.
-
-Hai phần cuối ($T_{\text{product-filter}}$ và $O(J \log J)$) giống hệt nhau ở cả hai hướng vì cùng bắt đầu từ $K$ chi nhánh lọt vào bán kính $R$. Đây là lý do Spatial Index không tự động làm toàn bộ truy vấn nhanh gấp nhiều lần trong mọi tình huống: nếu $K$ lớn, bước đối chiếu trạng thái bán sản phẩm trên bảng quan hệ có thể ngốn phần lớn thời gian (chỉ gần mức $O(K)$ khi từng lần tra cặp chi nhánh--sản phẩm đi thẳng qua chỉ mục quan hệ thay vì quét bảng), tiếp đó vẫn phải tốn $O(J \log J)$ để sắp xếp $J$ chi nhánh phù hợp theo khoảng cách tăng dần. Nói cách khác, giá trị thật của Spatial Index nằm ở đoạn đầu của truy vấn, còn hiệu quả cuối cùng phụ thuộc vào việc thu hẹp $N \to M$ có đủ lớn để bù lại chi phí dùng chỉ mục và không bị che lấp bởi phần lọc món, sắp xếp phía sau hay không.
+Nhìn tổng thể, bài toán đánh đổi không chỉ nằm ở số lần tính khoảng cách ($N$ lần Haversine so với $M$ lần \texttt{STDistance()}). Để phương án Spatial Index nhanh hơn trên thực tế, phần CPU tiết kiệm được nhờ bỏ qua $(N - M)$ chi nhánh xa phải đủ lớn để bù cho toàn bộ chi phí phụ trợ phát sinh thêm gồm: tra lưới trong chỉ mục ($T_{\text{index-search}}$), đọc ngẫu nhiên $M$ dòng từ bảng gốc (\emph{key/RID lookup}) và chi phí tính trắc địa trên ellipsoid của \texttt{STDistance()}. Mức chênh lệch cuối cùng giữa các yếu tố này cần được kiểm chứng bằng thực nghiệm.
 
 \paragraph{Khi nào Spatial Database có tiềm năng tốt hơn?}
-So sánh~\eqref{eq:54_cmp_trad}--\eqref{eq:54_cmp_spatial_approx} cho thấy Spatial Database kèm Spatial Index thường có lợi thế hơn khi $N$ đủ lớn, bán kính $R$ nhỏ so với vùng phân bố chi nhánh, lưới chỉ mục loại được nhiều điểm để giữ $M \ll N$, dữ liệu không dồn quá dày vào ít ô, và câu truy vấn dùng đúng dạng vị từ hỗ trợ chỉ mục~\cite{mslearn_spatial_indexes,fang2008_spatial_indexing}. Ngược lại, nếu bảng nhỏ, bán kính rộng khiến $M \approx N$, hoặc công tra chỉ mục lớn hơn phần tiết kiệm ở bước tính khoảng cách, thì cách dùng chỉ mục có thể không nhanh hơn bao nhiêu, thậm chí chậm hơn. Vì vậy chưa thể kết luận phương án nào nhanh hơn chỉ từ lý thuyết; kết quả còn phải chờ đo kiểm thực tế ở mục 5.6.
+So sánh~\eqref{eq:54_cmp_trad}--\eqref{eq:54_cmp_spatial_approx} cho thấy Spatial Database kèm Spatial Index thường có lợi thế hơn khi $N$ đủ lớn, bán kính $R$ nhỏ so với vùng phân bố chi nhánh, lưới chỉ mục loại được nhiều điểm để giữ $M \ll N$, dữ liệu không dồn quá dày vào ít ô, và câu truy vấn dùng đúng dạng vị từ hỗ trợ chỉ mục. Ngược lại, nếu bảng nhỏ, bán kính rộng khiến $M \approx N$, hoặc công tra chỉ mục lớn hơn phần tiết kiệm ở bước tính khoảng cách, thì cách dùng chỉ mục có thể không nhanh hơn bao nhiêu, thậm chí chậm hơn. Vì vậy chưa thể kết luận phương án nào nhanh hơn chỉ từ lý thuyết; kết quả còn phải chờ đo kiểm thực tế ở mục 5.6.
