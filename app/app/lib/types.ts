@@ -240,7 +240,7 @@ export interface NearbyBranchesResponse {
   branches: NearbyBranch[];
   excluded: ExcludedBranch[];
   meta: {
-    mode: 'mock' | 'sql';
+    mode: 'sql';
     elapsedMs: number;
     sql: string;
     totalMatched: number;

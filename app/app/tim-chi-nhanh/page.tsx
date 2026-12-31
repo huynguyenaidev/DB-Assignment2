@@ -11,7 +11,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { useDb } from '../lib/DbContext';
-import { MOCK_FALLBACK_PRODUCTS, PRESET_LOCATIONS } from '../lib/mockSpatialBranches';
+import { PRESET_LOCATIONS } from '../lib/presetLocations';
 import { ExcludedBranch, NearbyBranch, NearbyBranchesResponse } from '../lib/types';
 
 const BranchMap = dynamic(() => import('../components/BranchMap'), {
@@ -94,27 +94,16 @@ export default function TimChiNhanhPage() {
 
   const requestSeqRef = useRef(0);
 
-  // Dùng danh sách sản phẩm thật từ DbContext; nếu chưa bật SQL Server thì fallback về danh sách khớp 02_seed_data.sql
   const groupedProducts = useMemo(() => {
     const danhMucMap = new Map(danhMucs.map((dm) => [dm.MaDanhMuc, dm.TenDanhMuc]));
-    const items: ProductOption[] =
-      sanPhams.length > 0
-        ? sanPhams.map((sp) => ({
-            value: `${sp.MaSanPham}__${sp.size}`,
-            MaSanPham: sp.MaSanPham,
-            size: sp.size,
-            TenSanPham: sp.TenSanPham,
-            MaDanhMuc: sp.MaDanhMuc,
-            TenDanhMuc: danhMucMap.get(sp.MaDanhMuc) ?? sp.MaDanhMuc,
-          }))
-        : MOCK_FALLBACK_PRODUCTS.map((p) => ({
-            value: `${p.MaSanPham}__${p.size}`,
-            MaSanPham: p.MaSanPham,
-            size: p.size,
-            TenSanPham: p.TenSanPham,
-            MaDanhMuc: p.MaDanhMuc,
-            TenDanhMuc: p.TenDanhMuc,
-          }));
+    const items: ProductOption[] = sanPhams.map((sp) => ({
+      value: `${sp.MaSanPham}__${sp.size}`,
+      MaSanPham: sp.MaSanPham,
+      size: sp.size,
+      TenSanPham: sp.TenSanPham,
+      MaDanhMuc: sp.MaDanhMuc,
+      TenDanhMuc: danhMucMap.get(sp.MaDanhMuc) ?? sp.MaDanhMuc,
+    }));
 
     const groups = new Map<string, { label: string; items: ProductOption[] }>();
     for (const item of items) {

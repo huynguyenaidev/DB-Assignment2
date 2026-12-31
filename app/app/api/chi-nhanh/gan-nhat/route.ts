@@ -1,14 +1,6 @@
 import { NextRequest, NextResponse, connection } from 'next/server';
 import { getPool, sql, sqlErrorResponse } from '@/app/lib/db';
-import { queryMockNearbyBranches } from '@/app/lib/mockSpatialBranches';
 import { ExcludedBranch, NearbyBranch } from '@/app/lib/types';
-
-/**
- * Cờ chuyển đổi Mock <-> SQL Server thật.
- * Mặc định false để gọi trực tiếp dbo.sp_TimChiNhanhGanNhat (yêu cầu đã chạy
- * database/sql/demo_nearest_shop/01..04). Đổi sang true nếu muốn demo thuần mock.
- */
-const USE_MOCK_SPATIAL = false;
 
 interface SpatialBranchRow extends NearbyBranch {
   LyDoLoai: ExcludedBranch['LyDoLoai'] | null;
@@ -68,23 +60,6 @@ export async function GET(req: NextRequest) {
       },
       { status: 400 }
     );
-  }
-
-  if (USE_MOCK_SPATIAL) {
-    const data = queryMockNearbyBranches({
-      lat,
-      lng,
-      radiusKm,
-      maSanPham: rawMaSanPham,
-      size: rawSize,
-      onlyOpen,
-      showExcluded,
-    });
-
-    return NextResponse.json({
-      ok: true,
-      data,
-    });
   }
 
   try {

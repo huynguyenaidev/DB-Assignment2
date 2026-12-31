@@ -652,9 +652,7 @@ export function DbProvider({ children }: { children: React.ReactNode }) {
         if (parsed.ok && parsed.data) {
           pushLog(
             'SPATIAL_EXT',
-            parsed.data.meta.mode === 'mock'
-              ? 'EXEC dbo.sp_TimChiNhanhGanNhat [MOCK]'
-              : 'EXEC dbo.sp_TimChiNhanhGanNhat',
+            'EXEC dbo.sp_TimChiNhanhGanNhat',
             `${parsed.data.meta.sql} -> ${parsed.data.meta.totalMatched} phù hợp, ${parsed.data.meta.totalExcluded} bị loại (${parsed.data.meta.elapsedMs}ms)`
           );
         }

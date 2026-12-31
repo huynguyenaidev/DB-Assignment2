@@ -2,3 +2,84 @@
 % Demo và test
 % =====================================================================
 \subsection{Demo và test}\label{sec:5_demo_test}
+
+Phần này trình bày việc tích hợp màn hình tìm chi nhánh gần nhất vào ứng dụng web, luồng tương tác giữa Frontend, Backend API và SQL Server, cùng kết quả kiểm thử tự động cho các thành phần SQL mở rộng.
+
+% ---------------------------------------------------------------------
+\vspace{-2.8ex}
+\reportitem{a. Công nghệ bổ sung và kiến trúc tích hợp}
+
+Chức năng tìm chi nhánh mở rộng ứng dụng theo đúng mô hình 3 tầng hiện có:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Frontend (\texttt{/tim-chi-nhanh}):} Tích hợp bản đồ \textbf{Leaflet} với nền \textbf{OpenStreetMap}, gắn lên thanh điều hướng và đồng bộ lịch sử truy vấn vào hộp thoại \textit{SQL Log}.
+    \item \textbf{Backend API (\texttt{GET /api/\allowbreak{}chi-nhanh/\allowbreak{}gan-nhat}):} Kiểm tra tham số đầu vào, gọi thủ tục \texttt{dbo.sp\_\allowbreak{}TimChiNhanhGanNhat} cùng tham số \texttt{OUTPUT @SoChiNhanhBiLoai}, tách nhóm phù hợp/bị loại và ánh xạ mã lỗi SQL về HTTP~\texttt{400}.
+    \item \textbf{Liên kết đặt hàng:} Chọn \textit{Đặt hàng} ở chi nhánh đang mở sẽ chuyển sang \texttt{/dat-hang} với chi nhánh tương ứng được chọn sẵn.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\vspace{-3.8ex}
+\reportitem{b. Màn hình: Tìm chi nhánh gần nhất (\texttt{/tim-chi-nhanh})}
+
+\paragraph{Mô tả màn hình và chức năng:}
+Màn hình hiện thực đặc tả \textbf{UC-EXT-01} ở mục~\ref{sec:5_use_case} với các nhóm chức năng chính:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Chọn vị trí tìm kiếm:} Hỗ trợ định vị trình duyệt, chọn khu vực gợi ý, nhập tọa độ thủ công hoặc chọn/kéo thả trực tiếp trên bản đồ.
+    \item \textbf{Bộ lọc tìm kiếm:} Cho phép tùy chỉnh bán kính (tối đa $30\text{ km}$), lọc theo sản phẩm và kích cỡ còn bán, lọc chi nhánh đang mở bán, đang trong giờ mở cửa, và bật/tắt hiển thị các chi nhánh bị loại (vẫn hiển thị tổng số quán bị loại qua tham số \texttt{OUTPUT}).
+    \item \textbf{Hiển thị kết quả \& đồng bộ bản đồ:} Danh sách xếp hạng từ gần đến xa kèm khoảng cách, thông tin liên hệ, nút \textit{Đặt hàng} (chỉ mở cho quán đang hoạt động) và mục chi nhánh bị loại kèm lý do. Bản đồ hiển thị vòng tròn bán kính, phân loại ghim theo trạng thái và đồng bộ hai chiều với danh sách.
+    \item \textbf{Xử lý ngoại lệ:} Hiển thị thông báo khi tham số không hợp lệ và cung cấp thao tác mở rộng bán kính hoặc bỏ lọc món khi không tìm thấy kết quả phù hợp.
+\end{itemize}
+
+\reportscreenshot{Graphics/extras/part5_web_default.png}{Giao diện màn hình Tìm chi nhánh gần nhất ở trạng thái mặc định (bán kính 5~km, không lọc món)}
+
+\reportscreenshot{Graphics/extras/part5_web_filter_excluded.png}{Demo lọc theo sản phẩm \textit{Matcha Latte Kem Sữa (M)} trong bán kính 10~km, bật hiển thị chi nhánh bị loại và đồng bộ popup trên bản đồ}
+
+\reportscreenshot{Graphics/extras/part5_web_sqllog.png}{Hộp thoại \textit{SQL Log} ghi nhận câu lệnh \texttt{EXEC dbo.sp\_TimChiNhanhGanNhat} và kết quả trả về}
+
+\paragraph{Sequence Diagram minh họa luồng tương tác giữa FE, BE và Database:}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth,keepaspectratio]{Graphics/extras/part5-screen-d-sequence.png}
+    \caption{Sequence Diagram minh họa luồng tương tác của màn hình Tìm chi nhánh gần nhất}
+    \label{fig:part5-screen-d}
+\end{figure}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Sử dụng thủ tục:} \texttt{dbo.sp\_\allowbreak{}TimChiNhanhGanNhat} (mục~\ref{sec:5_sql_analysis}.d).
+    \item \textbf{Sử dụng hàm:} Không có (dùng trực tiếp phương thức không gian của kiểu \texttt{GEOGRAPHY}).
+    \item \textbf{Liên quan đến trigger:} Không kích hoạt trực tiếp (màn hình chỉ truy vấn đọc; trigger \texttt{dbo.trg\_\allowbreak{}ChiNhanh\_\allowbreak{}SyncViTri} ở mục~\ref{sec:5_sql_analysis}.e hoạt động ở tầng CSDL khi thêm/cập nhật tọa độ chi nhánh).
+    \item \textbf{Liên quan đến chỉ mục \& ràng buộc:} \texttt{SIX\_\allowbreak{}ChiNhanh\_\allowbreak{}ViTri} (mục~\ref{sec:5_sql_analysis}.c) và \texttt{CK\_\allowbreak{}ChiNhanh\_\allowbreak{}ViTri} (mục~\ref{sec:5_sql_analysis}.a).
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\vspace{-3.8ex}
+\reportitem{c. Kiểm thử chức năng và toàn vẹn dữ liệu SQL}
+
+Bộ kiểm thử tự động gồm 20 nhóm ca kiểm thử (\texttt{PASS [00]}--\texttt{[19]}), sử dụng giao tác hoàn tác (\texttt{ROLLBACK}) cho các ca chèn/sửa tạm nhằm giữ nguyên dữ liệu mẫu, bao phủ 5 nhóm trọng tâm:
+
+\begingroup
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{longtable}{@{}p{0.14\linewidth}p{0.28\linewidth}p{0.52\linewidth}@{}}
+\caption{Tóm tắt các nhóm ca kiểm thử tự động cho phần mở rộng không gian}\label{tab:part5-sql-tests}\\
+\toprule
+\textbf{Nhóm ca} & \textbf{Hạng mục kiểm thử} & \textbf{Nội dung kiểm chứng chính} \\
+\midrule
+\endfirsthead
+\multicolumn{3}{c}{\textit{(Tiếp theo Bảng~\ref{tab:part5-sql-tests})}} \\
+\toprule
+\textbf{Nhóm ca} & \textbf{Hạng mục kiểm thử} & \textbf{Nội dung kiểm chứng chính} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{[00], [17], [18]} & Dữ liệu mẫu, chỉ mục \& ràng buộc & Đủ 8 chi nhánh khớp tọa độ SRID~4326; tồn tại \texttt{SIX\_ChiNhanh\_ViTri}; \texttt{CK\_ChiNhanh\_ViTri} chặn SRID sai (lỗi \texttt{547}). \\
+\texttt{[01]--[07], [11]} & Lọc không gian, món \& \texttt{OUTPUT} & Đúng khoảng cách, định dạng giờ, lọc món/trạng thái mở bán, chuẩn hóa khoảng trắng; giữ đúng số đếm \texttt{@SoChiNhanhBiLoai} kể cả khi ẩn quán bị loại. \\
+\texttt{[08]--[10], [12], [13]} & Trường hợp biên \& sắp xếp & Đúng biên bán kính ($R$ chính xác, tối đa $30\text{ km}$), tọa độ cực biên, loại \texttt{ViTri NULL}, nhóm phù hợp trước nhóm bị loại và tăng dần khoảng cách. \\
+\texttt{[14]--[16]} & Kiểm tra lỗi \& giờ mở cửa & Phát sinh đúng mã lỗi \texttt{50101}--\texttt{50105} với tham số sai; lọc đúng biên giờ mở/đóng và thứ tự ưu tiên \texttt{LyDoLoai}. \\
+\texttt{[19]} & Trigger đồng bộ tọa độ & \texttt{trg\_ChiNhanh\_SyncViTri} tự đồng bộ \texttt{ViTri} khi thêm/sửa/xóa tọa độ; tọa độ ngoài miền bị ràng buộc chặn (lỗi \texttt{547}). \\
+\end{longtable}
+\endgroup
+
+Toàn bộ 20 nhóm ca kiểm thử đều vượt qua trên SQL Server 2022:
+
+\reportscreenshot{Graphics/extras/part5_test.png}{Kết quả thực thi bộ kiểm thử tự động trên SSMS (20/20 nhóm ca đạt \texttt{PASS})}
