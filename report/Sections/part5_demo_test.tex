@@ -11,7 +11,7 @@ Phần này trình bày việc tích hợp màn hình tìm chi nhánh gần nh�
 
 Chức năng tìm chi nhánh mở rộng ứng dụng theo đúng mô hình 3 tầng hiện có:
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt]
-    \item \textbf{Frontend (\texttt{/tim-chi-nhanh}):} Tích hợp bản đồ \textbf{Leaflet} với nền \textbf{OpenStreetMap}, gắn lên thanh điều hướng và đồng bộ lịch sử truy vấn vào hộp thoại \textit{SQL Log}.
+    \item \textbf{Frontend (\texttt{/tim-chi-nhanh}):} Tích hợp bản đồ \textbf{Leaflet} với nền \textbf{OpenStreetMap}, gắn lên thanh điều hướng và đồng bộ lịch sử truy vấn vào hộp thoại \textit{SQL Log}. Nhóm chọn cặp công nghệ này vì gọn nhẹ, mã nguồn mở, không cần API key hay chi phí sử dụng như các dịch vụ bản đồ thương mại, đồng thời hỗ trợ sẵn vẽ vòng tròn bán kính, ghim phân loại trạng thái và popup tương tác trực tiếp theo hệ tọa độ WGS~84 từ SQL Server.
     \item \textbf{Backend API (\texttt{GET /api/\allowbreak{}chi-nhanh/\allowbreak{}gan-nhat}):} Kiểm tra tham số đầu vào, gọi thủ tục \texttt{dbo.sp\_\allowbreak{}TimChiNhanhGanNhat} cùng tham số \texttt{OUTPUT @SoChiNhanhBiLoai}, tách nhóm phù hợp/bị loại và ánh xạ mã lỗi SQL về HTTP~\texttt{400}.
     \item \textbf{Liên kết đặt hàng:} Chọn \textit{Đặt hàng} ở chi nhánh đang mở sẽ chuyển sang \texttt{/dat-hang} với chi nhánh tương ứng được chọn sẵn.
 \end{itemize}
@@ -83,3 +83,36 @@ Bộ kiểm thử tự động gồm 20 nhóm ca kiểm thử (\texttt{PASS [00]
 Toàn bộ 20 nhóm ca kiểm thử đều vượt qua trên SQL Server 2022:
 
 \reportscreenshot{Graphics/extras/part5_test.png}{Kết quả thực thi bộ kiểm thử tự động trên SSMS (20/20 nhóm ca đạt \texttt{PASS})}
+
+% ---------------------------------------------------------------------
+\vspace{-2.8ex}
+\reportitem{d. Đo kiểm hiệu năng thực nghiệm}
+
+Để kiểm chứng đánh giá lý thuyết ở mục~\ref{sec:5_spatial_theory}, nhóm thực nghiệm trên bảng giả lập độc lập \texttt{dbo.ChiNhanhBenchmark} gồm \textbf{200.000 điểm} phân bố trên phạm vi Việt Nam (kèm Spatial Index \texttt{GEOGRAPHY\_AUTO\_GRID}), đo đơn luồng (\texttt{MAXDOP 1}) với cùng tâm tìm kiếm và bán kính $R = 10\text{ km}$ trên SQL Server:
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{@{}p{0.34\linewidth}rrrr@{}}
+        \toprule
+        \textbf{Phương án truy vấn} & \textbf{Số dòng} & \textbf{Logical reads (bảng / chỉ mục)} & \textbf{CPU (ms)} & \textbf{Elapsed (ms)} \\
+        \midrule
+        \textbf{[A]} Haversine trên \texttt{(ViDo, KinhDo)} & 1 & 2.642 / 0 & 844 & 840 \\
+        \textbf{[B]} \texttt{STDistance()} không Spatial Index & 1 & 2.642 / 0 & 265 & 262 \\
+        \textbf{[C]} \texttt{STDistance()} có Spatial Index & 1 & 4 / 3.633 & 47 & 49 \\
+        \textbf{[D]} Spatial k-NN (\texttt{TOP 5} gần nhất) & 5 & 7.567 / 19.217 & 313 & 336 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Kết quả đo kiểm hiệu năng giữa Haversine và Spatial Database trên 200.000 điểm ($R = 10\text{ km}$, \texttt{MAXDOP 1})}
+    \label{tab:part5-benchmark}
+\end{table}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Hiệu quả lọc theo bán kính ([A], [B] so với [C]):} Cùng trả về đúng 1 chi nhánh tại tâm, \texttt{STDistance()} không chỉ mục ([B]) nhanh hơn Haversine ([A]) khoảng \textbf{3,2 lần} dù cùng quét 2.642 trang bảng gốc. Khi dùng Spatial Index ([C]), số trang đọc trên bảng gốc giảm từ 2.642 xuống còn \textbf{4 trang}, giúp thời gian CPU giảm còn \textbf{47~ms} (nhanh hơn khoảng \textbf{18 lần} so với Haversine và \textbf{5,6 lần} so với không chỉ mục).
+    \item \textbf{Đánh đổi chi phí ở truy vấn k-NN ([D]):} Do 4 chi nhánh kế tiếp nằm cách tâm khoảng $20{,}2\text{ km}$, truy vấn \texttt{TOP 5} phải mở rộng tìm kiếm qua nhiều ô lưới hơn (19.217 logical reads trên bảng chỉ mục nội bộ và 7.567 trên bảng gốc), mất \textbf{313~ms} CPU. Điều này khớp với phân tích ở mục~\ref{sec:5_spatial_theory}: Spatial Index phát huy ưu thế rõ rệt khi truy vấn có độ chọn lọc cao ($M \ll N$), ngược lại chi phí tra chỉ mục và đọc ngược bảng gốc sẽ tăng khi vùng tìm kiếm mở rộng.
+\end{itemize}
+
+\reportscreenshot{Graphics/extras/part5_benchmark_messages.png}{Thông số \texttt{STATISTICS IO} và \texttt{STATISTICS TIME} của 4 truy vấn đối chứng trên SSMS}
+
+\reportscreenshot{Graphics/extras/part5_benchmark_results.png}{Tập kết quả trả về đồng nhất của 3 truy vấn lọc bán kính 10~km ([A]--[C]) và truy vấn \texttt{TOP 5} gần nhất ([D])}

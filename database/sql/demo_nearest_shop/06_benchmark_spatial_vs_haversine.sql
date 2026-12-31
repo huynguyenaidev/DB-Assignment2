@@ -25,9 +25,15 @@ GO
 --    Nếu bảng cũ tồn tại với số dòng khác 200.000 thì tự động tạo lại.
 DECLARE @TargetRows INT = 200000;
 IF OBJECT_ID(N'dbo.ChiNhanhBenchmark', N'U') IS NOT NULL
-   AND (SELECT COUNT(*) FROM dbo.ChiNhanhBenchmark) <> @TargetRows
 BEGIN
-    DROP TABLE dbo.ChiNhanhBenchmark;
+    DECLARE @CurrentRows BIGINT;
+    SELECT @CurrentRows = SUM(row_count)
+    FROM sys.dm_db_partition_stats
+    WHERE object_id = OBJECT_ID(N'dbo.ChiNhanhBenchmark')
+      AND index_id IN (0, 1);
+
+    IF ISNULL(@CurrentRows, 0) <> @TargetRows
+        DROP TABLE dbo.ChiNhanhBenchmark;
 END
 GO
 
@@ -184,6 +190,5 @@ SET STATISTICS IO OFF;
 SET STATISTICS TIME OFF;
 GO
 
--- Tùy chọn: bỏ comment dòng dưới để xóa bảng benchmark sau khi đo xong
--- DROP TABLE IF EXISTS dbo.ChiNhanhBenchmark;
--- GO
+DROP TABLE IF EXISTS dbo.ChiNhanhBenchmark;
+GO
