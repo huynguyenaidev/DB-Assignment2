@@ -1,10 +1,20 @@
 % =====================================================================
-% 5.3 User story và Use case: Tìm chi nhánh gần vị trí được chọn
+% User story và Use case: Tìm chi nhánh gần vị trí được chọn
 % =====================================================================
-\subsection{User story và Use case: Tìm chi nhánh gần vị trí được chọn}
-\begin{quote}
-Với vai trò là khách hàng, tôi muốn tìm các chi nhánh gần vị trí mình chọn và có thể lọc theo sản phẩm, kích cỡ nếu cần, để nhanh chóng chọn được cửa hàng phù hợp và bắt đầu đặt hàng.
-\end{quote}
+\subsection{User story và Use case: Tìm chi nhánh gần vị trí được chọn}\label{sec:5_use_case}
+Để đáp ứng nhu cầu trên mà không làm xáo trộn luồng đặt hàng hiện có, chức năng tìm chi nhánh được xây dựng dựa trên dữ liệu sẵn có của hệ thống gồm vị trí địa lý, trạng thái mở bán, khung giờ hoạt động của từng chi nhánh và tình trạng phục vụ món theo kích cỡ, kết hợp với tọa độ tâm và bán kính do khách hàng chọn trên bản đồ. Về tổng thể, luồng xử lý đi qua bốn chặng: tiếp nhận vị trí cùng bộ lọc, khoanh vùng các chi nhánh nằm trong bán kính, đối chiếu điều kiện hoạt động và món ăn để phân loại kết quả, rồi sắp xếp theo khoảng cách tăng dần để người dùng xem thông tin hoặc chuyển sang đặt hàng. Việc lọc theo bán kính trước giúp cố định tập quán thực sự ở gần khách hàng, đồng thời việc tách riêng nhóm chi nhánh bị loại trong bán kính (kèm lý do cụ thể) giúp người dùng hiểu rõ vì sao một quán ở gần vẫn chưa thể đặt hàng thay vì biến mất hoàn toàn trên bản đồ. Từ góc độ trải nghiệm người dùng, yêu cầu cốt lõi của chức năng được tóm tắt qua User story dưới đây và đặc tả chi tiết trong Bảng~\ref{tab:uc-ext-01}:
+
+\begin{tcolorbox}[
+    enhanced,
+    colback=sqlbg,
+    colframe=sqlborder,
+    boxrule=0.4pt,
+    borderline west={2.5pt}{0pt}{placeholderborder},
+    arc=2pt,
+    top=6pt, bottom=6pt, left=10pt, right=10pt
+]
+\textbf{User story:} \textit{``Với vai trò là khách hàng, tôi muốn tìm các chi nhánh gần vị trí mình chọn và có thể lọc theo sản phẩm, kích cỡ nếu cần, để nhanh chóng chọn được cửa hàng phù hợp và bắt đầu đặt hàng.''}
+\end{tcolorbox}
 
 \begingroup
 \small

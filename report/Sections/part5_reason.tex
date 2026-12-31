@@ -1,7 +1,7 @@
 % =====================================================================
-% 5.1 Lý do chọn đề tài
+% Lý do chọn đề tài
 % =====================================================================
-\subsection{Lý do chọn đề tài}
+\subsection{Lý do chọn đề tài}\label{sec:5_reason}
 Đối với một chuỗi quán cà phê có nhiều chi nhánh phân bố rải rác ở nhiều khu vực, khách hàng thường gặp khó khăn khi muốn xác định cửa hàng gần vị trí của mình nhất, nhất là khi cần tìm nhanh theo bán kính hoặc kiểm tra chi nhánh còn phục vụ món mong muốn hay không. Nếu phải tra cứu địa chỉ thủ công và tự ước lượng khoảng cách, việc chọn quán để đặt hàng sẽ thiếu trực quan và mất nhiều thời gian. Vì vậy, việc bổ sung chức năng tìm chi nhánh theo vị trí giúp người dùng quan sát các cửa hàng trong phạm vi lựa chọn trên bản đồ lẫn danh sách sắp xếp từ gần đến xa, xem nhanh thông tin hoạt động và chuyển ngay sang bước đặt hàng.
 
 Ở góc độ sử dụng, khách hàng có thể tìm các chi nhánh gần nhất (mặc định đang mở bán) mà không cần lọc theo món, hoặc chọn thêm sản phẩm và kích cỡ cụ thể để thu hẹp kết quả về những nơi còn bán món đó. Về mặt kỹ thuật, bài toán tìm kiếm theo khoảng cách địa lý cũng là cơ sở để ứng dụng cơ sở dữ liệu không gian (\textit{Spatial Database}) với kiểu dữ liệu và chỉ mục không gian chuyên dụng trong hệ quản trị cơ sở dữ liệu, thay cho cách tự tính khoảng cách trên các cột tọa độ số rời và tạo nền tảng so sánh hiệu năng ở các phần tiếp theo.
