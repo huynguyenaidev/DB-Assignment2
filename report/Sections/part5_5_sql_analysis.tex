@@ -1,61 +1,607 @@
 % =====================================================================
 % 5.5 Phân tích SQL
+% Nguồn SQL: database/sql/demo_nearest_shop/01..05
 % =====================================================================
 \subsection{Phân tích SQL}
 
-Phần mở rộng được tổ chức thành bốn script độc lập trong thư mục \texttt{database/sql/demo\_nearest\_shop/} nhằm không chỉnh sửa ba script khởi tạo chính (\texttt{01\_create\_table.sql}, \texttt{02\_seed\_data.sql}, \texttt{03\_create\_index.sql}): bổ sung cột không gian, nạp dữ liệu tọa độ và chi nhánh mở rộng, tạo chỉ mục không gian và định nghĩa thủ tục \texttt{dbo.sp\_TimChiNhanhGanNhat}. Tất cả script đều đảm bảo tính lũy đẳng (idempotent) khi chạy lại.
+ Trong phần này, nhóm giải thích về mã SQL sử dụng, thiết kế từng đối tượng và kết quả thực thi. Để không ảnh hưởng tới các script cũ, phần mở rộng đã được tách riêng thành thư mục \href{\detokenize{../database/sql/demo_nearest_shop/}}{\texttt{database/\allowbreak{}sql/\allowbreak{}demo\_nearest\_shop/}}, giữ nguyên các script khởi tạo khác.
 
-\subsubsection{Bổ sung cột không gian và ràng buộc (\texttt{01\_add\_spatial\_column.sql})}
-Bảng \texttt{dbo.ChiNhanh} được thêm cột \texttt{ViTri GEOGRAPHY NULL} kèm ràng buộc \texttt{CK\_ChiNhanh\_ViTri}:
-\begin{verbatim}
-CHECK (ViTri IS NULL OR (ViTri.STSrid = 4326 AND ViTri.STIsValid() = 1))
-\end{verbatim}
-Kiểu \texttt{GEOGRAPHY} với hệ quy chiếu WGS84 (SRID~4326) tính khoảng cách trắc địa theo đơn vị mét trực tiếp trên bề mặt ellipsoid, phù hợp với bài toán tìm chi nhánh theo bán kính. Cột cho phép \texttt{NULL} để các chi nhánh chưa có tọa độ không bị lỗi khi chèn; khi truy vấn, các bản ghi có \texttt{ViTri IS NULL} sẽ được bỏ qua đúng theo ngoại lệ của UC-EXT-01.
+Các script đều được viết theo hướng idempotent và chạy theo thứ tự \texttt{01} \ensuremath{\rightarrow} \texttt{02} \ensuremath{\rightarrow} \texttt{03} \ensuremath{\rightarrow} \texttt{04} \ensuremath{\rightarrow} \texttt{05} trên cơ sở dữ liệu \texttt{AssignmentDB}.
 
-Hai cột \texttt{KinhDo} và \texttt{ViDo} trong lược đồ gốc hiện được giữ lại song song \textbf{không kèm trigger đồng bộ}. Mục đích duy nhất của việc giữ hai cột này là phục vụ so sánh với truy vấn cơ bản/KNN trên cột số thực; chúng dự kiến sẽ được loại bỏ trước khi đưa vào vận hành thực tế.
+% ---------------------------------------------------------------------
+\reportitem{a. Bổ sung cột không gian và ràng buộc (\texttt{01\_add\_spatial\_column.sql})}
 
-\subsubsection{Dữ liệu chi nhánh và tọa độ demo (\texttt{02\_seed\_spatial\_locations.sql})}
-Để dữ liệu trên SQL Server phản ánh đầy đủ bộ dữ liệu minh họa trên bản đồ, script thực hiện hai bước an toàn:
-\begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{Bổ sung 4 chi nhánh demo (\texttt{CN05}--\texttt{CN08}):} chèn có điều kiện (\texttt{WHERE NOT EXISTS}) vào \texttt{dbo.ChiNhanh} (với \texttt{MaQuanLy = NULL}, \texttt{NgayBoNhiem = NULL} và cả \texttt{KinhDo}, \texttt{ViDo}, \texttt{ViTri} được gán cùng lúc), \texttt{dbo.ChiNhanh\_SDT} và \texttt{dbo.ChiNhanhBaoGomSP}. Trước khi chèn thực đơn, script kiểm tra mọi cặp \texttt{(MaSanPham, size)} đều đã tồn tại trong \texttt{dbo.SanPham} (lỗi \texttt{50302} nếu thiếu).
-    \item \textbf{Đối chiếu và cập nhật \texttt{ViTri} cho đủ 8 chi nhánh (\texttt{CN01}--\texttt{CN08}):} xác nhận mọi chi nhánh mẫu tồn tại và khớp tọa độ với \texttt{KinhDo}/\texttt{ViDo} (lỗi \texttt{50301} nếu sai lệch $> 10^{-6}$), sau đó cập nhật \texttt{ViTri = geography::Point(ViDo, KinhDo, 4326)} đúng thứ tự trục \emph{(vĩ độ, kinh độ)}.
-\end{enumerate}
+\paragraph{Mô tả:}
+Script kiểm tra sự tồn tại bằng \texttt{COL\_LENGTH} trước khi thêm cột \texttt{ViTri GEOGRAPHY NULL} vào bảng \texttt{dbo.ChiNhanh}, sau đó kiểm tra \texttt{sys.check\_constraints} để tạo ràng buộc \texttt{CK\_ChiNhanh\_ViTri}. Cột cho phép \texttt{NULL} nhằm không làm lỗi các bản ghi chưa có tọa độ; khi có giá trị, ràng buộc bảo đảm đối tượng không gian hợp lệ và luôn mang SRID~4326. Nhờ ràng buộc này, thủ tục truy vấn ở mục~(d) không cần lặp lại điều kiện lọc \texttt{STSrid = 4326}.
 
-\subsubsection{Chỉ mục không gian (\texttt{03\_create\_spatial\_index.sql})}
-Script khai báo đầy đủ các tùy chọn \texttt{SET} bắt buộc của SQL Server cho chỉ mục không gian (\texttt{ANSI\_NULLS}, \texttt{QUOTED\_IDENTIFIER}, \texttt{ANSI\_PADDING}, \texttt{ANSI\_WARNINGS}, \texttt{CONCAT\_NULL\_YIELDS\_NULL}, \texttt{ARITHABORT} bật; \texttt{NUMERIC\_ROUNDABORT} tắt), rồi tạo chỉ mục \texttt{SIX\_ChiNhanh\_ViTri} trên cột \texttt{dbo.ChiNhanh(ViTri)} bằng lưới tự động \texttt{GEOGRAPHY\_AUTO\_GRID} với \texttt{CELLS\_PER\_OBJECT = 16}. Việc sử dụng khóa chính cụm \texttt{PK\_ChiNhanh(MaChiNhanh)} đáp ứng điều kiện tạo chỉ mục không gian trong SQL Server.
+\paragraph{Câu lệnh SQL:}
+\begin{sqlcode}
+USE AssignmentDB;
+GO
 
-\subsubsection{Thủ tục tìm chi nhánh gần nhất (\texttt{04\_nearest\_shop\_procedure.sql})}
-Thủ tục \texttt{dbo.sp\_TimChiNhanhGanNhat} đóng gói toàn bộ logic kiểm tra tham số, lọc bán kính, đối chiếu thực đơn và phân loại kết quả.
+IF COL_LENGTH('dbo.ChiNhanh', 'ViTri') IS NULL
+BEGIN
+    ALTER TABLE dbo.ChiNhanh
+    ADD ViTri GEOGRAPHY NULL;
+END
+GO
 
-\paragraph{Tham số và kiểm tra hợp lệ}
-\begin{table}[H]
-\centering
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'dbo.ChiNhanh')
+      AND name = N'CK_ChiNhanh_ViTri'
+)
+BEGIN
+    ALTER TABLE dbo.ChiNhanh
+    ADD CONSTRAINT CK_ChiNhanh_ViTri
+        CHECK (
+            ViTri IS NULL
+            OR (ViTri.STSrid = 4326 AND ViTri.STIsValid() = 1)
+        );
+END
+GO
+\end{sqlcode}
+
+\reportscreenshot{Graphics/extras/part5_01.png}{Thực thi thành công script bổ sung cột \texttt{ViTri} và ràng buộc \texttt{CK\_ChiNhanh\_ViTri} trên bảng \texttt{ChiNhanh}}
+
+% ---------------------------------------------------------------------
+\reportitem{b. Nạp dữ liệu chi nhánh và tọa độ mẫu (\texttt{02\_seed\_spatial\_locations.sql})}
+
+\paragraph{Mô tả:}
+Để cơ sở dữ liệu khớp với bộ dữ liệu minh họa trên bản đồ mà không sửa \texttt{02\_seed\_data.sql}, script thực hiện hai bước:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item Bổ sung có điều kiện (\texttt{WHERE NOT EXISTS}) 4 chi nhánh demo \texttt{CN05}--\texttt{CN08} (với \texttt{MaQuanLy = NULL}, \texttt{NgayBoNhiem = NULL}, gán đồng thời \texttt{KinhDo}, \texttt{ViDo} và \texttt{ViTri}), số điện thoại trong \texttt{dbo.ChiNhanh\_SDT} và thực đơn trong \texttt{dbo.ChiNhanhBaoGomSP}. Trước khi chèn thực đơn, script xác thực mọi cặp \texttt{(MaSanPham, size)} đều tồn tại trong \texttt{dbo.SanPham} (lỗi \texttt{50302}).
+    \item Đối chiếu đủ 8 chi nhánh \texttt{CN01}--\texttt{CN08} để bảo đảm \texttt{KinhDo}/\texttt{ViDo} khớp trong sai số $10^{-6}$ (lỗi \texttt{50301} nếu sai lệch), rồi cập nhật \texttt{ViTri = geography::Point(ViDo, KinhDo, 4326)} đúng thứ tự trục \emph{(vĩ độ, kinh độ)}. Các tùy chọn \texttt{SET} ở đầu file đáp ứng yêu cầu thao tác dữ liệu khi bảng có chỉ mục không gian.
+\end{itemize}
+
+\paragraph{Câu lệnh SQL:}
+\begin{sqlcode}
+USE AssignmentDB;
+GO
+
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET ARITHABORT ON;
+SET NUMERIC_ROUNDABORT OFF;
+GO
+
+-- 1. Bổ sung 4 chi nhánh demo (CN05..CN08) kèm ViTri, SĐT và thực đơn
+-- để khớp đúng bộ dữ liệu mẫu ban đầu của ứng dụng (MaQuanLy để NULL).
+DECLARE @ChiNhanhBoSung TABLE (
+    MaChiNhanh  VARCHAR(20)   PRIMARY KEY,
+    TenChiNhanh NVARCHAR(150) NOT NULL,
+    DiaChi      NVARCHAR(255) NOT NULL,
+    TrangThai   VARCHAR(20)   NOT NULL,
+    GioMoCua    TIME(0)       NOT NULL,
+    GioDongCua  TIME(0)       NOT NULL,
+    KinhDo      DECIMAL(9, 6) NOT NULL,
+    ViDo        DECIMAL(9, 6) NOT NULL,
+    SDT         VARCHAR(15)   NOT NULL
+);
+
+INSERT INTO @ChiNhanhBoSung (
+    MaChiNhanh, TenChiNhanh, DiaChi, TrangThai, GioMoCua, GioDongCua, KinhDo, ViDo, SDT
+)
+VALUES
+    ('CN05', N'CN Võ Văn Tần (Q.3)',            N'185 Võ Văn Tần, P.5, Q.3, TP.HCM',             'DangMoBan', '07:00:00', '22:30:00', 106.686920, 10.776850, '02839305555'),
+    ('CN06', N'CN An Dương Vương (Q.5)',        N'227 An Dương Vương, P.4, Q.5, TP.HCM',         'DangMoBan', '06:30:00', '22:00:00', 106.678210, 10.759480, '02838356666'),
+    ('CN07', N'CN Điện Biên Phủ (Bình Thạnh)',  N'520 Điện Biên Phủ, P.21, Q. Bình Thạnh, TP.HCM','DangMoBan', '07:00:00', '23:00:00', 106.711950, 10.801680, '02835127777'),
+    ('CN08', N'CN Nguyễn Thị Thập (Q.7)',       N'312 Nguyễn Thị Thập, Tân Quy, Q.7, TP.HCM',    'DangMoBan', '07:00:00', '22:30:00', 106.708840, 10.738520, '02837718888');
+
+INSERT INTO dbo.ChiNhanh (
+    MaChiNhanh, TenChiNhanh, DiaChi, TrangThai, KinhDo, ViDo, GioMoCua, GioDongCua, ViTri
+)
+SELECT
+    bs.MaChiNhanh,
+    bs.TenChiNhanh,
+    bs.DiaChi,
+    bs.TrangThai,
+    bs.KinhDo,
+    bs.ViDo,
+    bs.GioMoCua,
+    bs.GioDongCua,
+    geography::Point(bs.ViDo, bs.KinhDo, 4326)
+FROM @ChiNhanhBoSung AS bs
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM dbo.ChiNhanh AS cn
+    WHERE cn.MaChiNhanh = bs.MaChiNhanh
+);
+
+INSERT INTO dbo.ChiNhanh_SDT (MaChiNhanh, SDT)
+SELECT bs.MaChiNhanh, bs.SDT
+FROM @ChiNhanhBoSung AS bs
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM dbo.ChiNhanh_SDT AS s
+    WHERE s.MaChiNhanh = bs.MaChiNhanh
+      AND s.SDT = bs.SDT
+);
+
+DECLARE @MenuBoSung TABLE (
+    MaChiNhanh VARCHAR(20) NOT NULL,
+    MaSanPham  VARCHAR(20) NOT NULL,
+    size       VARCHAR(20) NOT NULL,
+    TrangThai  VARCHAR(20) NOT NULL,
+    PRIMARY KEY (MaChiNhanh, MaSanPham, size)
+);
+
+INSERT INTO @MenuBoSung (MaChiNhanh, MaSanPham, size, TrangThai)
+VALUES
+    -- CN05: CN Võ Văn Tần (Q.3)
+    ('CN05', 'SP01', 'S',        'ConMon'),
+    ('CN05', 'SP01', 'M',        'ConMon'),
+    ('CN05', 'SP01', 'L',        'ConMon'),
+    ('CN05', 'SP02', 'M',        'ConMon'),
+    ('CN05', 'SP03', 'M',        'ConMon'),
+    ('CN05', 'SP04', 'Standard', 'ConMon'),
+    ('CN05', 'SP07', 'Standard', 'ConMon'),
+    ('CN05', 'SP08', 'M',        'ConMon'),
+    ('CN05', 'CB03', 'Standard', 'ConMon'),
+    -- CN06: CN An Dương Vương (Q.5)
+    ('CN06', 'SP01', 'S',        'ConMon'),
+    ('CN06', 'SP01', 'M',        'ConMon'),
+    ('CN06', 'SP01', 'L',        'ConMon'),
+    ('CN06', 'SP02', 'M',        'TamHet'),
+    ('CN06', 'SP05', 'Standard', 'ConMon'),
+    ('CN06', 'SP06', 'Standard', 'ConMon'),
+    ('CN06', 'CB01', 'Standard', 'ConMon'),
+    -- CN07: CN Điện Biên Phủ (Bình Thạnh)
+    ('CN07', 'SP01', 'M',        'ConMon'),
+    ('CN07', 'SP01', 'L',        'ConMon'),
+    ('CN07', 'SP02', 'M',        'ConMon'),
+    ('CN07', 'SP03', 'M',        'ConMon'),
+    ('CN07', 'SP04', 'Standard', 'TamHet'),
+    ('CN07', 'SP07', 'Standard', 'ConMon'),
+    ('CN07', 'SP08', 'M',        'ConMon'),
+    ('CN07', 'CB02', 'Standard', 'ConMon'),
+    -- CN08: CN Nguyễn Thị Thập (Q.7)
+    ('CN08', 'SP01', 'S',        'ConMon'),
+    ('CN08', 'SP01', 'M',        'ConMon'),
+    ('CN08', 'SP02', 'M',        'ConMon'),
+    ('CN08', 'SP03', 'M',        'ConMon'),
+    ('CN08', 'SP04', 'Standard', 'ConMon'),
+    ('CN08', 'SP08', 'M',        'ConMon'),
+    ('CN08', 'CB01', 'Standard', 'ConMon'),
+    ('CN08', 'CB03', 'Standard', 'ConMon');
+
+IF EXISTS (
+    SELECT 1
+    FROM @MenuBoSung AS m
+    LEFT JOIN dbo.SanPham AS sp
+        ON sp.MaSanPham = m.MaSanPham
+       AND sp.size = m.size
+    WHERE sp.MaSanPham IS NULL
+)
+BEGIN
+    THROW 50302, N'Dữ liệu thực đơn demo (CN05..CN08) tham chiếu sản phẩm chưa tồn tại trong dbo.SanPham.', 1;
+END
+
+INSERT INTO dbo.ChiNhanhBaoGomSP (MaChiNhanh, MaSanPham, size, TrangThai)
+SELECT m.MaChiNhanh, m.MaSanPham, m.size, m.TrangThai
+FROM @MenuBoSung AS m
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM dbo.ChiNhanhBaoGomSP AS c
+    WHERE c.MaChiNhanh = m.MaChiNhanh
+      AND c.MaSanPham = m.MaSanPham
+      AND c.size = m.size
+);
+
+-- 2. Kiểm tra đối chiếu tọa độ và cập nhật ViTri (SRID 4326) cho đủ 8 chi nhánh demo (CN01..CN08)
+DECLARE @ViTriDemo TABLE (
+    MaChiNhanh VARCHAR(20) PRIMARY KEY,
+    KinhDo DECIMAL(9, 6) NOT NULL,
+    ViDo DECIMAL(9, 6) NOT NULL
+);
+
+INSERT INTO @ViTriDemo (MaChiNhanh, KinhDo, ViDo)
+VALUES
+    ('CN01', 106.657891, 10.772109),
+    ('CN02', 106.703712, 10.774518),
+    ('CN03', 106.802450, 10.875620),
+    ('CN04', 106.688920, 10.799510),
+    ('CN05', 106.686920, 10.776850),
+    ('CN06', 106.678210, 10.759480),
+    ('CN07', 106.711950, 10.801680),
+    ('CN08', 106.708840, 10.738520);
+
+IF EXISTS (
+    SELECT 1
+    FROM @ViTriDemo AS demo
+    LEFT JOIN dbo.ChiNhanh AS cn
+        ON cn.MaChiNhanh = demo.MaChiNhanh
+    WHERE cn.MaChiNhanh IS NULL
+       OR cn.KinhDo IS NULL
+       OR cn.ViDo IS NULL
+       OR ABS(cn.KinhDo - demo.KinhDo) > 0.000001
+       OR ABS(cn.ViDo - demo.ViDo) > 0.000001
+)
+BEGIN
+    THROW 50301, N'Dữ liệu tọa độ demo không khớp với các chi nhánh mẫu hiện có.', 1;
+END
+
+UPDATE cn
+SET ViTri = geography::Point(demo.ViDo, demo.KinhDo, 4326)
+FROM dbo.ChiNhanh AS cn
+INNER JOIN @ViTriDemo AS demo
+    ON demo.MaChiNhanh = cn.MaChiNhanh;
+GO
+\end{sqlcode}
+
+\reportscreenshot{Graphics/extras/part5_02.png}{Thực thi thành công script nạp 4 chi nhánh bổ sung (\texttt{CN05}--\texttt{CN08}) và cập nhật cột \texttt{ViTri} cho đủ 8 chi nhánh trên SSMS}
+
+% ---------------------------------------------------------------------
+\reportitem{c. Tạo chỉ mục không gian (\texttt{03\_create\_spatial\_index.sql})}
+
+\paragraph{Mô tả:}
+Script khai báo đầy đủ 7 tùy chọn \texttt{SET} bắt buộc của SQL Server khi tạo Spatial Index (6 tùy chọn \texttt{ON} và \texttt{NUMERIC\_ROUNDABORT OFF}), kiểm tra tồn tại qua \texttt{sys.indexes}, rồi tạo \texttt{SIX\_ChiNhanh\_ViTri} trên \texttt{dbo.ChiNhanh(ViTri)} bằng \texttt{GEOGRAPHY\_AUTO\_GRID} với \texttt{CELLS\_PER\_OBJECT = 16}. Bảng \texttt{ChiNhanh} có khóa chính cụm \texttt{PK\_ChiNhanh(MaChiNhanh)} nên đáp ứng yêu cầu tạo chỉ mục không gian.
+
+\paragraph{Câu lệnh SQL:}
+\begin{sqlcode}
+USE AssignmentDB;
+GO
+
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET ARITHABORT ON;
+SET NUMERIC_ROUNDABORT OFF;
+GO
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.ChiNhanh')
+      AND name = N'SIX_ChiNhanh_ViTri'
+)
+BEGIN
+    CREATE SPATIAL INDEX SIX_ChiNhanh_ViTri
+    ON dbo.ChiNhanh (ViTri)
+    USING GEOGRAPHY_AUTO_GRID
+    WITH (CELLS_PER_OBJECT = 16);
+END
+GO
+\end{sqlcode}
+
+\reportscreenshot{Graphics/extras/part5_03.png}{Thực thi thành công câu lệnh tạo chỉ mục không gian \texttt{SIX\_ChiNhanh\_ViTri} trên SSMS}
+
+% ---------------------------------------------------------------------
+\reportitem{d. Thủ tục tìm chi nhánh gần nhất (\texttt{04\_nearest\_shop\_procedure.sql})}
+
+\paragraph{Mô tả:}
+Thủ tục \texttt{dbo.sp\_TimChiNhanhGanNhat} hiện thực hóa logic truy vấn không gian theo các điểm chính sau:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+    \item \textbf{Chuẩn hóa và kiểm tra đầu vào:} cắt khoảng trắng, chuyển chuỗi rỗng về \texttt{NULL} cho \texttt{@MaSanPham}/\texttt{@Size}; phát sinh lỗi \texttt{50101}--\texttt{50105} khi tọa độ, bán kính, cặp sản phẩm/kích cỡ, cờ trạng thái hoặc sự tồn tại trong \texttt{dbo.SanPham} không hợp lệ.
+    \item \textbf{Lọc bán kính và chuẩn hóa hiển thị:} tạo điểm tâm và lọc \texttt{ViTri.STDistance(@ViTriTimKiem) <= @BanKinhMet} vào bảng tạm \texttt{\#ChiNhanhTrongBanKinh}. Giờ mở/đóng được giữ cả bản gốc (\texttt{GioMoCuaRaw}, \texttt{GioDongCuaRaw} để so sánh thời gian) lẫn chuỗi \texttt{VARCHAR(5)} dạng \texttt{HH:mm} (đồng nhất với API \texttt{/api/bootstrap} và tránh driver \texttt{mssql} trả đối tượng \texttt{Date}). Số điện thoại lấy bằng \texttt{OUTER APPLY (SELECT TOP (1) ... ORDER BY cn\_sdt.SDT)} để kết quả xác định với chi nhánh có nhiều số điện thoại như \texttt{CN01}.
+    \item \textbf{Lọc giờ mở cửa và đối chiếu thực đơn:} khi \texttt{@ChiDangMoCua = 1}, thủ tục lấy \texttt{@GioThamChieu} hoặc giờ hiện tại theo múi giờ \texttt{SE Asia Standard Time} và xử lý cả khung giờ qua nửa đêm (\texttt{GioMoCuaRaw > GioDongCuaRaw}). Nếu có lọc món, dùng \texttt{LEFT JOIN dbo.ChiNhanhBaoGomSP} và ưu tiên gán \texttt{LyDoLoai} theo thứ tự: trạng thái chi nhánh (\texttt{TamNgung}/\texttt{DongCua}) \ensuremath{\rightarrow} \texttt{NgoaiGioMoCua} \ensuremath{\rightarrow} trạng thái món (\texttt{KhongBan}/\texttt{TamHet}).
+    \item \textbf{Đếm \texttt{OUTPUT} và sắp xếp:} tính \texttt{@SoChiNhanhBiLoai} trên toàn bộ \texttt{\#KetQua} trước khi lọc theo \texttt{@HienChiNhanhBiLoai}, nhờ đó API \texttt{GET /api/chi-nhanh/gan-nhat} vẫn nhận đúng số lượng quán bị loại ngay cả khi không truyền dữ liệu các quán này về client. Kết quả đặt nhóm phù hợp trước nhóm bị loại, trong mỗi nhóm sắp xếp tăng dần theo \texttt{KhoangCachMet} và \texttt{MaChiNhanh}.
+\end{itemize}
+
+\paragraph{Input / Output:}
+\begingroup
 \small
-\begin{tabular}{|l|l|p{7.5cm}|}
-\hline
-\textbf{Tham số} & \textbf{Kiểu} & \textbf{Vai trò và ràng buộc} \\ \hline
-\texttt{@ViDo}, \texttt{@KinhDo} & \texttt{FLOAT} & Tọa độ tâm tìm kiếm; bắt buộc trong $[-90, 90]$ và $[-180, 180]$ (lỗi \texttt{50101}). \\ \hline
-\texttt{@BanKinhMet} & \texttt{FLOAT} & Bán kính theo mét; $(0, 30000]$ (lỗi \texttt{50102}). Giao diện giới hạn $[0{,}5, 30]$~km. \\ \hline
-\texttt{@MaSanPham}, \texttt{@Size} & \texttt{VARCHAR(20)} & Tùy chọn; chuẩn hóa chuỗi rỗng/khoảng trắng về \texttt{NULL}. Phải cùng \texttt{NULL} hoặc cùng có giá trị (lỗi \texttt{50103}). \\ \hline
-\texttt{@ChiDangMoBan} & \texttt{BIT = 1} & \texttt{1}: chỉ xem chi nhánh \texttt{DangMoBan} là phù hợp; \texttt{0}: chấp nhận cả \texttt{TamNgung}/\texttt{DongCua}. Không được \texttt{NULL} (lỗi \texttt{50104}). \\ \hline
-\texttt{@HienChiNhanhBiLoai} & \texttt{BIT = 0} & \texttt{1}: trả kèm các dòng có \texttt{LyDoLoai IS NOT NULL}; \texttt{0}: chỉ trả dòng phù hợp. Không được \texttt{NULL} (lỗi \texttt{50104}). \\ \hline
-\texttt{@SoChiNhanhBiLoai} & \texttt{INT = NULL OUTPUT} & Trả về tổng số chi nhánh bị loại trong bán kính (tính cả khi \texttt{@HienChiNhanhBiLoai = 0}). \\ \hline
-\end{tabular}
-\end{table}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{0.25\linewidth}p{0.18\linewidth}p{0.51\linewidth}@{}}
+\toprule
+\textbf{Tham số} & \textbf{Kiểu dữ liệu} & \textbf{Vai trò và ràng buộc} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Tham số} & \textbf{Kiểu dữ liệu} & \textbf{Vai trò và ràng buộc} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{@ViDo}, \texttt{@KinhDo} & \texttt{FLOAT} & Tọa độ tâm tìm kiếm; bắt buộc trong $[-90, 90]$ và $[-180, 180]$ (lỗi \texttt{50101}). \\
+\texttt{@BanKinhMet} & \texttt{FLOAT} & Bán kính (mét) trong $(0, 30000]$ (lỗi \texttt{50102}). \\
+\texttt{@MaSanPham}, \texttt{@Size} & \texttt{VARCHAR(20)} & Tùy chọn (mặc định \texttt{NULL}); phải cùng có giá trị hoặc cùng \texttt{NULL} (lỗi \texttt{50103}) và tồn tại trong \texttt{dbo.SanPham} (lỗi \texttt{50105}). \\
+\texttt{@ChiDangMoBan} & \texttt{BIT = 1} & \texttt{1}: loại chi nhánh không phải \texttt{DangMoBan}; không được \texttt{NULL} (lỗi \texttt{50104}). \\
+\texttt{@HienChiNhanhBiLoai} & \texttt{BIT = 0} & \texttt{1}: trả kèm các dòng có \texttt{LyDoLoai IS NOT NULL}; không được \texttt{NULL} (lỗi \texttt{50104}). \\
+\texttt{@SoChiNhanhBiLoai} & \texttt{INT = NULL OUTPUT} & Tổng số chi nhánh bị loại trong bán kính (tính cả khi \texttt{@HienChiNhanhBiLoai = 0}). \\
+\texttt{@ChiDangMoCua} & \texttt{BIT = 0} & \texttt{1}: loại chi nhánh ngoài khung giờ mở cửa (\texttt{NgoaiGioMoCua}); không được \texttt{NULL} (lỗi \texttt{50104}). \\
+\texttt{@GioThamChieu} & \texttt{TIME(0) = NULL} & Giờ dùng để kiểm tra mở cửa; mặc định lấy giờ hiện tại theo \texttt{SE Asia Standard Time}. \\
+\end{longtable}
+\endgroup
 
-\paragraph{Quy trình xử lý và định dạng kết quả}
-\begin{enumerate}[leftmargin=1.5em]
-    \item \textbf{Tạo điểm tâm và lọc bán kính:} khởi tạo \texttt{@ViTriTimKiem = geography::Point(@ViDo, @KinhDo, 4326)} và đưa các chi nhánh có \texttt{ViTri IS NOT NULL}, \texttt{STSrid = 4326} và \texttt{ViTri.STDistance(@ViTriTimKiem) <= @BanKinhMet} vào bảng tạm \texttt{\#ChiNhanhTrongBanKinh}. Chi nhánh ngoài bán kính không đi vào tập bị loại.
-    \item \textbf{Chuẩn hóa trường hiển thị:} giờ hoạt động \texttt{GioMoCua}, \texttt{GioDongCua} được định dạng ngay trong SQL thành \texttt{VARCHAR(5)} dạng \texttt{HH:mm} bằng \texttt{LEFT(CONVERT(VARCHAR(8), ..., 108), 5)}, đồng nhất với API \texttt{/api/bootstrap} và tránh việc driver \texttt{mssql} trả đối tượng \texttt{Date} từ kiểu \texttt{TIME(0)}. Số điện thoại đại diện lấy bằng \texttt{OUTER APPLY (SELECT TOP (1) ... ORDER BY cn\_sdt.SDT)} để đảm bảo kết quả xác định với chi nhánh có nhiều số điện thoại (như \texttt{CN01}).
-    \item \textbf{Đối chiếu món và phân loại \texttt{LyDoLoai}:}
-        \begin{itemize}
-            \item Nếu \texttt{@MaSanPham IS NULL}: đặt \texttt{TrangThaiMon = NULL}; chi nhánh bị loại chỉ khi \texttt{@ChiDangMoBan = 1} và \texttt{TrangThai <> 'DangMoBan'}.
-            \item Nếu có lọc món: dùng \texttt{LEFT JOIN dbo.ChiNhanhBaoGomSP} theo đúng \texttt{(MaChiNhanh, MaSanPham, size)}. Lý do loại ưu tiên trạng thái chi nhánh (\texttt{TamNgung}/\texttt{DongCua}) trước trạng thái món (\texttt{KhongBan} khi không có dòng, \texttt{TamHet} khi tạm hết).
-        \end{itemize}
-    \item \textbf{Tính số lượng bị loại và sắp xếp:} đếm \texttt{@SoChiNhanhBiLoai} trên toàn bộ \texttt{\#KetQua} trước khi áp điều kiện \texttt{WHERE LyDoLoai IS NULL OR @HienChiNhanhBiLoai = 1}. Kết quả được sắp xếp sao cho nhóm phù hợp đứng trước nhóm bị loại, trong mỗi nhóm tăng dần theo \texttt{KhoangCachMet} và dùng \texttt{MaChiNhanh} làm tiêu chí phụ khi bằng khoảng cách.
-\end{enumerate}
+Tập kết quả trả về gồm 12 cột: \texttt{MaChiNhanh}, \texttt{TenChiNhanh}, \texttt{DiaChi}, \texttt{TrangThai}, \texttt{GioMoCua}, \texttt{GioDongCua} (\texttt{VARCHAR(5)}), \texttt{KinhDo}, \texttt{ViDo}, \texttt{SDT}, \texttt{TrangThaiMon}, \texttt{KhoangCachMet} và \texttt{LyDoLoai}.
 
-\subsubsection{Tích hợp ứng dụng và kiểm thử (\texttt{test\_nearest\_shop.sql})}
-Endpoint \texttt{GET /api/chi-nhanh/gan-nhat} mặc định gọi trực tiếp SQL Server (\texttt{USE\_MOCK\_SPATIAL = false}), truyền tham số \texttt{showExcluded} vào \texttt{@HienChiNhanhBiLoai} và đọc \texttt{@SoChiNhanhBiLoai} qua tham số \texttt{OUTPUT} của \texttt{mssql}. Nhờ đó, khi người dùng tắt tùy chọn \textit{Hiện quán bị loại}, API chỉ truyền về danh sách chi nhánh phù hợp nhưng giao diện vẫn hiển thị chính xác tổng số quán bị loại.
+\paragraph{Câu lệnh tạo thủ tục:}
+\begin{sqlcode}
+USE AssignmentDB;
+GO
 
-Bộ kiểm thử \texttt{database/tests/test\_nearest\_shop.sql} bao phủ kiểm tra dữ liệu tọa độ 8 chi nhánh, định dạng \texttt{HH:mm}, lọc bán kính 1~km / 10~km / 30~km / biên chính xác tới \texttt{CN02}, lọc \texttt{SP03/M}, \texttt{SP08/M}, cặp không bán \texttt{SP99/M}, tham số toàn khoảng trắng, \texttt{@ChiDangMoBan = 0}, \texttt{@HienChiNhanhBiLoai = 0} kèm \texttt{OUTPUT}, thứ tự kết hợp (nhóm phù hợp trước, khoảng cách tăng dần), các ca cô lập trong \texttt{BEGIN TRAN ... ROLLBACK TRAN} (\texttt{DongCua}, \texttt{ViTri IS NULL}, hòa khoảng cách theo \texttt{MaChiNhanh}), và toàn bộ 14 ca lỗi hợp đồng \texttt{50101}--\texttt{50104}.
+-- Optional SQL extension used by the nearest-shop demo.
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.sp_TimChiNhanhGanNhat
+    @ViDo                  FLOAT,
+    @KinhDo                 FLOAT,
+    @BanKinhMet             FLOAT,
+    @MaSanPham              VARCHAR(20) = NULL,
+    @Size                   VARCHAR(20) = NULL,
+    @ChiDangMoBan           BIT = 1,
+    @HienChiNhanhBiLoai     BIT = 0,
+    @SoChiNhanhBiLoai       INT = NULL OUTPUT,
+    @ChiDangMoCua           BIT = 0,
+    @GioThamChieu           TIME(0) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    SET @MaSanPham = NULLIF(LTRIM(RTRIM(@MaSanPham)), '');
+    SET @Size = NULLIF(LTRIM(RTRIM(@Size)), '');
+
+    IF @ViDo IS NULL OR @ViDo < -90 OR @ViDo > 90
+       OR @KinhDo IS NULL OR @KinhDo < -180 OR @KinhDo > 180
+    BEGIN
+        THROW 50101, N'Vĩ độ hoặc kinh độ không hợp lệ.', 1;
+    END
+
+    IF @BanKinhMet IS NULL OR @BanKinhMet <= 0 OR @BanKinhMet > 30000
+    BEGIN
+        THROW 50102, N'Bán kính phải lớn hơn 0 và không vượt quá 30000 mét.', 1;
+    END
+
+    IF (@MaSanPham IS NULL AND @Size IS NOT NULL)
+       OR (@MaSanPham IS NOT NULL AND @Size IS NULL)
+    BEGIN
+        THROW 50103, N'Mã sản phẩm và kích cỡ phải cùng có giá trị hoặc cùng là NULL.', 1;
+    END
+
+    IF @ChiDangMoBan IS NULL OR @HienChiNhanhBiLoai IS NULL OR @ChiDangMoCua IS NULL
+    BEGIN
+        THROW 50104, N'Các tham số trạng thái phải có giá trị 0 hoặc 1.', 1;
+    END
+
+    IF @MaSanPham IS NOT NULL AND NOT EXISTS (
+        SELECT 1
+        FROM dbo.SanPham
+        WHERE MaSanPham = @MaSanPham
+          AND size = @Size
+    )
+    BEGIN
+        THROW 50105, N'Sản phẩm hoặc kích cỡ không tồn tại.', 1;
+    END
+
+    DECLARE @GioKiemTra TIME(0) = COALESCE(
+        @GioThamChieu,
+        CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'SE Asia Standard Time' AS TIME(0))
+    );
+
+    DECLARE @ViTriTimKiem GEOGRAPHY = geography::Point(@ViDo, @KinhDo, 4326);
+
+    CREATE TABLE #ChiNhanhTrongBanKinh (
+        MaChiNhanh  VARCHAR(20)    NOT NULL,
+        TenChiNhanh NVARCHAR(150)  NOT NULL,
+        DiaChi      NVARCHAR(255)  NOT NULL,
+        TrangThai   VARCHAR(20)    NOT NULL,
+        GioMoCua    VARCHAR(5)     NOT NULL,
+        GioDongCua  VARCHAR(5)     NOT NULL,
+        GioMoCuaRaw TIME(0)        NOT NULL,
+        GioDongCuaRaw TIME(0)      NOT NULL,
+        KinhDo      FLOAT          NOT NULL,
+        ViDo        FLOAT          NOT NULL,
+        SDT         VARCHAR(15)    NULL,
+        KhoangCachMet FLOAT        NOT NULL
+    );
+
+    INSERT INTO #ChiNhanhTrongBanKinh (
+        MaChiNhanh,
+        TenChiNhanh,
+        DiaChi,
+        TrangThai,
+        GioMoCua,
+        GioDongCua,
+        GioMoCuaRaw,
+        GioDongCuaRaw,
+        KinhDo,
+        ViDo,
+        SDT,
+        KhoangCachMet
+    )
+    SELECT
+        cn.MaChiNhanh,
+        cn.TenChiNhanh,
+        cn.DiaChi,
+        cn.TrangThai,
+        LEFT(CONVERT(VARCHAR(8), cn.GioMoCua, 108), 5),
+        LEFT(CONVERT(VARCHAR(8), cn.GioDongCua, 108), 5),
+        cn.GioMoCua,
+        cn.GioDongCua,
+        cn.ViTri.Long,
+        cn.ViTri.Lat,
+        sdt.SDT,
+        cn.ViTri.STDistance(@ViTriTimKiem)
+    FROM dbo.ChiNhanh AS cn
+    OUTER APPLY (
+        SELECT TOP (1) cn_sdt.SDT
+        FROM dbo.ChiNhanh_SDT AS cn_sdt
+        WHERE cn_sdt.MaChiNhanh = cn.MaChiNhanh
+        ORDER BY cn_sdt.SDT
+    ) AS sdt
+    WHERE cn.ViTri IS NOT NULL
+      AND cn.ViTri.STDistance(@ViTriTimKiem) <= @BanKinhMet;
+
+    CREATE TABLE #KetQua (
+        MaChiNhanh   VARCHAR(20)    NOT NULL,
+        TenChiNhanh  NVARCHAR(150)  NOT NULL,
+        DiaChi       NVARCHAR(255)  NOT NULL,
+        TrangThai    VARCHAR(20)    NOT NULL,
+        GioMoCua     VARCHAR(5)     NOT NULL,
+        GioDongCua   VARCHAR(5)     NOT NULL,
+        KinhDo       FLOAT          NOT NULL,
+        ViDo         FLOAT          NOT NULL,
+        SDT          VARCHAR(15)    NULL,
+        TrangThaiMon VARCHAR(20)    NULL,
+        KhoangCachMet FLOAT         NOT NULL,
+        LyDoLoai     VARCHAR(20)    NULL
+    );
+
+    IF @MaSanPham IS NULL
+    BEGIN
+        INSERT INTO #KetQua (
+            MaChiNhanh, TenChiNhanh, DiaChi, TrangThai, GioMoCua, GioDongCua,
+            KinhDo, ViDo, SDT, TrangThaiMon, KhoangCachMet, LyDoLoai
+        )
+        SELECT
+            cn.MaChiNhanh,
+            cn.TenChiNhanh,
+            cn.DiaChi,
+            cn.TrangThai,
+            cn.GioMoCua,
+            cn.GioDongCua,
+            cn.KinhDo,
+            cn.ViDo,
+            cn.SDT,
+            NULL,
+            cn.KhoangCachMet,
+            CASE
+                WHEN @ChiDangMoBan = 1 AND cn.TrangThai <> 'DangMoBan'
+                    THEN cn.TrangThai
+                WHEN @ChiDangMoCua = 1
+                     AND NOT (
+                         (cn.GioMoCuaRaw <= cn.GioDongCuaRaw
+                          AND @GioKiemTra >= cn.GioMoCuaRaw
+                          AND @GioKiemTra <= cn.GioDongCuaRaw)
+                         OR
+                         (cn.GioMoCuaRaw > cn.GioDongCuaRaw
+                          AND (@GioKiemTra >= cn.GioMoCuaRaw
+                               OR @GioKiemTra <= cn.GioDongCuaRaw))
+                     )
+                    THEN 'NgoaiGioMoCua'
+                ELSE NULL
+            END
+        FROM #ChiNhanhTrongBanKinh AS cn;
+    END
+    ELSE
+    BEGIN
+        INSERT INTO #KetQua (
+            MaChiNhanh, TenChiNhanh, DiaChi, TrangThai, GioMoCua, GioDongCua,
+            KinhDo, ViDo, SDT, TrangThaiMon, KhoangCachMet, LyDoLoai
+        )
+        SELECT
+            cn.MaChiNhanh,
+            cn.TenChiNhanh,
+            cn.DiaChi,
+            cn.TrangThai,
+            cn.GioMoCua,
+            cn.GioDongCua,
+            cn.KinhDo,
+            cn.ViDo,
+            cn.SDT,
+            ISNULL(menu.TrangThai, 'KhongBan'),
+            cn.KhoangCachMet,
+            CASE
+                WHEN @ChiDangMoBan = 1 AND cn.TrangThai <> 'DangMoBan'
+                    THEN cn.TrangThai
+                WHEN @ChiDangMoCua = 1
+                     AND NOT (
+                         (cn.GioMoCuaRaw <= cn.GioDongCuaRaw
+                          AND @GioKiemTra >= cn.GioMoCuaRaw
+                          AND @GioKiemTra <= cn.GioDongCuaRaw)
+                         OR
+                         (cn.GioMoCuaRaw > cn.GioDongCuaRaw
+                          AND (@GioKiemTra >= cn.GioMoCuaRaw
+                               OR @GioKiemTra <= cn.GioDongCuaRaw))
+                     )
+                    THEN 'NgoaiGioMoCua'
+                WHEN menu.TrangThai IS NULL
+                    THEN 'KhongBan'
+                WHEN menu.TrangThai <> 'ConMon'
+                    THEN menu.TrangThai
+                ELSE NULL
+            END
+        FROM #ChiNhanhTrongBanKinh AS cn
+        LEFT JOIN dbo.ChiNhanhBaoGomSP AS menu
+            ON menu.MaChiNhanh = cn.MaChiNhanh
+           AND menu.MaSanPham = @MaSanPham
+           AND menu.size = @Size;
+    END
+
+    SELECT @SoChiNhanhBiLoai = COUNT(*)
+    FROM #KetQua
+    WHERE LyDoLoai IS NOT NULL;
+
+    SELECT
+        MaChiNhanh,
+        TenChiNhanh,
+        DiaChi,
+        TrangThai,
+        GioMoCua,
+        GioDongCua,
+        KinhDo,
+        ViDo,
+        SDT,
+        TrangThaiMon,
+        KhoangCachMet,
+        LyDoLoai
+    FROM #KetQua
+    WHERE LyDoLoai IS NULL OR @HienChiNhanhBiLoai = 1
+    ORDER BY
+        CASE WHEN LyDoLoai IS NULL THEN 0 ELSE 1 END,
+        KhoangCachMet,
+        MaChiNhanh;
+END
+GO
+\end{sqlcode}
+
+\reportscreenshot{Graphics/extras/part5_04.png}{Thực thi thành công câu lệnh tạo thủ tục \texttt{dbo.sp\_TimChiNhanhGanNhat} trên SSMS}
+
+% ---------------------------------------------------------------------
+\reportitem{e. Trigger đồng bộ cột không gian (\texttt{05\_sync\_spatial\_trigger.sql})}
+
+\paragraph{Mô tả:}
+Trigger \texttt{dbo.trg\_ChiNhanh\_SyncViTri} chạy \texttt{AFTER INSERT, UPDATE} trên \texttt{dbo.ChiNhanh} để giữ cột \texttt{ViTri} luôn đồng bộ với hai cột số \texttt{KinhDo} và \texttt{ViDo}. Trigger thoát sớm nếu cả hai cột này không nằm trong danh sách cập nhật (tránh gọi đệ quy không cần thiết), kiểm tra miền giá trị $[-90, 90]$ và $[-180, 180]$ (lỗi \texttt{50303}), sau đó cập nhật \texttt{ViTri} thành điểm \texttt{GEOGRAPHY} (SRID~4326) khi đủ hai giá trị hoặc đặt về \texttt{NULL} nếu thiếu.
+
+\paragraph{Câu lệnh tạo trigger:}
+\begin{sqlcode}
+USE AssignmentDB;
+GO
+
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
+
+CREATE OR ALTER TRIGGER dbo.trg_ChiNhanh_SyncViTri
+ON dbo.ChiNhanh
+AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT (UPDATE(KinhDo) OR UPDATE(ViDo))
+        RETURN;
+
+    IF EXISTS (
+        SELECT 1
+        FROM inserted AS i
+        WHERE (i.ViDo IS NOT NULL AND (i.ViDo < -90 OR i.ViDo > 90))
+           OR (i.KinhDo IS NOT NULL AND (i.KinhDo < -180 OR i.KinhDo > 180))
+    )
+    BEGIN
+        THROW 50303, N'Tọa độ chi nhánh không hợp lệ: ViDo phải trong [-90, 90] và KinhDo phải trong [-180, 180].', 1;
+    END
+
+    UPDATE cn
+    SET cn.ViTri = CASE
+        WHEN i.ViDo IS NOT NULL AND i.KinhDo IS NOT NULL
+            THEN geography::Point(CAST(i.ViDo AS FLOAT), CAST(i.KinhDo AS FLOAT), 4326)
+        ELSE NULL
+    END
+    FROM dbo.ChiNhanh AS cn
+    INNER JOIN inserted AS i
+        ON i.MaChiNhanh = cn.MaChiNhanh;
+END
+GO
+\end{sqlcode}
+
+\reportscreenshot{Graphics/extras/part5_05.png}{Thực thi thành công câu lệnh tạo trigger \texttt{dbo.trg\_ChiNhanh\_SyncViTri} trên SSMS}

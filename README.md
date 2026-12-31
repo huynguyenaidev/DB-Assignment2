@@ -27,7 +27,9 @@ Dự án Bài tập lớn môn **Hệ Cơ Sở Dữ Liệu (HK261 - Nhóm 2)**: 
 │   │   │   ├── 01_add_spatial_column.sql
 │   │   │   ├── 02_seed_spatial_locations.sql
 │   │   │   ├── 03_create_spatial_index.sql
-│   │   │   └── 04_nearest_shop_procedure.sql
+│   │   │   ├── 04_nearest_shop_procedure.sql
+│   │   │   ├── 05_sync_spatial_trigger.sql
+│   │   │   └── 06_benchmark_spatial_vs_haversine.sql
 │   │   └── Huy_extend.sql          # Truy vấn, thủ tục và trigger mở rộng Phần 4.2–4.4
 │   └── tests/                      # Bộ script kiểm thử (test_1_1..test_2_4, test_nearest_shop, ...)
 ├── docs/
@@ -143,9 +145,9 @@ Sau khi kết nối, mở và nhấn **Run / Execute** lần lượt các file t
 
 #### Demo tìm chi nhánh gần nhất (phần mở rộng)
 
-Sau khi khởi tạo schema và dữ liệu mẫu chính, chạy lần lượt các script trong `database/sql/demo_nearest_shop/`: `01_add_spatial_column.sql` → `02_seed_spatial_locations.sql` → `03_create_spatial_index.sql` → `04_nearest_shop_procedure.sql`. Các script này bổ sung riêng phần spatial (`ChiNhanh.ViTri`, `SIX_ChiNhanh_ViTri`, `dbo.sp_TimChiNhanhGanNhat`) và mở rộng thêm 4 chi nhánh demo (`CN05`–`CN08`, `MaQuanLy = NULL`, kèm SĐT, thực đơn và `ViTri`) để khớp hoàn toàn dữ liệu mẫu trên bản đồ, không thay đổi ba script khởi tạo chính ở trên. Hai cột `KinhDo`/`ViDo` được giữ lại tạm thời không kèm trigger đồng bộ chỉ để đối chiếu với truy vấn cơ bản/KNN. Kiểm thử thủ tục bằng `database/tests/test_nearest_shop.sql`.
+Sau khi khởi tạo schema và dữ liệu mẫu chính, chạy lần lượt các script trong `database/sql/demo_nearest_shop/`: `01_add_spatial_column.sql` → `02_seed_spatial_locations.sql` → `03_create_spatial_index.sql` → `04_nearest_shop_procedure.sql` → `05_sync_spatial_trigger.sql`. Các script này bổ sung riêng phần spatial (`ChiNhanh.ViTri`, `SIX_ChiNhanh_ViTri`, `dbo.sp_TimChiNhanhGanNhat`, trigger đồng bộ `dbo.trg_ChiNhanh_SyncViTri`) và mở rộng thêm 4 chi nhánh demo (`CN05`–`CN08`, `MaQuanLy = NULL`, kèm SĐT, thực đơn và `ViTri`) để khớp hoàn toàn dữ liệu mẫu trên bản đồ, không thay đổi ba script khởi tạo chính ở trên. Script `06_benchmark_spatial_vs_haversine.sql` tạo bảng riêng `dbo.ChiNhanhBenchmark` (200.000 điểm giả lập) để đo kiểm Haversine vs Spatial Index. Kiểm thử thủ tục và trigger bằng `database/tests/test_nearest_shop.sql`.
 
-API `/api/chi-nhanh/gan-nhat` mặc định gọi trực tiếp SQL Server (`USE_MOCK_SPATIAL = false` trong `app/app/api/chi-nhanh/gan-nhat/route.ts`), nên cần chạy 4 script trên trước khi mở trang `/tim-chi-nhanh` (có thể đổi `USE_MOCK_SPATIAL = true` nếu muốn chạy thuần mock).
+API `/api/chi-nhanh/gan-nhat` mặc định gọi trực tiếp SQL Server (`USE_MOCK_SPATIAL = false` trong `app/app/api/chi-nhanh/gan-nhat/route.ts`), nên cần chạy 5 script `01`–`05` trên trước khi mở trang `/tim-chi-nhanh` (có thể đổi `USE_MOCK_SPATIAL = true` nếu muốn chạy thuần mock).
 
 ---
 
