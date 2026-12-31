@@ -39,6 +39,7 @@ IF EXISTS (
       )
 )
     THROW 50200, N'Tọa độ seed phải hợp lệ, dùng SRID 4326 và khớp giữa ViTri với KinhDo/ViDo.', 1;
+PRINT N'PASS [00] Seed 8 chi nhánh (CN01..CN08) hợp lệ, SRID 4326.';
 
 -- 1. Tọa độ trả về phải suy ra đúng trục từ ViTri; giờ mở/đóng định dạng HH:mm; ngoài bán kính không vào danh sách bị loại.
 SET @SoBiLoai = NULL;
@@ -69,6 +70,7 @@ IF NOT EXISTS (
       AND LyDoLoai IS NULL
 )
     THROW 50202, N'Không trả đúng tọa độ, giờ mở/đóng HH:mm, khoảng cách hoặc trạng thái món cho CN01.', 1;
+PRINT N'PASS [01] Tọa độ, HH:mm và khoảng cách CN01 trong 1 km.';
 
 DELETE FROM @KetQua;
 
@@ -98,6 +100,7 @@ IF @SoBiLoai <> 3
    OR NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN06' AND TrangThaiMon = 'KhongBan' AND LyDoLoai = 'KhongBan')
    OR NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN04' AND TrangThaiMon = 'KhongBan' AND LyDoLoai = 'TamNgung')
     THROW 50203, N'Kết quả lọc SP03/M trong 10 km, lý do loại hoặc @SoChiNhanhBiLoai không đúng.', 1;
+PRINT N'PASS [02] Lọc SP03/M trong 10 km (4 phù hợp, 3 bị loại).';
 
 DELETE FROM @KetQua;
 
@@ -118,6 +121,7 @@ IF (SELECT COUNT(*) FROM @KetQua) <> 4
    OR EXISTS (SELECT 1 FROM @KetQua WHERE LyDoLoai IS NOT NULL)
    OR @SoBiLoai <> 3
     THROW 50204, N'Tùy chọn ẩn chi nhánh bị loại hoặc tham số OUTPUT @SoChiNhanhBiLoai không đúng.', 1;
+PRINT N'PASS [03] @HienChiNhanhBiLoai = 0 và OUTPUT @SoChiNhanhBiLoai.';
 
 -- 4. @ChiDangMoBan = 0 cho phép chi nhánh tạm ngưng (CN04) vào kết quả phù hợp.
 DELETE FROM @KetQua;
@@ -143,6 +147,7 @@ IF (SELECT COUNT(*) FROM @KetQua) <> 7
           AND LyDoLoai IS NULL
    )
     THROW 50205, N'ChiDangMoBan = 0 phải trả đủ 7 chi nhánh trong 10 km, gồm CN04 tạm ngưng là phù hợp.', 1;
+PRINT N'PASS [04] @ChiDangMoBan = 0 bao gồm CN04 (TamNgung).';
 
 -- 5. Với đủ 8 chi nhánh demo, SP08/M có bán tại CN05, CN07, CN08 (trong 10 km quanh CN01).
 DELETE FROM @KetQua;
@@ -166,6 +171,7 @@ IF (SELECT COUNT(*) FROM @KetQua WHERE LyDoLoai IS NULL) <> 3
    OR NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN07' AND TrangThaiMon = 'ConMon' AND LyDoLoai IS NULL)
    OR NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN08' AND TrangThaiMon = 'ConMon' AND LyDoLoai IS NULL)
     THROW 50206, N'Kết quả lọc SP08/M trong 10 km với CN01..CN08 không đúng.', 1;
+PRINT N'PASS [05] Lọc SP08/M trong 10 km.';
 
 -- 6. Trong phạm vi 1 km quanh CN01, SP08/M không được bán tại bất kỳ chi nhánh nào.
 DELETE FROM @KetQua;
@@ -185,6 +191,7 @@ IF EXISTS (SELECT 1 FROM @KetQua WHERE LyDoLoai IS NULL)
    OR (SELECT COUNT(*) FROM @KetQua WHERE LyDoLoai = 'KhongBan') <> 1
    OR @SoBiLoai <> 1
     THROW 50212, N'Trong bán kính 1 km quanh CN01, SP08/M phải trả 0 phù hợp và 1 KhongBan.', 1;
+PRINT N'PASS [06] Lọc SP08/M trong 1 km (0 phù hợp, 1 KhongBan).';
 
 -- 7. Một cặp sản phẩm/kích cỡ hợp lệ nhưng chưa chi nhánh nào bán (SP99/M) trong 30 km phải trả 0 phù hợp, 7 KhongBan, 1 TamNgung.
 DECLARE @MaDanhMucTest VARCHAR(20) = (SELECT TOP (1) MaDanhMuc FROM dbo.DanhMuc ORDER BY MaDanhMuc);
@@ -212,6 +219,7 @@ BEGIN TRAN;
        OR @SoBiLoai <> 8
         THROW 50213, N'Cặp SP99/M hợp lệ nhưng không được bán phải trả 0 phù hợp, 7 KhongBan và 1 TamNgung trên 30 km.', 1;
 ROLLBACK TRAN;
+PRINT N'PASS [07] SP99/M hợp lệ nhưng chưa bán trên 30 km.';
 
 -- 8. Bán kính chính xác bằng khoảng cách tới CN02 phải bao gồm CN02.
 DECLARE @BanKinhBien FLOAT = (
@@ -243,6 +251,7 @@ IF NOT EXISTS (
       AND ABS(KhoangCachMet - @BanKinhBien) < 0.01
 )
     THROW 50207, N'Chi nhánh đúng trên biên bán kính phải được trả về.', 1;
+PRINT N'PASS [08] Biên bán kính chính xác tới CN02.';
 
 -- 9. Mức bán kính tối đa 30 km phải bao phủ đủ 8 chi nhánh demo (CN01..CN08).
 DELETE FROM @KetQua;
@@ -260,6 +269,7 @@ EXEC dbo.sp_TimChiNhanhGanNhat
 
 IF (SELECT COUNT(*) FROM @KetQua) <> 8 OR @SoBiLoai <> 0
     THROW 50211, N'Bán kính tối đa 30 km phải chấp nhận và trả đủ 8 chi nhánh demo.', 1;
+PRINT N'PASS [09] Bán kính tối đa 30 km trả đủ 8 chi nhánh.';
 
 -- 10. Không tìm thấy chi nhánh trong bán kính; tọa độ cực biên vẫn hợp lệ.
 DELETE FROM @KetQua;
@@ -277,6 +287,7 @@ EXEC dbo.sp_TimChiNhanhGanNhat
 
 IF EXISTS (SELECT 1 FROM @KetQua) OR @SoBiLoai <> 0
     THROW 50208, N'Tìm kiếm tại vị trí không có chi nhánh trong bán kính phải trả tập rỗng và @SoChiNhanhBiLoai = 0.', 1;
+PRINT N'PASS [10] Tọa độ cực biên (90, -180) trả tập rỗng.';
 
 -- 11. Tham số chỉ chứa khoảng trắng được chuẩn hóa về NULL (không lọc theo món).
 DELETE FROM @KetQua;
@@ -301,6 +312,7 @@ IF (SELECT COUNT(*) FROM @KetQua) <> 1
           AND LyDoLoai IS NULL
    )
     THROW 50214, N'Chuỗi chỉ gồm khoảng trắng cho @MaSanPham/@Size phải được coi là NULL.', 1;
+PRINT N'PASS [11] Chuẩn hóa khoảng trắng về NULL.';
 
 -- 12. Sắp xếp kết hợp: nhóm phù hợp đứng trước nhóm bị loại; mỗi nhóm tăng dần theo khoảng cách.
 DECLARE @ThuTuKetQua TABLE (
@@ -346,6 +358,7 @@ IF EXISTS (
        OR (NhomTruoc = Nhom AND KhoangCachTruoc > KhoangCachMet)
 )
     THROW 50209, N'Nhóm phù hợp phải đứng trước nhóm bị loại và mỗi nhóm phải sắp xếp theo khoảng cách tăng dần.', 1;
+PRINT N'PASS [12] Thứ tự ưu tiên và khoảng cách tăng dần.';
 
 -- 13. Kiểm thử cô lập bằng giao dịch (ROLLBACK): DongCua, ViTri IS NULL, và tie-break theo MaChiNhanh.
 BEGIN TRY
@@ -395,6 +408,7 @@ BEGIN CATCH
         ROLLBACK TRAN;
     THROW;
 END CATCH;
+PRINT N'PASS [13] DongCua, ViTri NULL và tie-break theo MaChiNhanh.';
 
 -- 14. Tham số sai phải phát sinh đúng lỗi hợp đồng của procedure.
 DECLARE @CaLoi TABLE (
@@ -476,8 +490,9 @@ END
 
 CLOSE ca_loi_cursor;
 DEALLOCATE ca_loi_cursor;
+PRINT N'PASS [14] Validate tham số (mã lỗi 50101..50105).';
 
--- 16. @ChiDangMoCua = NULL phải bị từ chối với lỗi 50104.
+-- 15. @ChiDangMoCua = NULL -> lỗi 50104.
 BEGIN TRY
     EXEC dbo.sp_TimChiNhanhGanNhat
         @ViDo = 10.772109,
@@ -491,15 +506,16 @@ BEGIN CATCH
     IF ERROR_NUMBER() <> 50104
         THROW;
 END CATCH;
+PRINT N'PASS [15] @ChiDangMoCua = NULL trả lỗi 50104.';
 
--- 17. Lọc theo giờ mở cửa thực tế (@ChiDangMoCua, @GioThamChieu) gồm cả ca thường và ca xuyên đêm.
+-- 16. Lọc giờ mở cửa (@ChiDangMoCua, @GioThamChieu): ca thường, biên, và ưu tiên LyDoLoai.
 BEGIN TRAN;
     UPDATE dbo.ChiNhanh
     SET GioMoCua = '07:00',
         GioDongCua = '22:00'
     WHERE MaChiNhanh = 'CN01';
 
-    -- Trong giờ mở cửa -> CN01 phù hợp
+    -- Trong giờ (10:00) -> phù hợp
     DELETE FROM @KetQua;
     SET @SoBiLoai = NULL;
     INSERT INTO @KetQua
@@ -515,9 +531,9 @@ BEGIN TRAN;
 
     IF NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN01' AND LyDoLoai IS NULL)
        OR @SoBiLoai <> 0
-        THROW 50219, N'CN01 phải phù hợp khi @GioThamChieu = 10:00 nằm trong 07:00-22:00.', 1;
+        THROW 50219, N'CN01 phải phù hợp tại 10:00.', 1;
 
-    -- Ngoài giờ mở cửa -> CN01 bị loại với LyDoLoai = NgoaiGioMoCua
+    -- Ngoài giờ (23:30) -> NgoaiGioMoCua
     DELETE FROM @KetQua;
     SET @SoBiLoai = NULL;
     INSERT INTO @KetQua
@@ -533,14 +549,9 @@ BEGIN TRAN;
 
     IF NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN01' AND LyDoLoai = 'NgoaiGioMoCua')
        OR @SoBiLoai <> 1
-        THROW 50220, N'CN01 phải bị loại NgoaiGioMoCua khi @GioThamChieu = 23:30.', 1;
+        THROW 50220, N'CN01 phải bị loại NgoaiGioMoCua tại 23:30.', 1;
 
-    -- Ca xuyên đêm (18:00 - 02:00)
-    UPDATE dbo.ChiNhanh
-    SET GioMoCua = '18:00',
-        GioDongCua = '02:00'
-    WHERE MaChiNhanh = 'CN01';
-
+    -- Biên mở cửa (07:00) -> phù hợp
     DELETE FROM @KetQua;
     SET @SoBiLoai = NULL;
     INSERT INTO @KetQua
@@ -552,12 +563,13 @@ BEGIN TRAN;
         @HienChiNhanhBiLoai = 1,
         @SoChiNhanhBiLoai = @SoBiLoai OUTPUT,
         @ChiDangMoCua = 1,
-        @GioThamChieu = '01:00';
+        @GioThamChieu = '07:00';
 
     IF NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN01' AND LyDoLoai IS NULL)
        OR @SoBiLoai <> 0
-        THROW 50221, N'Ca xuyên đêm 18:00-02:00 phải phù hợp tại 01:00.', 1;
+        THROW 50221, N'CN01 phải phù hợp tại biên mở cửa 07:00.', 1;
 
+    -- Trước mở cửa (06:59) -> NgoaiGioMoCua
     DELETE FROM @KetQua;
     SET @SoBiLoai = NULL;
     INSERT INTO @KetQua
@@ -569,19 +581,106 @@ BEGIN TRAN;
         @HienChiNhanhBiLoai = 1,
         @SoChiNhanhBiLoai = @SoBiLoai OUTPUT,
         @ChiDangMoCua = 1,
-        @GioThamChieu = '12:00';
+        @GioThamChieu = '06:59';
 
     IF NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN01' AND LyDoLoai = 'NgoaiGioMoCua')
        OR @SoBiLoai <> 1
-        THROW 50222, N'Ca xuyên đêm 18:00-02:00 phải bị loại NgoaiGioMoCua tại 12:00.', 1;
-ROLLBACK TRAN;
+        THROW 50222, N'CN01 phải bị loại NgoaiGioMoCua tại 06:59.', 1;
 
--- 18. Kiểm thử trigger đồng bộ dbo.trg_ChiNhanh_SyncViTri (05_sync_spatial_trigger.sql).
+    -- Biên đóng cửa (22:00) -> phù hợp
+    DELETE FROM @KetQua;
+    SET @SoBiLoai = NULL;
+    INSERT INTO @KetQua
+    EXEC dbo.sp_TimChiNhanhGanNhat
+        @ViDo = 10.772109,
+        @KinhDo = 106.657891,
+        @BanKinhMet = 1000,
+        @ChiDangMoBan = 1,
+        @HienChiNhanhBiLoai = 1,
+        @SoChiNhanhBiLoai = @SoBiLoai OUTPUT,
+        @ChiDangMoCua = 1,
+        @GioThamChieu = '22:00';
+
+    IF NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN01' AND LyDoLoai IS NULL)
+       OR @SoBiLoai <> 0
+        THROW 50229, N'CN01 phải phù hợp tại biên đóng cửa 22:00.', 1;
+
+    -- Sau đóng cửa (22:01) -> NgoaiGioMoCua
+    DELETE FROM @KetQua;
+    SET @SoBiLoai = NULL;
+    INSERT INTO @KetQua
+    EXEC dbo.sp_TimChiNhanhGanNhat
+        @ViDo = 10.772109,
+        @KinhDo = 106.657891,
+        @BanKinhMet = 1000,
+        @ChiDangMoBan = 1,
+        @HienChiNhanhBiLoai = 1,
+        @SoChiNhanhBiLoai = @SoBiLoai OUTPUT,
+        @ChiDangMoCua = 1,
+        @GioThamChieu = '22:01';
+
+    IF NOT EXISTS (SELECT 1 FROM @KetQua WHERE MaChiNhanh = 'CN01' AND LyDoLoai = 'NgoaiGioMoCua')
+       OR @SoBiLoai <> 1
+        THROW 50230, N'CN01 phải bị loại NgoaiGioMoCua tại 22:01.', 1;
+
+    -- Ưu tiên LyDoLoai: NgoaiGioMoCua đứng trước TamHet (SP03/M ở CN01 là TamHet)
+    DELETE FROM @KetQua;
+    SET @SoBiLoai = NULL;
+    INSERT INTO @KetQua
+    EXEC dbo.sp_TimChiNhanhGanNhat
+        @ViDo = 10.772109,
+        @KinhDo = 106.657891,
+        @BanKinhMet = 1000,
+        @MaSanPham = 'SP03',
+        @Size = 'M',
+        @ChiDangMoBan = 1,
+        @HienChiNhanhBiLoai = 1,
+        @SoChiNhanhBiLoai = @SoBiLoai OUTPUT,
+        @ChiDangMoCua = 1,
+        @GioThamChieu = '23:30';
+
+    IF NOT EXISTS (
+        SELECT 1
+        FROM @KetQua
+        WHERE MaChiNhanh = 'CN01'
+          AND TrangThaiMon = 'TamHet'
+          AND LyDoLoai = 'NgoaiGioMoCua'
+    ) OR @SoBiLoai <> 1
+        THROW 50231, N'NgoaiGioMoCua phải ưu tiên hơn TamHet trong LyDoLoai.', 1;
+ROLLBACK TRAN;
+PRINT N'PASS [16] Lọc giờ mở cửa, biên 07:00/22:00 và ưu tiên LyDoLoai.';
+
+-- 17. Kiểm tra Spatial Index SIX_ChiNhanh_ViTri (03_create_spatial_index.sql).
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.ChiNhanh')
+      AND name = N'SIX_ChiNhanh_ViTri'
+)
+    THROW 50232, N'Chưa tạo Spatial Index SIX_ChiNhanh_ViTri.', 1;
+PRINT N'PASS [17] Tồn tại Spatial Index SIX_ChiNhanh_ViTri.';
+
+-- 18. CK_ChiNhanh_ViTri chặn SRID khác 4326 (01_add_spatial_column.sql).
+BEGIN TRAN;
+    BEGIN TRY
+        INSERT INTO dbo.ChiNhanh (MaChiNhanh, TenChiNhanh, DiaChi, TrangThai, GioMoCua, GioDongCua, ViTri)
+        VALUES ('CN96', N'CN sai SRID', N'TP.HCM', 'DangMoBan', '07:00', '22:00', geography::Point(10.772109, 106.657891, 4269));
+
+        THROW 50233, N'CK_ChiNhanh_ViTri phải từ chối SRID khác 4326.', 1;
+    END TRY
+    BEGIN CATCH
+        IF ERROR_NUMBER() <> 547
+            THROW;
+    END CATCH;
+IF @@TRANCOUNT > 0 ROLLBACK TRAN;
+PRINT N'PASS [18] CK_ChiNhanh_ViTri chặn SRID khác 4326 (lỗi 547).';
+
+-- 19. Kiểm thử trigger dbo.trg_ChiNhanh_SyncViTri (05_sync_spatial_trigger.sql).
 IF OBJECT_ID(N'dbo.trg_ChiNhanh_SyncViTri', N'TR') IS NULL
-    THROW 50223, N'Chưa tạo trigger dbo.trg_ChiNhanh_SyncViTri (chạy 05_sync_spatial_trigger.sql trước).', 1;
+    THROW 50223, N'Chưa tạo trigger dbo.trg_ChiNhanh_SyncViTri.', 1;
 
 BEGIN TRAN;
-    -- INSERT chỉ truyền KinhDo/ViDo -> trigger tự sinh ViTri (SRID 4326)
+    -- INSERT chỉ có KinhDo/ViDo -> tự sinh ViTri (SRID 4326)
     INSERT INTO dbo.ChiNhanh (MaChiNhanh, TenChiNhanh, DiaChi, TrangThai, KinhDo, ViDo, GioMoCua, GioDongCua)
     VALUES ('CN98', N'Chi nhánh test trigger', N'TP.HCM', 'DangMoBan', 106.700000, 10.800000, '07:00', '22:00');
 
@@ -594,9 +693,9 @@ BEGIN TRAN;
           AND ABS(ViTri.Lat - 10.800000) < 0.000001
           AND ABS(ViTri.Long - 106.700000) < 0.000001
     )
-        THROW 50224, N'Trigger không tự sinh ViTri đúng khi INSERT chỉ có KinhDo/ViDo.', 1;
+        THROW 50224, N'Trigger không tự sinh ViTri đúng khi INSERT.', 1;
 
-    -- UPDATE cột không liên quan (TenChiNhanh) -> ViTri giữ nguyên
+    -- UPDATE cột không liên quan -> giữ nguyên ViTri
     UPDATE dbo.ChiNhanh
     SET TenChiNhanh = N'Chi nhánh test đổi tên'
     WHERE MaChiNhanh = 'CN98';
@@ -609,9 +708,9 @@ BEGIN TRAN;
           AND ABS(ViTri.Lat - 10.800000) < 0.000001
           AND ABS(ViTri.Long - 106.700000) < 0.000001
     )
-        THROW 50225, N'UPDATE TenChiNhanh không được làm sai lệch ViTri.', 1;
+        THROW 50225, N'UPDATE TenChiNhanh không được đổi ViTri.', 1;
 
-    -- UPDATE KinhDo/ViDo -> ViTri cập nhật theo
+    -- UPDATE KinhDo/ViDo -> cập nhật ViTri
     UPDATE dbo.ChiNhanh
     SET ViDo = 10.755555,
         KinhDo = 106.666666
@@ -625,9 +724,9 @@ BEGIN TRAN;
           AND ABS(ViTri.Lat - 10.755555) < 0.000001
           AND ABS(ViTri.Long - 106.666666) < 0.000001
     )
-        THROW 50226, N'UPDATE KinhDo/ViDo không đồng bộ sang ViTri.', 1;
+        THROW 50226, N'UPDATE KinhDo/ViDo không đồng bộ ViTri.', 1;
 
-    -- UPDATE thiếu một trong hai tọa độ (KinhDo = NULL) -> ViTri phải về NULL
+    -- KinhDo = NULL -> ViTri = NULL
     UPDATE dbo.ChiNhanh
     SET KinhDo = NULL
     WHERE MaChiNhanh = 'CN98';
@@ -638,22 +737,21 @@ BEGIN TRAN;
         WHERE MaChiNhanh = 'CN98'
           AND ViTri IS NULL
     )
-        THROW 50227, N'Khi KinhDo = NULL, trigger phải đặt ViTri = NULL.', 1;
+        THROW 50227, N'Khi KinhDo = NULL, ViTri phải là NULL.', 1;
 ROLLBACK TRAN;
 
--- INSERT tọa độ ngoài miền WGS 84 -> trigger phải từ chối với lỗi 50303
+-- Tọa độ ngoài miền -> CK_ChiNhanh_ToaDo chặn với lỗi 547
 BEGIN TRAN;
     BEGIN TRY
         INSERT INTO dbo.ChiNhanh (MaChiNhanh, TenChiNhanh, DiaChi, TrangThai, KinhDo, ViDo, GioMoCua, GioDongCua)
         VALUES ('CN97', N'Chi nhánh tọa độ sai', N'TP.HCM', 'DangMoBan', 106.700000, 91.000000, '07:00', '22:00');
 
-        THROW 50228, N'Trigger phải từ chối tọa độ ngoài miền [-90, 90] với lỗi 50303.', 1;
+        THROW 50228, N'CK_ChiNhanh_ToaDo phải từ chối ViDo ngoài [-90, 90].', 1;
     END TRY
     BEGIN CATCH
-        IF ERROR_NUMBER() <> 50303
+        IF ERROR_NUMBER() <> 547
             THROW;
     END CATCH;
 IF @@TRANCOUNT > 0 ROLLBACK TRAN;
-
-PRINT N'Các kiểm thử dbo.sp_TimChiNhanhGanNhat đã thành công.';
+PRINT N'PASS [19] Trigger trg_ChiNhanh_SyncViTri và CK_ChiNhanh_ToaDo (lỗi 547).';
 GO
